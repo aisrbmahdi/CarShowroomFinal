@@ -1,0 +1,479 @@
+﻿@model IEnumerable<CarShowroom.Models.Car>
+
+@{
+    ViewData["Title"] = "گزارش خودروهای وارد شده";
+    string fromDate = ViewBag.FromDate;
+    string toDate = ViewBag.ToDate;
+    string searchChassis = ViewBag.SearchChassis;
+    string searchName = ViewBag.SearchName;
+    int recordCount = ViewBag.RecordCount;
+}
+
+@functions {
+    public string ToPersianDate(DateTime? date)
+    {
+        if (!date.HasValue || date.Value == DateTime.MinValue || date.Value == DateTime.MaxValue)
+            return "—";
+        var dt = date.Value;
+        var pc = new System.Globalization.PersianCalendar();
+        return $"{pc.GetYear(dt)}/{pc.GetMonth(dt):D2}/{pc.GetDayOfMonth(dt):D2}";
+    }
+}
+
+<style>
+    /* Page Header */
+    .page-header {
+        background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+        border-radius: 20px;
+        padding: 28px 32px;
+        margin-bottom: 28px;
+        color: white;
+        box-shadow: 0 4px 15px rgba(16,185,129,0.25);
+    }
+
+        .page-header h1 {
+            margin: 0;
+            font-size: 26px;
+            font-weight: 600;
+        }
+
+        .page-header p {
+            margin: 8px 0 0;
+            opacity: 0.9;
+            font-size: 14px;
+        }
+
+    /* Filter Card */
+    .filter-card {
+        background: white;
+        border-radius: 20px;
+        padding: 24px;
+        margin-bottom: 24px;
+        box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+        border: 1px solid #e2e8f0;
+    }
+
+    .filter-title {
+        font-size: 16px;
+        font-weight: 600;
+        color: #1e293b;
+        margin-bottom: 20px;
+        padding-bottom: 10px;
+        border-bottom: 2px solid #10b981;
+        display: inline-block;
+    }
+
+    .form-label-custom {
+        font-weight: 600;
+        margin-bottom: 8px;
+        color: #334155;
+        display: block;
+        font-size: 13px;
+    }
+
+        .form-label-custom i {
+            margin-left: 6px;
+            color: #10b981;
+        }
+
+    .form-control-custom {
+        width: 100%;
+        padding: 10px 15px;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        font-size: 14px;
+        transition: all 0.3s ease;
+    }
+
+        .form-control-custom:focus {
+            border-color: #10b981;
+            box-shadow: 0 0 0 3px rgba(16,185,129,0.1);
+            outline: none;
+        }
+
+    .btn-filter {
+        background: linear-gradient(135deg, #10b981, #059669);
+        color: white;
+        border: none;
+        padding: 10px 24px;
+        border-radius: 12px;
+        font-weight: 500;
+        transition: all 0.2s ease;
+    }
+
+        .btn-filter:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(16,185,129,0.3);
+        }
+
+    .btn-reset {
+        background: #64748b;
+        color: white;
+        border: none;
+        padding: 8px 20px;
+        border-radius: 10px;
+        transition: all 0.2s ease;
+        font-size: 13px;
+    }
+
+        .btn-reset:hover {
+            background: #475569;
+            transform: translateY(-2px);
+        }
+
+    /* Stats Alert */
+    .stats-alert {
+        background: linear-gradient(135deg, #d1fae5, #a7f3d0);
+        border: none;
+        border-radius: 16px;
+        padding: 15px 20px;
+        margin-bottom: 24px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+
+        .stats-alert .count {
+            font-size: 24px;
+            font-weight: 700;
+            color: #065f46;
+        }
+
+        .stats-alert i {
+            color: #10b981;
+            font-size: 20px;
+        }
+
+    /* Table */
+    .table-custom {
+        background: white;
+        border-radius: 16px;
+        overflow: hidden;
+        box-shadow: 0 2px 12px rgba(0,0,0,0.05);
+    }
+
+        .table-custom thead th {
+            background: linear-gradient(135deg, #f8fafc, #f1f5f9);
+            border-bottom: 2px solid #10b981;
+            padding: 15px 12px;
+            font-weight: 600;
+            font-size: 13px;
+            color: #1e293b;
+        }
+
+        .table-custom tbody td {
+            padding: 12px;
+            vertical-align: middle;
+            font-size: 13px;
+        }
+
+        .table-custom tbody tr:hover {
+            background-color: rgba(16,185,129,0.05);
+            transition: all 0.2s ease;
+        }
+
+    .dir-ltr {
+        direction: ltr;
+        display: inline-block;
+        font-family: 'Courier New', monospace;
+        background: #f8fafc;
+        padding: 4px 8px;
+        border-radius: 8px;
+    }
+
+    /* Empty State */
+    .empty-state {
+        text-align: center;
+        padding: 60px 20px;
+        background: white;
+        border-radius: 20px;
+    }
+
+        .empty-state i {
+            font-size: 64px;
+            color: #cbd5e0;
+            margin-bottom: 20px;
+        }
+
+        .empty-state h4 {
+            color: #475569;
+            margin-bottom: 10px;
+        }
+
+        .empty-state p {
+            color: #94a3b8;
+        }
+
+    /* Header Buttons */
+    .header-buttons {
+        display: flex;
+        gap: 12px;
+    }
+
+    .btn-excel {
+        background: white;
+        color: #10b981;
+        border: none;
+        padding: 8px 20px;
+        border-radius: 12px;
+        font-weight: 500;
+        transition: all 0.2s ease;
+    }
+
+        .btn-excel:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+
+    .btn-back-header {
+        background: white;
+        color: #64748b;
+        border: none;
+        padding: 8px 20px;
+        border-radius: 12px;
+        transition: all 0.2s ease;
+    }
+
+        .btn-back-header:hover {
+            transform: translateY(-2px);
+            background: #f8fafc;
+        }
+
+    /* Color Badge */
+    .color-badge {
+        display: inline-block;
+        padding: 4px 12px;
+        border-radius: 20px;
+        font-size: 11px;
+        font-weight: 500;
+        color: white;
+    }
+
+    /* Animations */
+    @@keyframes fadeInUp {
+        from {
+            opacity: 0;
+            transform: translateY(20px);
+        }
+
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    .page-header, .filter-card, .stats-alert, .table-custom {
+        animation: fadeInUp 0.4s ease-out;
+    }
+
+    /* Responsive */
+    @@media (max-width: 768px) {
+        .filter-card .row {
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .stats-alert {
+            flex-direction: column;
+            text-align: center;
+        }
+
+        .header-buttons {
+            margin-top: 10px;
+        }
+
+        .page-header h1 {
+            font-size: 22px;
+        }
+
+        .page-header {
+            padding: 20px;
+        }
+    }
+</style>
+
+<div class="container-fluid mt-4">
+    <!-- Page Header -->
+    <div class="page-header">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+            <div>
+                <h1>
+                    <i class="bi bi-car-front"></i> گزارش خودروهای وارد شده
+                </h1>
+                <p>مشاهده و جستجوی خودروهای وارد شده در بازه زمانی مشخص</p>
+            </div>
+            <div class="header-buttons">
+                <a asp-action="ExportCarsReportExcel" asp-route-fromDate="@fromDate" asp-route-toDate="@toDate"
+                   asp-route-searchChassis="@searchChassis" asp-route-searchName="@searchName"
+                   class="btn-excel">
+                    <i class="bi bi-file-earmark-excel"></i> خروجی اکسل
+                </a>
+                <a asp-action="Index" class="btn-back-header">
+                    <i class="bi bi-arrow-right"></i> بازگشت
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filter Card -->
+    <div class="filter-card">
+        <div class="filter-title">
+            <i class="bi bi-funnel"></i> فیلترهای جستجو
+        </div>
+        <form method="get">
+            <div class="row g-3">
+                <div class="col-md-3">
+                    <label class="form-label-custom">
+                        <i class="bi bi-calendar"></i> از تاریخ ورود (شمسی)
+                    </label>
+                    <input type="text" name="fromDate" class="form-control-custom date-input"
+                           placeholder="مثال: 1404/01/01" value="@fromDate" autocomplete="off" />
+                    <small class="text-muted">فرمت: 1404/01/15</small>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label-custom">
+                        <i class="bi bi-calendar"></i> تا تاریخ ورود (شمسی)
+                    </label>
+                    <input type="text" name="toDate" class="form-control-custom date-input"
+                           placeholder="مثال: 1404/12/29" value="@toDate" autocomplete="off" />
+                    <small class="text-muted">فرمت: 1404/01/15</small>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label-custom">
+                        <i class="bi bi-grid-3x3-gap-fill"></i> شماره شاسی
+                    </label>
+                    <input type="text" name="searchChassis" class="form-control-custom"
+                           placeholder="جستجو بر اساس شماره شاسی..." value="@searchChassis" />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label-custom">
+                        <i class="bi bi-car-front"></i> نام خودرو
+                    </label>
+                    <input type="text" name="searchName" class="form-control-custom"
+                           placeholder="جستجو بر اساس نام خودرو..." value="@searchName" />
+                </div>
+                <div class="col-12">
+                    <button type="submit" class="btn-filter">
+                        <i class="bi bi-search"></i> اعمال فیلتر
+                    </button>
+                    <a asp-action="CarsReport" class="btn-reset">
+                        <i class="bi bi-x-circle"></i> حذف فیلترها
+                    </a>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <!-- Stats Alert -->
+    <div class="stats-alert">
+        <div>
+            <i class="bi bi-info-circle"></i> تعداد کل خودروها:
+            <span class="count">@recordCount</span> مورد
+        </div>
+        <div>
+            <i class="bi bi-calendar-range"></i>
+            <span>بازه جستجو: @(string.IsNullOrEmpty(fromDate) ? "همه" : fromDate) تا @(string.IsNullOrEmpty(toDate) ? "همه" : toDate)</span>
+        </div>
+    </div>
+
+    <!-- Results Table -->
+    @if (Model.Any())
+    {
+        <div class="table-responsive">
+            <table class="table table-custom">
+                <thead>
+                    <tr>
+                        <th><i class="bi bi-sort-numeric-down"></i> ردیف</th>
+                        <th><i class="bi bi-grid-3x3-gap-fill"></i> شماره شاسی</th>
+                        <th><i class="bi bi-car-front"></i> نام خودرو</th>
+                        <th><i class="bi bi-card-text"></i> پلاک</th>
+                        <th><i class="bi bi-calendar"></i> مدل</th>
+                        <th><i class="bi bi-palette"></i> رنگ</th>
+                        <th><i class="bi bi-calendar-check"></i> تاریخ ورود (شمسی)</th>
+                        <th><i class="bi bi-person-badge"></i> کارگزار</th>
+                        <th><i class="bi bi-geo-alt"></i> موقعیت</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @{
+                        int rowNumber = 1;
+                    }
+                    @foreach (var car in Model)
+                    {
+                        <tr>
+                            <td class="text-center">@rowNumber</td>
+                            <td class="text-center"><span class="dir-ltr">@car.ChassisNumber</span></td>
+                            <td class="text-center"><strong>@car.Name</strong></td>
+                            <td class="text-center"><span class="dir-ltr">@car.LicensePlate</span></td>
+                            <td class="text-center">@car.Model</td>
+                            <td class="text-center">
+                                @{
+                                    string colorStyle = "#64748b"; // default gray
+                                    if (!string.IsNullOrEmpty(car.Color))
+                                    {
+                                        switch (car.Color.ToLower())
+                                        {
+                                            case "قرمز": colorStyle = "#ef4444"; break;
+                                            case "آبی": colorStyle = "#3b82f6"; break;
+                                            case "سبز": colorStyle = "#10b981"; break;
+                                            case "زرد": colorStyle = "#f59e0b"; break;
+                                            case "مشکی": colorStyle = "#1e293b"; break;
+                                            case "سفید": colorStyle = "#94a3b8"; break;
+                                            default: colorStyle = "#64748b"; break;
+                                        }
+                                    }
+                                }
+                                @if (!string.IsNullOrEmpty(car.Color))
+                                {
+                                    <span class="color-badge" style="background: @colorStyle;">@car.Color</span>
+                                }
+                                else
+                                {
+                                    <span class="text-muted">—</span>
+                                }
+                            </td>
+                            <td class="text-center"><span class="dir-ltr">@ToPersianDate(car.EntryDate)</span></td>
+                            <td class="text-center">@(car.Agent?.Name ?? "—")</td>
+                            <td class="text-center">@(car.CarPosition?.Name ?? "—")</td>
+                        </tr>
+                        rowNumber++;
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+    else
+    {
+        <div class="empty-state">
+            <i class="bi bi-inbox"></i>
+            <h4>هیچ خودرویی یافت نشد</h4>
+            <p>با توجه به فیلترهای انتخاب شده، هیچ خودرویی پیدا نشد.</p>
+        </div>
+    }
+</div>
+
+@section Scripts {
+    <script>
+        // Auto-format Persian date as user types
+        function setupDateAutoFormat() {
+            document.querySelectorAll('.date-input').forEach(function(input) {
+                input.addEventListener('input', function(e) {
+                    var value = this.value.replace(/[^0-9]/g, '');
+                    if (value.length >= 4 && value.length < 5) {
+                        this.value = value + '/';
+                    } else if (value.length >= 6 && value.length < 7) {
+                        this.value = value.substring(0, 4) + '/' + value.substring(4, 6) + '/';
+                    } else if (value.length >= 8) {
+                        this.value = value.substring(0, 4) + '/' + value.substring(4, 6) + '/' + value.substring(6, 8);
+                    }
+                });
+            });
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            setupDateAutoFormat();
+        });
+    </script>
+}

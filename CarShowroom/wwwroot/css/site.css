@@ -1,0 +1,156 @@
+﻿/* Reset and base - much larger */
+* {
+    box-sizing: border-box;
+}
+
+html {
+    font-size: 20px; /* Base font increased */
+}
+
+body {
+    background-color: #f0f2f5;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    font-size: 1.2rem; /* 24px equivalent */
+    line-height: 1.5;
+}
+
+/* Login and Register Cards - Much Larger */
+.card-login, .card-register {
+    max-width: 700px !important; /* wider */
+    width: 90%;
+    margin: 80px auto;
+    border: none;
+    border-radius: 30px;
+    box-shadow: 0 20px 40px rgba(0,0,0,0.25);
+    background: white;
+    padding: 40px 35px;
+}
+
+.card-header-custom {
+    background: linear-gradient(135deg, #2c3e50, #3498db);
+    color: white;
+    text-align: center;
+    font-size: 36px !important; /* huge */
+    font-weight: bold;
+    padding: 35px 20px;
+    border-radius: 30px 30px 0 0;
+    margin: -40px -35px 30px -35px;
+}
+
+/* Form labels and inputs */
+.form-group label {
+    font-size: 1.3rem !important;
+    font-weight: 600;
+    margin-bottom: 12px;
+    display: block;
+}
+
+.form-control {
+    font-size: 1.2rem !important;
+    padding: 14px 18px !important;
+    height: auto !important;
+    border-radius: 15px;
+}
+
+/* Login button */
+.btn-login {
+    background-color: #2c3e50;
+    border: none;
+    width: 100%;
+    padding: 16px !important;
+    font-size: 1.4rem !important;
+    border-radius: 40px;
+    font-weight: 700;
+    margin-top: 15px;
+}
+
+    .btn-login:hover {
+        background-color: #3498db;
+        transform: scale(1.02);
+    }
+
+/* Navbar - CORRECTED HEADER SECTION */
+.navbar {
+    background: linear-gradient(90deg, #2c3e50, #34495e) !important;
+    padding: 16px 24px;
+}
+
+.navbar-brand {
+    font-size: 1.8rem !important;
+    font-weight: bold;
+    color: #ffffff !important; /* FIXED: Changed to white */
+}
+
+    .navbar-brand:hover {
+        color: #3498db !important; /* FIXED: Light blue on hover */
+    }
+
+.nav-link {
+    font-size: 1.2rem !important;
+    padding: 12px 18px !important;
+    color: #ffffff !important; /* FIXED: Changed from dark to white */
+}
+
+    .nav-link:hover {
+        color: #3498db !important; /* FIXED: Light blue on hover */
+    }
+
+/* FIXED: Override any text-dark class in the navbar */
+.navbar .text-dark {
+    color: #ffffff !important;
+}
+
+/* FIXED: Override any nav-link with text-dark */
+.nav-link.text-dark {
+    color: #ffffff !important;
+}
+
+/* Dashboard cards */
+.dashboard-card {
+    border-radius: 25px;
+    background: white;
+    padding: 30px;
+    margin-bottom: 30px;
+    text-align: center;
+}
+
+    .dashboard-card h3 {
+        font-size: 4rem !important;
+        margin-bottom: 15px;
+    }
+
+    .dashboard-card h5 {
+        font-size: 1.7rem !important;
+        font-weight: 600;
+    }
+
+    .dashboard-card p {
+        font-size: 1.1rem;
+    }
+
+/* Tables */
+.table-custom th, .table-custom td {
+    font-size: 1.1rem;
+    padding: 15px;
+}
+
+/* Alerts */
+.alert {
+    font-size: 1.1rem;
+    padding: 15px;
+}
+
+/* Footer */
+.footer {
+    font-size: 1.1rem;
+    padding: 30px 0;
+}
+
+/* Ensure all text is large */
+h1, h2, h3, h4, h5, h6 {
+    font-weight: 600;
+}
+
+h2 {
+    font-size: 2.2rem;
+}

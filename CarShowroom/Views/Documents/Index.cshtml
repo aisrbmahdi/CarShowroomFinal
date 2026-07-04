@@ -1,0 +1,724 @@
+﻿@model IEnumerable<CarShowroom.Models.Document>
+
+@{
+    ViewData["Title"] = "لیست مدارک";
+}
+
+@functions {
+    public string ToPersianDateTime(DateTime? date)
+    {
+        if (!date.HasValue || date.Value == DateTime.MinValue || date.Value == DateTime.MaxValue)
+            return "—";
+        var dt = date.Value;
+        var pc = new System.Globalization.PersianCalendar();
+        return $"{pc.GetYear(dt)}/{pc.GetMonth(dt):D2}/{pc.GetDayOfMonth(dt):D2} {dt.Hour:D2}:{dt.Minute:D2}:{dt.Second:D2}";
+    }
+}
+
+<style>
+    /* ===== PAGE HEADER - LARGER ===== */
+    .page-header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border-radius: 16px;
+        padding: 20px 30px;
+        margin-bottom: 25px;
+        color: white;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 12px;
+    }
+
+        .page-header .header-left {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .page-header .header-icon {
+            width: 48px;
+            height: 48px;
+            background: rgba(255,255,255,0.15);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            flex-shrink: 0;
+        }
+
+        .page-header h2 {
+            font-size: 22px;
+            margin: 0;
+            font-weight: 700;
+        }
+
+        .page-header p {
+            font-size: 14px;
+            margin: 5px 0 0;
+            opacity: 0.9;
+        }
+
+        .page-header .btn-back-header {
+            background: rgba(255,255,255,0.15);
+            color: white;
+            border: 1px solid rgba(255,255,255,0.2);
+            padding: 8px 20px;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 500;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.2s ease;
+        }
+
+            .page-header .btn-back-header:hover {
+                background: rgba(255,255,255,0.25);
+                transform: translateY(-2px);
+                color: white;
+            }
+
+    /* ===== SEARCH BOX - LARGER ===== */
+    .search-box {
+        background: white;
+        border-radius: 16px;
+        padding: 16px 24px;
+        margin-bottom: 30px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+    }
+
+    .search-form {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        justify-content: flex-start;
+        flex-wrap: wrap;
+    }
+
+    .search-input-wrapper {
+        width: 200px;
+    }
+
+        .search-input-wrapper input {
+            width: 100%;
+            padding: 6px 12px;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            font-size: 13px;
+            height: 36px;
+        }
+
+            .search-input-wrapper input:focus {
+                border-color: #667eea;
+                outline: none;
+                box-shadow: 0 0 0 2px rgba(102,126,234,0.1);
+            }
+
+            .search-input-wrapper input::placeholder {
+                font-size: 12px;
+                color: #94a3b8;
+            }
+
+    .btn-search {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border: none;
+        padding: 6px 18px;
+        border-radius: 8px;
+        font-size: 13px;
+        font-weight: 500;
+        cursor: pointer;
+        height: 36px;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+        .btn-search:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102,126,234,0.3);
+        }
+
+    .btn-show-all {
+        background: #64748b;
+        color: white;
+        border: none;
+        padding: 6px 16px;
+        border-radius: 8px;
+        font-size: 13px;
+        font-weight: 500;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        height: 36px;
+    }
+
+        .btn-show-all:hover {
+            background: #475569;
+            transform: translateY(-2px);
+            color: white;
+        }
+
+    .btn-create {
+        background: linear-gradient(135deg, #28a745, #20c997);
+        color: white;
+        border: none;
+        padding: 6px 18px;
+        border-radius: 8px;
+        font-size: 13px;
+        font-weight: 500;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        height: 36px;
+        white-space: nowrap;
+    }
+
+        .btn-create:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(40,167,69,0.3);
+            color: white;
+        }
+
+    .search-actions {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+    }
+
+    /* ===== STATS BADGE - LARGER ===== */
+    .stats-badge {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 8px 18px;
+        border-radius: 10px;
+        font-size: 14px;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 20px;
+    }
+
+    /* ===== DOCUMENT CARDS - LARGER ===== */
+    .documents-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+        gap: 24px;
+        margin-top: 20px;
+    }
+
+    .document-card {
+        background: white;
+        border-radius: 16px;
+        overflow: hidden;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        transition: all 0.3s ease;
+        height: 100%;
+    }
+
+        .document-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+
+    /* Card Header */
+    .card-header-doc {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        padding: 16px 20px;
+        color: white;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 10px;
+        min-height: 80px;
+    }
+
+    .doc-id {
+        font-size: 14px;
+        background: rgba(255,255,255,0.15);
+        padding: 4px 14px;
+        border-radius: 20px;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    .doc-type {
+        font-size: 13px;
+        background: rgba(255,255,255,0.15);
+        padding: 4px 14px;
+        border-radius: 20px;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    /* Card Body */
+    .card-body-doc {
+        padding: 18px 20px;
+    }
+
+    .doc-info-row {
+        display: flex;
+        justify-content: space-between;
+        padding: 8px 0;
+        border-bottom: 1px solid #f0f0f0;
+        font-size: 14px;
+    }
+
+        .doc-info-row:last-child {
+            border-bottom: none;
+        }
+
+    .doc-info-label {
+        color: #7f8c8d;
+        font-size: 13px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+        .doc-info-label i {
+            color: #667eea;
+            font-size: 14px;
+            width: 18px;
+        }
+
+    .doc-info-value {
+        font-weight: 500;
+        color: #2c3e50;
+        font-size: 14px;
+        text-align: left;
+    }
+
+        .doc-info-value.ltr {
+            direction: ltr;
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+        }
+
+        .doc-info-value .text-muted {
+            color: #94a3b8;
+        }
+
+    .description-text {
+        font-size: 13px;
+        color: #64748b;
+        line-height: 1.6;
+        margin-top: 10px;
+        background: #f8fafc;
+        padding: 10px 14px;
+        border-radius: 8px;
+        display: flex;
+        gap: 8px;
+        align-items: flex-start;
+    }
+
+        .description-text i {
+            color: #667eea;
+            margin-top: 2px;
+            font-size: 14px;
+        }
+
+    /* Card Actions */
+    .card-footer-doc {
+        padding: 14px 20px;
+        background: #f8f9fa;
+        display: flex;
+        gap: 10px;
+        border-top: 1px solid #eef2f6;
+    }
+
+    .action-btn {
+        flex: 1;
+        padding: 8px 12px;
+        border-radius: 10px;
+        font-size: 13px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        transition: all 0.2s ease;
+        text-decoration: none;
+    }
+
+        .action-btn:hover {
+            transform: translateY(-2px);
+        }
+
+    .btn-edit-doc {
+        background: linear-gradient(135deg, #ffc107, #fd7e14);
+        color: white;
+    }
+
+    .btn-details-doc {
+        background: linear-gradient(135deg, #17a2b8, #0f6674);
+        color: white;
+    }
+
+    .btn-delete-doc {
+        background: linear-gradient(135deg, #dc3545, #b02a37);
+        color: white;
+    }
+
+    /* ===== EMPTY STATE - LARGER ===== */
+    .empty-state {
+        text-align: center;
+        padding: 70px 20px;
+        background: white;
+        border-radius: 16px;
+    }
+
+        .empty-state i {
+            font-size: 64px;
+            color: #cbd5e0;
+            margin-bottom: 18px;
+        }
+
+        .empty-state h4 {
+            color: #4a5568;
+            margin-bottom: 10px;
+            font-size: 18px;
+        }
+
+        .empty-state p {
+            color: #a0aec0;
+            font-size: 14px;
+        }
+
+        .empty-state .btn-filter {
+            display: inline-flex;
+            margin-top: 14px;
+            padding: 10px 28px;
+            border-radius: 10px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            font-weight: 600;
+            font-size: 14px;
+            border: none;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            align-items: center;
+            gap: 8px;
+        }
+
+            .empty-state .btn-filter:hover {
+                transform: translateY(-2px);
+                box-shadow: 0 4px 15px rgba(102,126,234,0.3);
+                color: white;
+            }
+
+    /* ===== ANIMATIONS ===== */
+    @@keyframes fadeInUp {
+        from {
+            opacity: 0;
+            transform: translateY(15px);
+        }
+
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    .document-card {
+        animation: fadeInUp 0.3s ease-out;
+        animation-fill-mode: both;
+    }
+
+        .document-card:nth-child(1) {
+            animation-delay: 0.03s;
+        }
+
+        .document-card:nth-child(2) {
+            animation-delay: 0.06s;
+        }
+
+        .document-card:nth-child(3) {
+            animation-delay: 0.09s;
+        }
+
+        .document-card:nth-child(4) {
+            animation-delay: 0.12s;
+        }
+
+        .document-card:nth-child(5) {
+            animation-delay: 0.15s;
+        }
+
+        .document-card:nth-child(6) {
+            animation-delay: 0.18s;
+        }
+
+    /* ===== RESPONSIVE ===== */
+    @@media (max-width: 768px) {
+        .search-form {
+            justify-content: center;
+        }
+
+        .search-input-wrapper {
+            width: 100%;
+            max-width: 220px;
+        }
+
+        .search-actions {
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .page-header {
+            padding: 16px 20px;
+        }
+
+            .page-header h2 {
+                font-size: 18px;
+            }
+
+            .page-header p {
+                font-size: 12px;
+            }
+
+            .page-header .btn-back-header {
+                font-size: 12px;
+                padding: 6px 14px;
+            }
+
+        .documents-grid {
+            grid-template-columns: 1fr;
+            gap: 18px;
+        }
+
+        .card-header-doc {
+            padding: 14px 16px;
+        }
+
+        .card-body-doc {
+            padding: 14px 16px;
+        }
+
+        .card-footer-doc {
+            padding: 10px 16px;
+            flex-wrap: wrap;
+        }
+
+        .action-btn {
+            font-size: 12px;
+            padding: 6px 10px;
+        }
+    }
+
+    @@media (max-width: 480px) {
+        .search-input-wrapper {
+            max-width: 170px;
+        }
+
+        .btn-search,
+        .btn-show-all,
+        .btn-create {
+            font-size: 12px;
+            padding: 5px 12px;
+            height: 32px;
+        }
+
+        .search-input-wrapper input {
+            font-size: 12px;
+            height: 32px;
+            padding: 4px 8px;
+        }
+
+        .page-header .btn-back-header {
+            font-size: 11px;
+            padding: 5px 12px;
+        }
+
+        .page-header .header-icon {
+            width: 38px;
+            height: 38px;
+            font-size: 18px;
+        }
+
+        .page-header h2 {
+            font-size: 16px;
+        }
+
+        .doc-id {
+            font-size: 12px;
+            padding: 3px 10px;
+        }
+
+        .doc-type {
+            font-size: 11px;
+            padding: 3px 10px;
+        }
+
+        .doc-info-row {
+            font-size: 13px;
+            padding: 6px 0;
+        }
+
+        .doc-info-value {
+            font-size: 13px;
+        }
+
+            .doc-info-value.ltr {
+                font-size: 11px;
+            }
+
+        .stats-badge {
+            font-size: 12px;
+            padding: 6px 14px;
+        }
+    }
+</style>
+
+<div class="container-fluid">
+    <!-- ===== PAGE HEADER ===== -->
+    <div class="page-header">
+        <div class="header-left">
+            <div class="header-icon">
+                <i class="bi bi-file-text"></i>
+            </div>
+            <div>
+                <h2>لیست مدارک</h2>
+                <p>مدیریت اسناد و مدارک</p>
+            </div>
+        </div>
+        <a asp-controller="Home" asp-action="Index" class="btn-back-header">
+            <i class="bi bi-arrow-right"></i> بازگشت
+        </a>
+    </div>
+
+    <!-- ===== SEARCH BOX ===== -->
+    <div class="search-box">
+        <form asp-action="Index" method="get" class="search-form">
+            <div class="search-input-wrapper">
+                <input type="text" name="searchNationalCode" class="form-control"
+                       placeholder="کد ملی مشتری..."
+                       value="@ViewData["CurrentNationalCodeFilter"]" />
+            </div>
+            <div class="search-input-wrapper">
+                <input type="text" name="searchChassisNumber" class="form-control"
+                       placeholder="شماره شاسی..."
+                       value="@ViewData["CurrentChassisFilter"]" />
+            </div>
+            <div class="search-actions">
+                <button type="submit" class="btn-search">
+                    <i class="bi bi-search"></i> جستجو
+                </button>
+                <a asp-action="Index" class="btn-show-all">
+                    <i class="bi bi-x-circle"></i> نمایش همه
+                </a>
+                <a asp-action="Create" class="btn-create">
+                    <i class="bi bi-plus-circle"></i> سند جدید
+                </a>
+            </div>
+        </form>
+    </div>
+
+    <!-- ===== STATS BADGE ===== -->
+    <div class="stats-badge">
+        <i class="bi bi-files"></i>
+        <span>تعداد کل مدارک: @Model.Count() مورد</span>
+    </div>
+
+    <!-- ===== DOCUMENTS GRID ===== -->
+    @if (Model.Any())
+    {
+        <div class="documents-grid">
+            @foreach (var item in Model)
+            {
+                <div class="document-card">
+                    <!-- Card Header -->
+                    <div class="card-header-doc">
+                        <span class="doc-id">
+                            <i class="bi bi-file-text"></i> سند @item.Id
+                        </span>
+                        <span class="doc-type">
+                            <i class="bi bi-tag"></i> @(item.PowerOfAttorneyType?.Name ?? "بدون نوع")
+                        </span>
+                    </div>
+
+                    <!-- Card Body -->
+                    <div class="card-body-doc">
+                        <div class="doc-info-row">
+                            <span class="doc-info-label">
+                                <i class="bi bi-person"></i> کد ملی
+                            </span>
+                            <span class="doc-info-value ltr">@(item.Customer?.NationalCode ?? "—")</span>
+                        </div>
+                        <div class="doc-info-row">
+                            <span class="doc-info-label">
+                                <i class="bi bi-car-front"></i> شماره شاسی
+                            </span>
+                            <span class="doc-info-value ltr">@(item.CarChassisNumber ?? "—")</span>
+                        </div>
+                        <div class="doc-info-row">
+                            <span class="doc-info-label">
+                                <i class="bi bi-calendar-check"></i> تاریخ تنظیم
+                            </span>
+                            <span class="doc-info-value ltr">@ToPersianDateTime(item.DocumentSigningDate)</span>
+                        </div>
+                        <div class="doc-info-row">
+                            <span class="doc-info-label">
+                                <i class="bi bi-calendar-week"></i> تاریخ تحویل
+                            </span>
+                            <span class="doc-info-value ltr">
+                                @if (item.DocumentDeliveryDate.HasValue && item.DocumentDeliveryDate.Value != DateTime.MinValue)
+                                {
+                                    @ToPersianDateTime(item.DocumentDeliveryDate)
+                                }
+                                else
+                                {
+                                    <span class="text-muted">—</span>
+                                }
+                            </span>
+                        </div>
+                        <div class="doc-info-row">
+                            <span class="doc-info-label">
+                                <i class="bi bi-person-badge"></i> تحویل گیرنده
+                            </span>
+                            <span class="doc-info-value">@(string.IsNullOrEmpty(item.RecipientName) ? "—" : item.RecipientName)</span>
+                        </div>
+                        @if (!string.IsNullOrEmpty(item.Description))
+                        {
+                            <div class="description-text">
+                                <i class="bi bi-chat-text"></i>
+                                <span>@(item.Description.Length > 60 ? item.Description.Substring(0, 60) + "..." : item.Description)</span>
+                            </div>
+                        }
+                    </div>
+
+                    <!-- Card Actions -->
+                    <div class="card-footer-doc">
+                        <a asp-action="Edit" asp-route-id="@item.Id" class="action-btn btn-edit-doc">
+                            <i class="bi bi-pencil"></i> ویرایش
+                        </a>
+                        <a asp-action="Details" asp-route-id="@item.Id" class="action-btn btn-details-doc">
+                            <i class="bi bi-eye"></i> جزئیات
+                        </a>
+                        <a asp-action="Delete" asp-route-id="@item.Id" class="action-btn btn-delete-doc">
+                            <i class="bi bi-trash"></i> حذف
+                        </a>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="empty-state">
+            <i class="bi bi-inbox"></i>
+            <h4>هیچ سندی یافت نشد</h4>
+            <p>برای ثبت سند جدید، روی دکمه "سند جدید" کلیک کنید.</p>
+            <a asp-action="Create" class="btn-filter">
+                <i class="bi bi-plus-circle"></i> ثبت سند جدید
+            </a>
+        </div>
+    }
+</div>

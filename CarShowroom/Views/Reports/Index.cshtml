@@ -1,0 +1,713 @@
+﻿@{
+    ViewData["Title"] = "گزارشات مدیریتی";
+}
+
+@functions {
+    public string GetPersianDate(DateTime date)
+    {
+        if (date == DateTime.MinValue || date == DateTime.MaxValue) return "—";
+        var pc = new System.Globalization.PersianCalendar();
+        return $"{pc.GetYear(date)}/{pc.GetMonth(date):D2}/{pc.GetDayOfMonth(date):D2}";
+    }
+}
+
+<style>
+    /* ===== PAGE HEADER ===== */
+    .page-header {
+        background: linear-gradient(135deg, #f8fafc 0%, #eef2f7 100%);
+        border-radius: 20px;
+        padding: 35px 40px;
+        margin-bottom: 40px;
+        border: 1px solid #e8edf3;
+        position: relative;
+        overflow: hidden;
+    }
+
+        .page-header::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            right: -30%;
+            width: 60%;
+            height: 200%;
+            background: radial-gradient(ellipse, rgba(59, 130, 246, 0.03) 0%, transparent 70%);
+            pointer-events: none;
+        }
+
+        .page-header .header-content {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 15px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .page-header .header-left {
+            display: flex;
+            align-items: center;
+            gap: 18px;
+        }
+
+        .page-header .header-icon {
+            width: 60px;
+            height: 60px;
+            background: linear-gradient(135deg, #3b82f6, #2563eb);
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 28px;
+            box-shadow: 0 4px 15px rgba(59, 130, 246, 0.2);
+            flex-shrink: 0;
+        }
+
+        .page-header h1 {
+            margin: 0;
+            font-size: 28px;
+            font-weight: 700;
+            color: #0f172a;
+            letter-spacing: -0.3px;
+        }
+
+        .page-header p {
+            margin: 6px 0 0;
+            color: #64748b;
+            font-size: 16px;
+            font-weight: 400;
+        }
+
+        .page-header .header-stats {
+            display: flex;
+            align-items: center;
+            gap: 24px;
+            background: white;
+            padding: 10px 24px;
+            border-radius: 14px;
+            border: 1px solid #e8edf3;
+        }
+
+            .page-header .header-stats .stat-item {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                font-size: 15px;
+                color: #475569;
+            }
+
+                .page-header .header-stats .stat-item i {
+                    color: #3b82f6;
+                    font-size: 18px;
+                }
+
+                .page-header .header-stats .stat-item .number {
+                    font-weight: 700;
+                    color: #0f172a;
+                    font-size: 16px;
+                }
+
+    /* ===== REPORTS GRID ===== */
+    .reports-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+        gap: 28px;
+        margin-top: 0;
+    }
+
+    /* ===== REPORT CARD ===== */
+    .report-card {
+        background: white;
+        border-radius: 18px;
+        padding: 32px 28px 28px;
+        box-shadow: 0 2px 12px rgba(0, 0, 0, 0.04);
+        transition: all 0.3s ease;
+        cursor: pointer;
+        border: 1px solid #eef2f7;
+        text-align: center;
+        position: relative;
+    }
+
+        .report-card:hover {
+            transform: translateY(-6px);
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.06);
+            border-color: #dbe7f4;
+        }
+
+        /* Card accent lines */
+        .report-card .accent-line {
+            width: 50px;
+            height: 4px;
+            border-radius: 4px;
+            margin: 0 auto 20px;
+            transition: width 0.3s ease;
+        }
+
+        .report-card:hover .accent-line {
+            width: 70px;
+        }
+
+        .report-card:nth-child(1) .accent-line {
+            background: #3b82f6;
+        }
+
+        .report-card:nth-child(2) .accent-line {
+            background: #10b981;
+        }
+
+        .report-card:nth-child(3) .accent-line {
+            background: #f59e0b;
+        }
+
+        .report-card:nth-child(4) .accent-line {
+            background: #ef4444;
+        }
+
+        /* Icon */
+        .report-card .icon-wrapper {
+            width: 72px;
+            height: 72px;
+            margin: 0 auto 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 18px;
+            font-size: 34px;
+            transition: all 0.3s ease;
+        }
+
+        .report-card:nth-child(1) .icon-wrapper {
+            background: #eff6ff;
+            color: #3b82f6;
+        }
+
+        .report-card:nth-child(2) .icon-wrapper {
+            background: #ecfdf5;
+            color: #10b981;
+        }
+
+        .report-card:nth-child(3) .icon-wrapper {
+            background: #fffbeb;
+            color: #f59e0b;
+        }
+
+        .report-card:nth-child(4) .icon-wrapper {
+            background: #fef2f2;
+            color: #ef4444;
+        }
+
+        .report-card:hover .icon-wrapper {
+            transform: scale(1.05);
+        }
+
+        .report-card:nth-child(1):hover .icon-wrapper {
+            background: #3b82f6;
+            color: white;
+            box-shadow: 0 4px 20px rgba(59, 130, 246, 0.25);
+        }
+
+        .report-card:nth-child(2):hover .icon-wrapper {
+            background: #10b981;
+            color: white;
+            box-shadow: 0 4px 20px rgba(16, 185, 129, 0.25);
+        }
+
+        .report-card:nth-child(3):hover .icon-wrapper {
+            background: #f59e0b;
+            color: white;
+            box-shadow: 0 4px 20px rgba(245, 158, 11, 0.25);
+        }
+
+        .report-card:nth-child(4):hover .icon-wrapper {
+            background: #ef4444;
+            color: white;
+            box-shadow: 0 4px 20px rgba(239, 68, 68, 0.25);
+        }
+
+        /* Title & Description - LARGER TEXT */
+        .report-card .report-title {
+            font-size: 20px;
+            font-weight: 700;
+            color: #0f172a;
+            margin-bottom: 8px;
+        }
+
+        .report-card .report-description {
+            font-size: 15px;
+            color: #64748b;
+            line-height: 1.7;
+            margin-bottom: 18px;
+            min-height: 44px;
+        }
+
+        /* Stats badge */
+        .report-card .report-stats {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+            color: #94a3b8;
+            background: #f8fafc;
+            padding: 6px 18px;
+            border-radius: 50px;
+            margin-bottom: 20px;
+            border: 1px solid #f1f5f9;
+        }
+
+            .report-card .report-stats i {
+                font-size: 14px;
+                color: #94a3b8;
+            }
+
+        /* Button - LARGER TEXT */
+        .report-card .btn-report {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            padding: 11px 28px;
+            border-radius: 12px;
+            font-weight: 600;
+            font-size: 15px;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            border: 1px solid #e2e8f0;
+            background: white;
+            color: #475569;
+        }
+
+            .report-card .btn-report:hover {
+                transform: translateY(-2px);
+                text-decoration: none;
+            }
+
+        .report-card:nth-child(1) .btn-report:hover {
+            background: #3b82f6;
+            color: white;
+            border-color: #3b82f6;
+            box-shadow: 0 4px 15px rgba(59, 130, 246, 0.25);
+        }
+
+        .report-card:nth-child(2) .btn-report:hover {
+            background: #10b981;
+            color: white;
+            border-color: #10b981;
+            box-shadow: 0 4px 15px rgba(16, 185, 129, 0.25);
+        }
+
+        .report-card:nth-child(3) .btn-report:hover {
+            background: #f59e0b;
+            color: white;
+            border-color: #f59e0b;
+            box-shadow: 0 4px 15px rgba(245, 158, 11, 0.25);
+        }
+
+        .report-card:nth-child(4) .btn-report:hover {
+            background: #ef4444;
+            color: white;
+            border-color: #ef4444;
+            box-shadow: 0 4px 15px rgba(239, 68, 68, 0.25);
+        }
+
+        .report-card .btn-report i {
+            font-size: 16px;
+        }
+
+    /* ===== QUICK STATS SECTION - LARGER TEXT ===== */
+    .stats-section {
+        margin-top: 40px;
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 20px;
+    }
+
+    .stat-item {
+        background: white;
+        border-radius: 16px;
+        padding: 22px 20px;
+        text-align: center;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
+        border: 1px solid #eef2f7;
+        transition: all 0.3s ease;
+    }
+
+        .stat-item:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.05);
+            border-color: #dbe7f4;
+        }
+
+        .stat-item .stat-icon {
+            font-size: 28px;
+            margin-bottom: 6px;
+            display: block;
+        }
+
+        .stat-item .stat-number {
+            font-size: 17px;
+            font-weight: 700;
+            color: #0f172a;
+            margin-bottom: 3px;
+        }
+
+        .stat-item .stat-label {
+            font-size: 13px;
+            color: #94a3b8;
+        }
+
+        .stat-item:nth-child(1) .stat-icon {
+            color: #3b82f6;
+        }
+
+        .stat-item:nth-child(2) .stat-icon {
+            color: #10b981;
+        }
+
+        .stat-item:nth-child(3) .stat-icon {
+            color: #f59e0b;
+        }
+
+        .stat-item:nth-child(4) .stat-icon {
+            color: #ef4444;
+        }
+
+    /* ===== BACK BUTTON ===== */
+    .back-section {
+        margin-top: 40px;
+        text-align: center;
+    }
+
+        .back-section .btn-back {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            padding: 12px 32px;
+            border-radius: 12px;
+            background: #f8fafc;
+            color: #475569;
+            font-weight: 600;
+            font-size: 15px;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            border: 1px solid #e2e8f0;
+        }
+
+            .back-section .btn-back:hover {
+                background: #f1f5f9;
+                color: #0f172a;
+                transform: translateY(-2px);
+                box-shadow: 0 4px 15px rgba(0, 0, 0, 0.04);
+                text-decoration: none;
+            }
+
+            .back-section .btn-back i {
+                font-size: 18px;
+            }
+
+    /* ===== ANIMATIONS ===== */
+    @@keyframes fadeInUp {
+        from {
+            opacity: 0;
+            transform: translateY(20px);
+        }
+
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    .report-card {
+        animation: fadeInUp 0.4s ease-out forwards;
+        opacity: 0;
+    }
+
+        .report-card:nth-child(1) {
+            animation-delay: 0.05s;
+        }
+
+        .report-card:nth-child(2) {
+            animation-delay: 0.1s;
+        }
+
+        .report-card:nth-child(3) {
+            animation-delay: 0.15s;
+        }
+
+        .report-card:nth-child(4) {
+            animation-delay: 0.2s;
+        }
+
+    .stat-item {
+        animation: fadeInUp 0.4s ease-out forwards;
+        opacity: 0;
+    }
+
+        .stat-item:nth-child(1) {
+            animation-delay: 0.15s;
+        }
+
+        .stat-item:nth-child(2) {
+            animation-delay: 0.2s;
+        }
+
+        .stat-item:nth-child(3) {
+            animation-delay: 0.25s;
+        }
+
+        .stat-item:nth-child(4) {
+            animation-delay: 0.3s;
+        }
+
+    /* ===== RESPONSIVE ===== */
+    @@media (max-width: 992px) {
+        .stats-section {
+            grid-template-columns: repeat(2, 1fr);
+        }
+
+        .page-header .header-stats {
+            flex-wrap: wrap;
+            gap: 16px;
+            padding: 14px 20px;
+        }
+    }
+
+    @@media (max-width: 768px) {
+        .reports-grid {
+            grid-template-columns: 1fr;
+            gap: 18px;
+        }
+
+        .stats-section {
+            grid-template-columns: repeat(2, 1fr);
+            gap: 14px;
+        }
+
+        .page-header {
+            padding: 24px;
+        }
+
+            .page-header .header-content {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+
+            .page-header .header-stats {
+                width: 100%;
+                justify-content: space-around;
+            }
+
+                .page-header .header-stats .stat-item {
+                    font-size: 14px;
+                }
+
+            .page-header h1 {
+                font-size: 24px;
+            }
+
+            .page-header p {
+                font-size: 14px;
+            }
+
+        .report-card {
+            padding: 24px 20px 22px;
+        }
+
+            .report-card .icon-wrapper {
+                width: 64px;
+                height: 64px;
+                font-size: 28px;
+            }
+
+            .report-card .report-title {
+                font-size: 18px;
+            }
+
+            .report-card .report-description {
+                font-size: 14px;
+            }
+
+            .report-card .btn-report {
+                font-size: 14px;
+                padding: 10px 24px;
+            }
+
+        .stat-item {
+            padding: 16px 14px;
+        }
+
+            .stat-item .stat-number {
+                font-size: 15px;
+            }
+
+            .stat-item .stat-label {
+                font-size: 12px;
+            }
+
+        .back-section .btn-back {
+            font-size: 14px;
+            padding: 10px 26px;
+        }
+    }
+
+    @@media (max-width: 480px) {
+        .page-header .header-stats {
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 10px;
+        }
+
+        .stats-section {
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        .reports-grid {
+            gap: 16px;
+        }
+    }
+</style>
+
+<div class="container-fluid mt-4">
+    <!-- ===== PAGE HEADER ===== -->
+    <div class="page-header">
+        <div class="header-content">
+            <div class="header-left">
+                <div class="header-icon">
+                    <i class="bi bi-graph-up-arrow"></i>
+                </div>
+                <div>
+                    <h1>گزارشات مدیریتی</h1>
+                    <p>گزارشات تحلیلی و آماری سیستم</p>
+                </div>
+            </div>
+            <div class="header-stats">
+                <div class="stat-item">
+                    <i class="bi bi-file-text"></i>
+                    <span><span class="number">4</span> گزارش</span>
+                </div>
+                <div class="stat-item">
+                    <i class="bi bi-calendar3"></i>
+                    <span>امروز: @GetPersianDate(DateTime.Now)</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== REPORTS GRID ===== -->
+    <div class="reports-grid">
+        <!-- 1. Sales Report Card -->
+        <div class="report-card" onclick="location.href='@Url.Action("SalesReport")'">
+            <div class="accent-line"></div>
+            <div class="icon-wrapper">
+                <i class="bi bi-file-text"></i>
+            </div>
+            <h5 class="report-title">گزارش مدارک</h5>
+            <p class="report-description">مدارک ثبت شده در بازه تاریخ تنظیم سند</p>
+            <div class="report-stats">
+                <i class="bi bi-calendar-event"></i>
+                <span>بر اساس تاریخ تنظیم سند</span>
+            </div>
+            <a asp-action="SalesReport" class="btn-report">
+                <i class="bi bi-eye"></i> مشاهده گزارش
+            </a>
+        </div>
+
+        <!-- 2. Cars Report Card -->
+        <div class="report-card" onclick="location.href='@Url.Action("CarsReport")'">
+            <div class="accent-line"></div>
+            <div class="icon-wrapper">
+                <i class="bi bi-car-front"></i>
+            </div>
+            <h5 class="report-title">گزارش خودروهای وارد شده</h5>
+            <p class="report-description">خودروهایی که در بازه زمانی مشخص وارد نمایشگاه شده‌اند</p>
+            <div class="report-stats">
+                <i class="bi bi-calendar-event"></i>
+                <span>بر اساس تاریخ ورود</span>
+            </div>
+            <a asp-action="CarsReport" class="btn-report">
+                <i class="bi bi-eye"></i> مشاهده گزارش
+            </a>
+        </div>
+
+        <!-- 3. Customers Report Card -->
+        <div class="report-card" onclick="location.href='@Url.Action("CustomersReport")'">
+            <div class="accent-line"></div>
+            <div class="icon-wrapper">
+                <i class="bi bi-people"></i>
+            </div>
+            <h5 class="report-title">لیست مشتریان</h5>
+            <p class="report-description">نمایش تمام مشتریان ثبت‌نام شده</p>
+            <div class="report-stats">
+                <i class="bi bi-search"></i>
+                <span>قابل جستجو بر اساس کد ملی و نام</span>
+            </div>
+            <a asp-action="CustomersReport" class="btn-report">
+                <i class="bi bi-eye"></i> مشاهده گزارش
+            </a>
+        </div>
+
+        <!-- 4. Sold Cars Report Card -->
+        <div class="report-card" onclick="location.href='@Url.Action("SoldCarsReport")'">
+            <div class="accent-line"></div>
+            <div class="icon-wrapper">
+                <i class="bi bi-cash-stack"></i>
+            </div>
+            <h5 class="report-title">گزارش خودروهای فروخته شده</h5>
+            <p class="report-description">خودروهایی که در بازه زمانی مشخص به فروش رسیده‌اند</p>
+            <div class="report-stats">
+                <i class="bi bi-calendar-event"></i>
+                <span>بر اساس تاریخ فروش</span>
+            </div>
+            <a asp-action="SoldCarsReport" class="btn-report">
+                <i class="bi bi-eye"></i> مشاهده گزارش
+            </a>
+        </div>
+    </div>
+
+    <!-- ===== QUICK STATS SECTION ===== -->
+    <div class="stats-section">
+        <div class="stat-item">
+            <span class="stat-icon"><i class="bi bi-file-text"></i></span>
+            <div class="stat-number">مدارک</div>
+            <div class="stat-label">وثیقه‌ها</div>
+        </div>
+        <div class="stat-item">
+            <span class="stat-icon"><i class="bi bi-car-front"></i></span>
+            <div class="stat-number">خودروها</div>
+            <div class="stat-label">وارد شده</div>
+        </div>
+        <div class="stat-item">
+            <span class="stat-icon"><i class="bi bi-people"></i></span>
+            <div class="stat-number">مشتریان</div>
+            <div class="stat-label">ثبت‌نام شده</div>
+        </div>
+        <div class="stat-item">
+            <span class="stat-icon"><i class="bi bi-cash-stack"></i></span>
+            <div class="stat-number">فروش</div>
+            <div class="stat-label">فروخته شده</div>
+        </div>
+    </div>
+
+    <!-- ===== BACK BUTTON ===== -->
+    <div class="back-section">
+        <a asp-controller="Home" asp-action="Index" class="btn-back">
+            <i class="bi bi-arrow-right"></i>
+            بازگشت به داشبورد
+        </a>
+    </div>
+</div>
+
+<script>
+    // Make entire card clickable
+    document.querySelectorAll('.report-card').forEach(card => {
+        card.addEventListener('click', function(e) {
+            if (!e.target.closest('.btn-report')) {
+                const link = this.querySelector('.btn-report');
+                if (link) {
+                    window.location.href = link.href;
+                }
+            }
+        });
+    });
+</script>

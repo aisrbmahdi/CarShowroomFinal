@@ -1,0 +1,1101 @@
+﻿@model CarShowroom.Models.Car
+
+@{
+    ViewData["Title"] = "ویرایش خودرو";
+    // محاسبه تاریخ شمسی برای نمایش در فیلد
+    DateTime entryDate = Model?.EntryDate ?? DateTime.Now;
+    var pc = new System.Globalization.PersianCalendar();
+    string persianDate = $"{pc.GetYear(entryDate)}/{pc.GetMonth(entryDate):D2}/{pc.GetDayOfMonth(entryDate):D2}";
+    string timeValue = entryDate.ToString("HH:mm");
+}
+
+<style>
+    /* Page Header */
+    .page-header {
+        background: linear-gradient(135deg, #ffc107, #fd7e14);
+        border-radius: 16px;
+        padding: 20px 30px;
+        margin-bottom: 30px;
+        color: white;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 12px;
+    }
+
+        .page-header .header-left {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .page-header .header-icon {
+            width: 48px;
+            height: 48px;
+            background: rgba(255,255,255,0.15);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            flex-shrink: 0;
+        }
+
+        .page-header h1 {
+            margin: 0;
+            font-size: 22px;
+            font-weight: 700;
+        }
+
+        .page-header p {
+            margin: 5px 0 0;
+            opacity: 0.9;
+            font-size: 13px;
+        }
+
+        .page-header .btn-back-header {
+            background: rgba(255,255,255,0.15);
+            color: white;
+            border: 1px solid rgba(255,255,255,0.2);
+            padding: 8px 20px;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 500;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.2s ease;
+        }
+
+            .page-header .btn-back-header:hover {
+                background: rgba(255,255,255,0.25);
+                transform: translateY(-2px);
+                color: white;
+            }
+
+    /* Form Card */
+    .form-card {
+        background: white;
+        border-radius: 20px;
+        box-shadow: 0 10px 40px rgba(0,0,0,0.08);
+        overflow: hidden;
+        margin-bottom: 30px;
+    }
+
+    .form-card-header {
+        background: linear-gradient(135deg, #f8f9fa, #e9ecef);
+        padding: 18px 25px;
+        border-bottom: 2px solid #ffc107;
+    }
+
+        .form-card-header h3 {
+            margin: 0;
+            font-size: 18px;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+
+            .form-card-header h3 i {
+                margin-left: 8px;
+                color: #ffc107;
+            }
+
+    .form-card-body {
+        padding: 30px;
+    }
+
+    /* Form Groups */
+    .form-group-modern {
+        margin-bottom: 30px;
+    }
+
+    .form-label-modern {
+        font-weight: 600;
+        margin-bottom: 8px;
+        color: #2c3e50;
+        display: block;
+        font-size: 16px;
+        text-align: center;
+    }
+
+        .form-label-modern i {
+            margin-left: 6px;
+            color: #ffc107;
+        }
+
+    .form-control-modern, .form-select-modern {
+        width: 100%;
+        padding: 14px 18px;
+        border: 1px solid #e0e0e0;
+        border-radius: 10px;
+        font-size: 16px;
+        transition: all 0.3s ease;
+    }
+
+        .form-control-modern:focus, .form-select-modern:focus {
+            border-color: #ffc107;
+            box-shadow: 0 0 0 3px rgba(255,193,7,0.1);
+            outline: none;
+        }
+
+        /* Placeholder styles */
+        .form-control-modern::placeholder,
+        .form-select-modern::placeholder {
+            font-size: 14px;
+            color: #adb5bd;
+            opacity: 0.7;
+        }
+
+        .form-control-modern::-webkit-input-placeholder,
+        .form-select-modern::-webkit-input-placeholder {
+            font-size: 14px;
+            color: #adb5bd;
+            opacity: 0.7;
+        }
+
+        .form-control-modern::-moz-placeholder,
+        .form-select-modern::-moz-placeholder {
+            font-size: 14px;
+            color: #adb5bd;
+            opacity: 0.7;
+        }
+
+        .form-control-modern:-ms-input-placeholder,
+        .form-select-modern:-ms-input-placeholder {
+            font-size: 14px;
+            color: #adb5bd;
+            opacity: 0.7;
+        }
+
+    /* Row spacing */
+    .row {
+        row-gap: 15px;
+    }
+
+    /* ===== IRANIAN LICENSE PLATE ===== */
+    .plate-container {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        background: white;
+        border: 2px solid #1a1a2e;
+        border-radius: 12px;
+        padding: 8px 16px;
+        max-width: 420px;
+        margin: 0 auto;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        direction: ltr;
+    }
+
+        .plate-container input {
+            border: none;
+            padding: 6px 4px;
+            font-size: 20px;
+            font-family: 'Courier New', monospace;
+            text-align: center;
+            background: transparent;
+            outline: none;
+            font-weight: 700;
+            color: #1a1a2e;
+        }
+
+            .plate-container input:focus {
+                background: rgba(255,193,7,0.05);
+                border-radius: 4px;
+            }
+
+    .plate-part1 {
+        width: 45px;
+    }
+
+    .plate-letter {
+        width: 35px;
+        font-family: 'Vazirmatn', 'IRANSans', 'Arial', sans-serif;
+        font-size: 22px;
+        font-weight: 700;
+        color: #1a1a2e;
+        text-align: center;
+    }
+
+    .plate-part2 {
+        width: 50px;
+    }
+
+    .plate-iran {
+        font-size: 14px;
+        font-weight: 700;
+        color: #1a1a2e;
+        padding: 0 6px;
+        font-family: 'Vazirmatn', 'IRANSans', sans-serif;
+        letter-spacing: 1px;
+    }
+
+    .plate-part3 {
+        width: 45px;
+    }
+
+    .plate-divider {
+        color: #1a1a2e;
+        font-weight: 700;
+        font-size: 18px;
+        padding: 0 2px;
+    }
+
+    /* ===== AGENT GROUP - FIXED ===== */
+    .agent-group-wrapper {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        width: 100%;
+    }
+
+        .agent-group-wrapper .form-label-modern {
+            text-align: center;
+            width: 100%;
+            display: block;
+        }
+
+    .agent-input-wrapper {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+    }
+
+        .agent-input-wrapper .form-select-modern {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .agent-input-wrapper .btn-success-custom {
+            flex-shrink: 0;
+        }
+
+    .agent-helper-text {
+        text-align: center;
+        font-size: 12px;
+        color: #6c757d;
+        margin-top: 5px;
+        width: 100%;
+        display: block;
+    }
+
+    .agent-group-wrapper .text-danger {
+        text-align: center;
+        width: 100%;
+        display: block;
+    }
+
+    /* Date Time Group */
+    .datetime-input-group {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        justify-content: center;
+    }
+
+        .datetime-input-group .date-part {
+            flex: 2;
+        }
+
+        .datetime-input-group .time-part {
+            flex: 1;
+        }
+
+    /* Buttons */
+    .btn-submit {
+        background: linear-gradient(135deg, #ffc107, #fd7e14);
+        color: white;
+        border: none;
+        padding: 12px 30px;
+        border-radius: 12px;
+        font-weight: 600;
+        font-size: 14px;
+        transition: all 0.3s ease;
+    }
+
+        .btn-submit:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(255,193,7,0.4);
+        }
+
+    .btn-secondary-custom {
+        background: #6c757d;
+        color: white;
+        border: none;
+        padding: 12px 30px;
+        border-radius: 12px;
+        font-size: 14px;
+        transition: all 0.3s ease;
+    }
+
+        .btn-secondary-custom:hover {
+            background: #5a6268;
+            transform: translateY(-2px);
+        }
+
+    .btn-success-custom {
+        background: linear-gradient(135deg, #28a745, #20c997);
+        color: white;
+        border: none;
+        padding: 8px 16px;
+        border-radius: 8px;
+        font-size: 14px;
+        font-weight: 500;
+        transition: all 0.3s ease;
+        white-space: nowrap;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        height: 52px;
+        min-width: 70px;
+    }
+
+        .btn-success-custom:hover {
+            transform: translateY(-2px);
+        }
+
+    /* Help Text */
+    .form-text-custom {
+        font-size: 12px;
+        color: #6c757d;
+        margin-top: 5px;
+        text-align: center;
+    }
+
+    /* Date Hint */
+    .date-format-hint {
+        font-size: 11px;
+        color: #6c757d;
+        margin-top: 5px;
+        text-align: center;
+    }
+
+    .example-text {
+        font-family: monospace;
+        background-color: #f0f3f8;
+        padding: 2px 6px;
+        border-radius: 6px;
+        font-size: 11px;
+    }
+
+    /* Alert */
+    .alert-danger {
+        background: linear-gradient(135deg, #f8d7da, #f5c6cb);
+        border: none;
+        border-radius: 12px;
+        padding: 15px;
+        color: #721c24;
+        font-size: 14px;
+        margin-bottom: 20px;
+    }
+
+    /* Text Danger */
+    .text-danger {
+        color: #dc3545;
+        font-size: 13px;
+        margin-top: 5px;
+        display: block;
+        text-align: center;
+    }
+
+    /* Modal Styles */
+    .modal-custom {
+        display: none;
+        position: fixed;
+        z-index: 1000;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        background-color: rgba(0,0,0,0.5);
+        animation: fadeIn 0.3s ease;
+    }
+
+    .modal-content-custom {
+        background-color: white;
+        margin: 10% auto;
+        padding: 0;
+        border-radius: 16px;
+        width: 90%;
+        max-width: 450px;
+        overflow: hidden;
+        animation: slideIn 0.3s ease;
+    }
+
+    .modal-header-custom {
+        background: linear-gradient(135deg, #ffc107, #fd7e14);
+        padding: 18px 22px;
+        color: white;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+        .modal-header-custom h3 {
+            margin: 0;
+            font-size: 18px;
+        }
+
+    .modal-body-custom {
+        padding: 25px;
+    }
+
+    .modal-footer-custom {
+        padding: 18px 22px;
+        background: #f8f9fa;
+        display: flex;
+        gap: 10px;
+        justify-content: flex-end;
+    }
+
+    .close-custom {
+        color: white;
+        font-size: 28px;
+        font-weight: bold;
+        cursor: pointer;
+        opacity: 0.8;
+        transition: opacity 0.2s;
+    }
+
+        .close-custom:hover {
+            opacity: 1;
+        }
+
+    /* Toast Notification */
+    .toast-notification {
+        position: fixed;
+        bottom: 30px;
+        right: 30px;
+        background: linear-gradient(135deg, #28a745, #20c997);
+        color: white;
+        padding: 14px 24px;
+        border-radius: 12px;
+        display: none;
+        z-index: 1001;
+        animation: slideInRight 0.3s ease;
+        box-shadow: 0 5px 20px rgba(0,0,0,0.2);
+        font-size: 14px;
+    }
+
+    /* Animations */
+    @@keyframes fadeIn {
+        from {
+            opacity: 0;
+        }
+
+        to {
+            opacity: 1;
+        }
+    }
+
+    @@keyframes slideIn {
+        from {
+            opacity: 0;
+            transform: translateY(-50px);
+        }
+
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    @@keyframes slideInRight {
+        from {
+            opacity: 0;
+            transform: translateX(50px);
+        }
+
+        to {
+            opacity: 1;
+            transform: translateX(0);
+        }
+    }
+
+    @@keyframes fadeInUp {
+        from {
+            opacity: 0;
+            transform: translateY(20px);
+        }
+
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    .form-card, .page-header {
+        animation: fadeInUp 0.4s ease-out;
+    }
+
+    /* Responsive */
+    @@media (max-width: 768px) {
+        .form-card-body {
+            padding: 20px;
+        }
+
+        .datetime-input-group {
+            flex-direction: column;
+        }
+
+            .datetime-input-group .date-part,
+            .datetime-input-group .time-part {
+                width: 100%;
+            }
+
+        .btn-submit, .btn-secondary-custom {
+            width: 100%;
+            margin-bottom: 10px;
+            text-align: center;
+        }
+
+        .agent-input-wrapper {
+            flex-direction: column;
+            width: 100%;
+        }
+
+            .agent-input-wrapper .form-select-modern {
+                width: 100%;
+            }
+
+            .agent-input-wrapper .btn-success-custom {
+                width: 100%;
+                height: 44px;
+            }
+
+        .page-header {
+            padding: 15px 20px;
+            flex-direction: column;
+            align-items: flex-start;
+        }
+
+            .page-header h1 {
+                font-size: 18px;
+            }
+
+            .page-header p {
+                font-size: 12px;
+            }
+
+            .page-header .btn-back-header {
+                font-size: 12px;
+                padding: 6px 14px;
+            }
+
+        .plate-container {
+            flex-wrap: wrap;
+            padding: 8px 12px;
+            gap: 4px;
+            max-width: 100%;
+        }
+
+            .plate-container input {
+                font-size: 16px;
+                padding: 4px 2px;
+            }
+
+        .plate-part1 {
+            width: 35px;
+        }
+
+        .plate-letter {
+            width: 28px;
+            font-size: 18px;
+        }
+
+        .plate-part2 {
+            width: 40px;
+        }
+
+        .plate-part3 {
+            width: 35px;
+        }
+
+        .plate-iran {
+            font-size: 12px;
+        }
+
+        .form-label-modern {
+            font-size: 14px;
+        }
+
+        .form-control-modern, .form-select-modern {
+            font-size: 14px;
+            padding: 12px 15px;
+        }
+    }
+
+    @@media (max-width: 480px) {
+        .plate-container input {
+            font-size: 14px;
+            padding: 3px 2px;
+        }
+
+        .plate-part1 {
+            width: 28px;
+        }
+
+        .plate-letter {
+            width: 24px;
+            font-size: 16px;
+        }
+
+        .plate-part2 {
+            width: 32px;
+        }
+
+        .plate-part3 {
+            width: 28px;
+        }
+
+        .plate-iran {
+            font-size: 10px;
+            padding: 0 3px;
+        }
+
+        .plate-container {
+            padding: 6px 8px;
+        }
+
+        .form-label-modern {
+            font-size: 13px;
+        }
+
+        .form-control-modern, .form-select-modern {
+            font-size: 13px;
+            padding: 10px 12px;
+        }
+    }
+</style>
+
+<div class="container-fluid mt-4">
+    <!-- Page Header -->
+    <div class="page-header">
+        <div class="header-left">
+            <div class="header-icon">
+                <i class="bi bi-pencil-square"></i>
+            </div>
+            <div>
+                <h1>ویرایش خودرو</h1>
+                <p>اطلاعات خودرو را در فرم زیر ویرایش کنید</p>
+            </div>
+        </div>
+        <a asp-action="Index" class="btn-back-header">
+            <i class="bi bi-arrow-right"></i> بازگشت
+        </a>
+    </div>
+
+    <!-- Form Card -->
+    <div class="form-card">
+        <div class="form-card-header">
+            <h3>
+                <i class="bi bi-car-front"></i> مشخصات خودرو
+            </h3>
+        </div>
+        <div class="form-card-body">
+            <form asp-action="Edit" id="editForm" method="post">
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+                <input type="hidden" asp-for="ChassisNumber" />
+
+                <div class="row">
+                    <!-- Row 1: Chassis, Name, Model, Color (all col-md-3) -->
+                    <div class="col-md-2">
+                        <div class="form-group-modern">
+                            <label asp-for="ChassisNumber" class="form-label-modern">
+                                <i class="bi bi-grid-3x3-gap-fill"></i> شماره شاسی
+                            </label>
+                            <input asp-for="ChassisNumber" class="form-control-modern" placeholder="شماره شاسی خودرو" required readonly style="background-color: #f0f3f8;" />
+                            <span asp-validation-for="ChassisNumber" class="text-danger"></span>
+                        </div>
+                    </div>
+
+                    <div class="col-md-2">
+                        <div class="form-group-modern">
+                            <label asp-for="Name" class="form-label-modern">
+                                <i class="bi bi-car-front"></i> نام خودرو
+                            </label>
+                            <input asp-for="Name" class="form-control-modern" placeholder="نام خودرو را وارد کنید" required />
+                            <span asp-validation-for="Name" class="text-danger"></span>
+                        </div>
+                    </div>
+
+                    <div class="col-md-2">
+                        <div class="form-group-modern">
+                            <label asp-for="Model" class="form-label-modern">
+                                <i class="bi bi-calendar"></i> مدل خودرو
+                            </label>
+                            <input asp-for="Model" class="form-control-modern" placeholder="مدل خودرو را وارد کنید" />
+                            <span asp-validation-for="Model" class="text-danger"></span>
+                        </div>
+                    </div>
+
+                    <div class="col-md-2">
+                        <div class="form-group-modern">
+                            <label asp-for="Color" class="form-label-modern">
+                                <i class="bi bi-palette"></i> رنگ
+                            </label>
+                            <input asp-for="Color" class="form-control-modern" placeholder="رنگ خودرو را وارد کنید" />
+                            <span asp-validation-for="Color" class="text-danger"></span>
+                        </div>
+                    </div>
+
+                    <!-- Row 2: License Plate (col-md-12 - full width) -->
+                    <div class="col-md-3">
+                        <div class="form-group-modern">
+                            <label class="form-label-modern">
+                                <i class="bi bi-card-text"></i> شماره پلاک
+                            </label>
+                            <div class="plate-container">
+                                <input type="text" id="platePart1" maxlength="2" placeholder="52" class="plate-part1" />
+                                <span class="plate-divider"></span>
+                                <input type="text" id="plateLetter" maxlength="1" placeholder="د" class="plate-letter" />
+                                <span class="plate-divider"></span>
+                                <input type="text" id="platePart2" maxlength="3" placeholder="689" class="plate-part2" />
+                                <span class="plate-iran">ایران</span>
+                                <input type="text" id="platePart3" maxlength="2" placeholder="68" class="plate-part3" />
+                            </div>
+                            <input type="hidden" id="LicensePlate" name="LicensePlate" value="@Model?.LicensePlate" />
+                            <span asp-validation-for="LicensePlate" class="text-danger" id="plateError"></span>
+                        </div>
+                    </div>
+
+                    <!-- Row 3: Entry Date (col-md-4), Agent (col-md-4), Owner (col-md-4) -->
+                    <div class="col-md-3">
+                        <div class="form-group-modern">
+                            <label class="form-label-modern">
+                                <i class="bi bi-calendar-check"></i> تاریخ و زمان ورود (شمسی)
+                            </label>
+                            <div class="datetime-input-group">
+                                <input type="text" id="PersianEntryDate" name="PersianEntryDate" class="form-control-modern date-part"
+                                       placeholder="1405/01/15" autocomplete="off"
+                                       value="@persianDate" />
+                                <input type="time" id="TimePart" name="TimePart" class="form-control-modern time-part"
+                                       value="@timeValue"
+                                       step="60" />
+                            </div>
+                            <div class="date-format-hint">
+                                <small>فرمت تاریخ: <span class="example-text">1405/01/15</span> | زمان: <span class="example-text">2:30 </span></small>
+                            </div>
+                            <span class="text-danger" id="dateError"></span>
+                        </div>
+                    </div>
+
+                    <!-- Agent - FIXED VERSION (col-md-4) -->
+                    <div class="col-md-2">
+                        <div class="form-group-modern agent-group-wrapper">
+                            <label asp-for="AgentId" class="form-label-modern">
+                                <i class="bi bi-person-badge"></i> کارگزار
+                            </label>
+                            <div class="agent-input-wrapper">
+                                <select asp-for="AgentId" class="form-select-modern" asp-items="ViewBag.AgentId" required>
+                                    <option value="">--کارگزار--</option>
+                                </select>
+                                <button type="button" class="btn btn-success-custom" onclick="openAddAgentModal()">
+                                    <i class="bi bi-plus-circle"></i> جدید
+                                </button>
+                            </div>
+                            <span asp-validation-for="AgentId" class="text-danger"></span>
+                            <div class="agent-helper-text">در صورت نیاز می توانید کارگزار جدید اضافه کنید</div>
+                        </div>
+                    </div>
+
+                    <!-- Owner (col-md-4) -->
+                    <div class="col-md-2">
+                        <div class="form-group-modern">
+                            <label asp-for="Owner" class="form-label-modern">
+                                <i class="bi bi-person-fill"></i> مالک خودرو
+                            </label>
+                            <input asp-for="Owner" class="form-control-modern" placeholder="نام مالک خودرو را وارد کنید" />
+                            <span asp-validation-for="Owner" class="text-danger"></span>
+                            <div class="form-text-custom">نام و نام خانوادگی مالک خودرو</div>
+                        </div>
+                    </div>
+
+
+                    <!-- Row 4: Car Position (col-md-6) -->
+                    <div class="col-md-2">
+                        <div class="form-group-modern">
+                            <label asp-for="CarPositionId" class="form-label-modern">
+                                <i class="bi bi-geo-alt"></i> موقعیت خودرو
+                            </label>
+                            <select asp-for="CarPositionId" class="form-select-modern" asp-items="ViewBag.CarPositionId" required>
+                                <option value="">-- انتخاب موقعیت --</option>
+                            </select>
+                            <span asp-validation-for="CarPositionId" class="text-danger"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-group-modern mt-4">
+                    <button type="submit" class="btn-submit">
+                        <i class="bi bi-save"></i> ذخیره تغییرات
+                    </button>
+                    <a asp-action="Index" class="btn-secondary-custom">
+                        <i class="bi bi-arrow-right"></i> بازگشت به لیست
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Add Agent Modal -->
+<div id="addAgentModal" class="modal-custom">
+    <div class="modal-content-custom">
+        <div class="modal-header-custom">
+            <h3><i class="bi bi-person-plus"></i> افزودن کارگزار جدید</h3>
+            <span class="close-custom" onclick="closeAddAgentModal()">&times;</span>
+        </div>
+        <div class="modal-body-custom">
+            <div class="form-group-modern">
+                <label class="form-label-modern">نام کارگزار</label>
+                <input type="text" id="newAgentName" class="form-control-modern" placeholder="نام کارگزار را وارد کنید" autocomplete="off" />
+                <div class="form-text-custom">نام کارگزار را وارد کنید</div>
+            </div>
+        </div>
+        <div class="modal-footer-custom">
+            <button onclick="saveNewAgent()" class="btn btn-success-custom" id="saveAgentBtn">
+                <i class="bi bi-check-lg"></i> ذخیره
+            </button>
+            <button type="button" class="btn-secondary-custom" onclick="closeAddAgentModal()">
+                <i class="bi bi-x-lg"></i> انصراف
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Toast Notification -->
+<div id="toast" class="toast-notification">
+    <i class="bi bi-check-circle"></i> <span id="toastMessage"></span>
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+
+    <script>
+        // ===== LICENSE PLATE HANDLING =====
+        function combineLicensePlate() {
+            var part1 = document.getElementById('platePart1').value;
+            var letter = document.getElementById('plateLetter').value;
+            var part2 = document.getElementById('platePart2').value;
+            var part3 = document.getElementById('platePart3').value;
+            var fullPlate = part1 + ' ' + letter + ' ' + part2 + ' ایران ' + part3;
+            document.getElementById('LicensePlate').value = fullPlate;
+        }
+
+        // Auto-format plate inputs
+        document.querySelectorAll('.plate-container input').forEach(function(input) {
+            input.addEventListener('input', function(e) {
+                // For letter field - allow Persian letters
+                if (this.id === 'plateLetter') {
+                    this.value = this.value.replace(/[^آ-ی]/g, '');
+                } else {
+                    // Only allow numbers for other fields
+                    this.value = this.value.replace(/[^0-9]/g, '');
+                }
+
+                // Auto advance to next field
+                if (this.value.length >= parseInt(this.maxLength)) {
+                    var next = this.nextElementSibling;
+                    while (next && next.tagName !== 'INPUT') {
+                        next = next.nextElementSibling;
+                    }
+                    if (next && next.tagName === 'INPUT') {
+                        next.focus();
+                    }
+                }
+                combineLicensePlate();
+            });
+
+            // Handle backspace to go to previous field
+            input.addEventListener('keydown', function(e) {
+                if (e.key === 'Backspace' && this.value.length === 0) {
+                    var prev = this.previousElementSibling;
+                    while (prev && prev.tagName !== 'INPUT') {
+                        prev = prev.previousElementSibling;
+                    }
+                    if (prev && prev.tagName === 'INPUT') {
+                        prev.focus();
+                    }
+                }
+                // Allow arrow keys, delete, tab, etc.
+                if (['ArrowLeft', 'ArrowRight', 'Delete', 'Tab', 'Home', 'End'].includes(e.key)) {
+                    return;
+                }
+            });
+        });
+
+        // ===== MODAL FUNCTIONS =====
+        function openAddAgentModal() {
+            document.getElementById('addAgentModal').style.display = 'block';
+            document.getElementById('newAgentName').focus();
+        }
+
+        function closeAddAgentModal() {
+            document.getElementById('addAgentModal').style.display = 'none';
+            document.getElementById('newAgentName').value = '';
+        }
+
+        function showToast(message, isSuccess) {
+            if (isSuccess === undefined) isSuccess = true;
+            var toast = document.getElementById('toast');
+            var toastMessage = document.getElementById('toastMessage');
+            toastMessage.innerText = message;
+            toast.style.background = isSuccess ? 'linear-gradient(135deg, #28a745, #20c997)' : 'linear-gradient(135deg, #dc3545, #c82333)';
+            toast.style.display = 'block';
+            setTimeout(function() {
+                toast.style.display = 'none';
+            }, 3000);
+        }
+
+        async function saveNewAgent() {
+            var agentName = document.getElementById('newAgentName').value.trim();
+            if (!agentName) {
+                showToast('لطفا نام کارگزار را وارد کنید', false);
+                return;
+            }
+            var saveBtn = document.getElementById('saveAgentBtn');
+            var originalText = saveBtn.innerHTML;
+            saveBtn.innerHTML = '<i class="bi bi-hourglass-split"></i> در حال ذخیره...';
+            saveBtn.disabled = true;
+            try {
+                var formData = new FormData();
+                formData.append('agentName', agentName);
+                var response = await fetch('@Url.Action("AddAgent", "Cars")', {
+                    method: 'POST',
+                    body: formData
+                });
+                var result = await response.json();
+                if (result.success) {
+                    var select = document.getElementById('AgentId');
+                    var newOption = new Option(result.agentName, result.agentId, false, true);
+                    select.add(newOption);
+                    select.value = result.agentId;
+                    showToast(result.existing ? 'کارگزار قبلاً وجود داشت و انتخاب شد' : 'کارگزار با موفقیت اضافه شد', true);
+                    closeAddAgentModal();
+                } else {
+                    showToast(result.message || 'خطا در افزودن کارگزار', false);
+                }
+            } catch (error) {
+                showToast('خطا در ارتباط با سرور', false);
+            } finally {
+                saveBtn.innerHTML = originalText;
+                saveBtn.disabled = false;
+            }
+        }
+
+        window.onclick = function(event) {
+            var modal = document.getElementById('addAgentModal');
+            if (event.target == modal) {
+                closeAddAgentModal();
+            }
+        }
+
+        document.getElementById('newAgentName').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                saveNewAgent();
+            }
+        });
+
+        // ===== DATE VALIDATION =====
+        document.getElementById('editForm').addEventListener('submit', function(e) {
+            var persianDate = document.getElementById('PersianEntryDate').value;
+            var timeValue = document.getElementById('TimePart').value;
+
+            // Make sure time is provided
+            if (!timeValue) {
+                timeValue = '00:00';
+                document.getElementById('TimePart').value = timeValue;
+            }
+
+            // Validate date format (YYYY/MM/DD)
+            var dateRegex = /^\d{4}\/\d{2}\/\d{2}$/;
+            if (!dateRegex.test(persianDate)) {
+                e.preventDefault();
+                document.getElementById('dateError').innerText = 'فرمت تاریخ صحیح نیست. مثال: 1405/01/15';
+                showToast('فرمت تاریخ صحیح نیست. مثال: 1405/01/15', false);
+                return false;
+            }
+
+            // Validate year range (1300-1500)
+            var dateParts = persianDate.split('/');
+            var year = parseInt(dateParts[0]);
+            if (year < 1300 || year > 1500) {
+                e.preventDefault();
+                document.getElementById('dateError').innerText = 'سال باید بین 1300 تا 1500 باشد';
+                showToast('سال باید بین 1300 تا 1500 باشد', false);
+                return false;
+            }
+
+            // Validate month range
+            var month = parseInt(dateParts[1]);
+            if (month < 1 || month > 12) {
+                e.preventDefault();
+                document.getElementById('dateError').innerText = 'ماه باید بین 01 تا 12 باشد';
+                showToast('ماه باید بین 01 تا 12 باشد', false);
+                return false;
+            }
+
+            // Validate day range
+            var day = parseInt(dateParts[2]);
+            if (day < 1 || day > 31) {
+                e.preventDefault();
+                document.getElementById('dateError').innerText = 'روز باید بین 01 تا 31 باشد';
+                showToast('روز باید بین 01 تا 31 باشد', false);
+                return false;
+            }
+
+            // Clear error if valid
+            document.getElementById('dateError').innerText = '';
+
+            // Validate license plate
+            var plate = document.getElementById('LicensePlate').value;
+            if (plate) {
+                var plateRegex = /^\d{2}\s+[آ-ی]\s+\d{3}\s+ایران\s+\d{2}$/;
+                if (!plateRegex.test(plate)) {
+                    e.preventDefault();
+                    document.getElementById('plateError').innerText = 'فرمت پلاک صحیح نیست. مثال: 52 د 689 ایران 68';
+                    showToast('فرمت پلاک صحیح نیست. مثال: 52 د 689 ایران 68', false);
+                    return false;
+                }
+                document.getElementById('plateError').innerText = '';
+            }
+
+            return true;
+        });
+
+        // ===== PERSIAN DATE AUTO-FORMAT =====
+        document.getElementById('PersianEntryDate').addEventListener('input', function(e) {
+            var value = this.value.replace(/[^0-9]/g, '');
+            if (value.length >= 4 && value.length < 5) {
+                this.value = value + '/';
+            } else if (value.length >= 6 && value.length < 7) {
+                this.value = value.substring(0, 4) + '/' + value.substring(4, 6) + '/';
+            } else if (value.length >= 8) {
+                this.value = value.substring(0, 4) + '/' + value.substring(4, 6) + '/' + value.substring(6, 8);
+            }
+        });
+
+        // ===== INITIALIZE PLATE =====
+        // If there's an existing value, split it into parts
+        var existingPlate = document.getElementById('LicensePlate').value;
+        if (existingPlate && existingPlate.trim() !== '') {
+            // Try to parse: "52 د 689 ایران 68"
+            var parts = existingPlate.split(' ');
+            if (parts.length >= 5) {
+                document.getElementById('platePart1').value = parts[0] || '';
+                document.getElementById('plateLetter').value = parts[1] || '';
+                document.getElementById('platePart2').value = parts[2] || '';
+                document.getElementById('platePart3').value = parts[4] || '';
+            }
+        }
+    </script>
+}

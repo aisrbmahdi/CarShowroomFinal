@@ -1,0 +1,457 @@
+﻿@{
+    ViewData["Title"] = "داشبورد";
+}
+
+@functions {
+    public string GetPersianDate(DateTime date)
+    {
+        if (date == DateTime.MinValue || date == DateTime.MaxValue) return "—";
+        var pc = new System.Globalization.PersianCalendar();
+        return $"{pc.GetYear(date)}/{pc.GetMonth(date):D2}/{pc.GetDayOfMonth(date):D2}";
+    }
+
+    public string GetPersianDayOfWeek(DateTime date)
+    {
+        var pc = new System.Globalization.PersianCalendar();
+        var dayOfWeek = pc.GetDayOfWeek(date);
+        string[] persianDays = { "یکشنبه", "دوشنبه", "سه‌شنبه", "چهارشنبه", "پنج‌شنبه", "جمعه", "شنبه" };
+        return persianDays[(int)dayOfWeek];
+    }
+}
+
+<style>
+    .dashboard-card {
+        background: white;
+        border-radius: 20px;
+        padding: 25px 20px;
+        margin-bottom: 25px;
+        box-shadow: 0 5px 20px rgba(0,0,0,0.05);
+        transition: all 0.3s ease;
+        text-align: center;
+        cursor: pointer;
+        position: relative;
+        overflow: hidden;
+        height: 100%;
+    }
+
+        .dashboard-card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 15px 35px rgba(0,0,0,0.1);
+        }
+
+        .dashboard-card .card-icon {
+            font-size: 48px;
+            margin-bottom: 15px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            transition: all 0.3s ease;
+        }
+
+        .dashboard-card:hover .card-icon {
+            transform: scale(1.1) rotate(5deg);
+        }
+
+        .dashboard-card h5 {
+            font-size: 18px;
+            font-weight: 600;
+            margin: 15px 0 10px;
+            color: #2c3e50;
+        }
+
+        .dashboard-card p {
+            color: #7f8c8d;
+            font-size: 13px;
+            margin-bottom: 15px;
+            line-height: 1.5;
+        }
+
+        .dashboard-card .btn {
+            margin-top: 5px;
+            border-radius: 25px;
+            padding: 8px 25px;
+            font-size: 13px;
+            transition: all 0.3s ease;
+        }
+
+            .dashboard-card .btn:hover {
+                transform: scale(1.05);
+            }
+
+    /* رنگ‌های مختلف برای هر کارت */
+    .col-md-3:nth-child(1) .card-icon {
+        background: linear-gradient(135deg, #007bff, #00bcd4);
+    }
+
+    .col-md-3:nth-child(2) .card-icon {
+        background: linear-gradient(135deg, #28a745, #20c997);
+    }
+
+    .col-md-3:nth-child(3) .card-icon {
+        background: linear-gradient(135deg, #ffc107, #fd7e14);
+    }
+
+    .col-md-3:nth-child(4) .card-icon {
+        background: linear-gradient(135deg, #dc3545, #e83e8c);
+    }
+
+    /* کارت راهنما */
+    .guide-card {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border-radius: 20px;
+        padding: 25px 30px;
+        margin-top: 10px;
+    }
+
+        .guide-card h5 {
+            color: white;
+            margin-bottom: 15px;
+            font-size: 18px;
+            font-weight: 600;
+        }
+
+            .guide-card h5 i {
+                margin-left: 8px;
+            }
+
+        .guide-card ul {
+            margin: 0;
+            padding-right: 20px;
+        }
+
+        .guide-card li {
+            margin-bottom: 10px;
+            line-height: 1.6;
+        }
+
+            .guide-card li i {
+                margin-left: 8px;
+                color: #ffc107;
+            }
+
+    /* خوش آمدگویی با ساعت و تاریخ - بدون آیکون */
+    .welcome-section {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border-radius: 20px;
+        padding: 25px 30px 22px 30px;
+        margin-bottom: 35px;
+        color: white;
+        text-align: center;
+        position: relative;
+        overflow: hidden;
+    }
+
+        .welcome-section::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            right: -30%;
+            width: 60%;
+            height: 200%;
+            background: radial-gradient(ellipse, rgba(255,255,255,0.05) 0%, transparent 70%);
+            pointer-events: none;
+        }
+
+        .welcome-section h2 {
+            font-size: 22px;
+            margin-bottom: 6px;
+            color: white;
+            font-weight: 700;
+            position: relative;
+            z-index: 1;
+        }
+
+        .welcome-section .welcome-subtitle {
+            font-size: 14px;
+            opacity: 0.85;
+            margin-bottom: 0;
+            position: relative;
+            z-index: 1;
+        }
+
+    /* Clock and Date Container */
+    .datetime-container {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 30px;
+        margin-top: 12px;
+        padding-top: 12px;
+        border-top: 1px solid rgba(255,255,255,0.15);
+        position: relative;
+        z-index: 1;
+        flex-wrap: wrap;
+    }
+
+    .datetime-item {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 14px;
+        opacity: 0.9;
+    }
+
+        .datetime-item i {
+            font-size: 18px;
+        }
+
+        .datetime-item .clock-time {
+            font-size: 20px;
+            font-weight: 700;
+            font-family: 'Courier New', monospace;
+            letter-spacing: 2px;
+            background: rgba(255,255,255,0.15);
+            padding: 2px 14px;
+            border-radius: 8px;
+            min-width: 80px;
+            text-align: center;
+        }
+
+        .datetime-item .date-text {
+            font-size: 16px;
+            font-weight: 500;
+        }
+
+        .datetime-item .day-text {
+            font-size: 15px;
+            font-weight: 400;
+            opacity: 0.8;
+        }
+
+    /* انیمیشن ورود */
+    @@keyframes fadeInUp {
+        from {
+            opacity: 0;
+            transform: translateY(30px);
+        }
+
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    .dashboard-card, .welcome-section, .guide-card {
+        animation: fadeInUp 0.5s ease-out forwards;
+    }
+
+    .col-md-3:nth-child(1) .dashboard-card {
+        animation-delay: 0.1s;
+    }
+
+    .col-md-3:nth-child(2) .dashboard-card {
+        animation-delay: 0.2s;
+    }
+
+    .col-md-3:nth-child(3) .dashboard-card {
+        animation-delay: 0.3s;
+    }
+
+    .col-md-3:nth-child(4) .dashboard-card {
+        animation-delay: 0.4s;
+    }
+
+    .guide-card {
+        animation-delay: 0.5s;
+    }
+
+    /* Responsive */
+    @@media (max-width: 768px) {
+        .welcome-section {
+            padding: 18px 20px 16px 20px;
+        }
+
+            .welcome-section h2 {
+                font-size: 18px;
+                margin-bottom: 4px;
+            }
+
+            .welcome-section .welcome-subtitle {
+                font-size: 12px;
+            }
+
+        .datetime-container {
+            gap: 15px;
+            flex-direction: column;
+            align-items: center;
+            margin-top: 10px;
+            padding-top: 10px;
+        }
+
+        .datetime-item .clock-time {
+            font-size: 17px;
+            min-width: 70px;
+        }
+
+        .datetime-item .date-text {
+            font-size: 14px;
+        }
+
+        .datetime-item .day-text {
+            font-size: 13px;
+        }
+
+        .dashboard-card .card-icon {
+            width: 60px;
+            height: 60px;
+            font-size: 32px;
+        }
+
+        .dashboard-card h5 {
+            font-size: 16px;
+        }
+
+        .guide-card {
+            padding: 20px;
+        }
+    }
+
+    @@media (max-width: 480px) {
+        .welcome-section h2 {
+            font-size: 16px;
+        }
+
+        .datetime-item {
+            font-size: 12px;
+        }
+
+            .datetime-item .clock-time {
+                font-size: 15px;
+                min-width: 60px;
+                padding: 2px 10px;
+            }
+
+            .datetime-item .date-text {
+                font-size: 13px;
+            }
+
+            .datetime-item .day-text {
+                font-size: 12px;
+            }
+    }
+</style>
+
+<div class="container mt-4">
+    <!-- Welcome Section with Clock and Date - No Icon -->
+    <div class="welcome-section">
+        <h2>به پنل مدیریت جهان خودرو خوش آمدید</h2>
+        <p class="welcome-subtitle">سیستم یکپارچه مدیریت فروش و خدمات خودرو</p>
+
+        <!-- Clock and Date Display -->
+        <div class="datetime-container">
+            <div class="datetime-item">
+                <i class="bi bi-clock"></i>
+                <span class="clock-time" id="liveClock">00:00:00</span>
+            </div>
+            <div class="datetime-item">
+                <i class="bi bi-calendar3"></i>
+                <span class="date-text">@GetPersianDate(DateTime.Now)</span>
+            </div>
+            <div class="datetime-item">
+                <i class="bi bi-calendar-week"></i>
+                <span class="day-text">@GetPersianDayOfWeek(DateTime.Now)</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Dashboard Cards -->
+    <div class="row">
+        <div class="col-md-3">
+            <div class="dashboard-card" onclick="location.href='/Cars'">
+                <div class="card-icon">
+                    <i class="bi bi-car-front"></i>
+                </div>
+                <h5>خودروها</h5>
+                <p>مدیریت خودروهای موجود</p>
+                <a asp-controller="Cars" asp-action="Index" class="btn btn-primary btn-sm">مشاهده</a>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="dashboard-card" onclick="location.href='/Customers'">
+                <div class="card-icon">
+                    <i class="bi bi-people"></i>
+                </div>
+                <h5>مشتریان</h5>
+                <p>ثبت و جستجوی مشتریان</p>
+                <a asp-controller="Customers" asp-action="Index" class="btn btn-success btn-sm">مشاهده</a>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="dashboard-card" onclick="location.href='/Documents'">
+                <div class="card-icon">
+                    <i class="bi bi-file-text"></i>
+                </div>
+                <h5>مدارک</h5>
+                <p>مدیریت اسناد فروش</p>
+                <a asp-controller="Documents" asp-action="Index" class="btn btn-warning btn-sm">مشاهده</a>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="dashboard-card" onclick="location.href='/Reports/Index'">
+                <div class="card-icon">
+                    <i class="bi bi-graph-up"></i>
+                </div>
+                <h5>گزارشات</h5>
+                <p>گزارشات تحلیلی</p>
+                <a asp-controller="Reports" asp-action="Index" class="btn btn-danger btn-sm">مشاهده</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Guide Card -->
+    <div class="row mt-4">
+        <div class="col-md-12">
+            <div class="guide-card">
+                <h5>
+                    <i class="bi bi-question-circle"></i> راهنمای سریع
+                </h5>
+                <ul>
+                    <li>
+                        <i class="bi bi-check-circle"></i> برای ثبت خودرو جدید به بخش خودروها بروید و روی "ایجاد جدید" کلیک کنید.
+                    </li>
+                    <li>
+                        <i class="bi bi-check-circle"></i> ثبت مشتری با کد ملی یکتا انجام می‌شود.
+                    </li>
+                    <li>
+                        <i class="bi bi-check-circle"></i> ثبت مدارک نیازمند کد ملی مشتری و شماره شاسی خودرو است.
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // ===== LIVE CLOCK =====
+    function updateClock() {
+        var now = new Date();
+        var hours = String(now.getHours()).padStart(2, '0');
+        var minutes = String(now.getMinutes()).padStart(2, '0');
+        var seconds = String(now.getSeconds()).padStart(2, '0');
+        var timeString = hours + ':' + minutes + ':' + seconds;
+        document.getElementById('liveClock').textContent = timeString;
+    }
+
+    // Update clock every second
+    setInterval(updateClock, 1000);
+    updateClock(); // Initial call
+
+    // ===== MAKE CARDS CLICKABLE =====
+    document.querySelectorAll('.dashboard-card').forEach(card => {
+        card.addEventListener('click', function(e) {
+            // Don't trigger if clicking on the button
+            if (!e.target.closest('.btn')) {
+                const link = this.querySelector('a');
+                if (link) {
+                    window.location.href = link.href;
+                }
+            }
+        });
+    });
+</script>

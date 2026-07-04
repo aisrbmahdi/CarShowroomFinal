@@ -1,0 +1,464 @@
+﻿<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - CarShowroom</title>
+
+    <!-- ALL LOCAL - NO CDN FOR BOOTSTRAP -->
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/lib/bootstrap-icons/font/bootstrap-icons.css" />
+
+    <!-- Your custom CSS -->
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/CarShowroom.styles.css" asp-append-version="true" />
+
+    <!-- Persian Fonts (CDN is fine for fonts) -->
+    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+    <style>
+        /* ALL YOUR EXISTING STYLES - KEEP THEM AS THEY ARE */
+        * {
+            font-family: 'Vazirmatn', 'Tahoma', 'Segoe UI', sans-serif;
+        }
+
+        html, body {
+            height: 100%;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Vazirmatn', 'Tahoma', 'Segoe UI', sans-serif;
+            background-color: #f0f2f5;
+            font-size: 14px;
+            line-height: 1.6;
+            color: #2c3e50;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .main-content {
+            flex: 1;
+        }
+
+        h1, h2, h3, h4, h5, h6 {
+            font-family: 'Vazirmatn', 'Tahoma', 'Segoe UI', sans-serif;
+            font-weight: 600;
+            letter-spacing: -0.3px;
+        }
+
+        h1 {
+            font-size: 28px;
+            margin-bottom: 25px;
+            color: #2c3e50;
+            border-right: 4px solid #007bff;
+            padding-right: 15px;
+            position: relative;
+        }
+
+        .navbar {
+            box-shadow: 0 2px 15px rgba(0,0,0,0.08);
+            padding: 12px 0;
+            background: #ffffff;
+        }
+
+        .navbar-brand {
+            font-weight: 700;
+            font-size: 22px;
+            color: #007bff !important;
+            transition: all 0.3s ease;
+        }
+
+            .navbar-brand:hover {
+                transform: scale(1.02);
+                color: #0056b3 !important;
+            }
+
+            .navbar-brand i {
+                margin-left: 8px;
+            }
+
+        .nav-link {
+            font-weight: 500;
+            transition: all 0.2s ease;
+            padding: 8px 16px !important;
+            border-radius: 8px;
+            margin: 0 2px;
+        }
+
+            .nav-link:hover {
+                background-color: rgba(0,123,255,0.1);
+                transform: translateY(-1px);
+            }
+
+        .card {
+            border: none;
+            border-radius: 16px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+            transition: all 0.3s ease;
+            margin-bottom: 20px;
+            overflow: hidden;
+        }
+
+            .card:hover {
+                box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+                transform: translateY(-2px);
+            }
+
+        .card-header {
+            border-radius: 16px 16px 0 0 !important;
+            font-weight: 600;
+            padding: 15px 20px;
+            border: none;
+        }
+
+            .card-header.bg-primary {
+                background: linear-gradient(135deg, #007bff, #0056b3) !important;
+            }
+
+            .card-header.bg-success {
+                background: linear-gradient(135deg, #28a745, #1e7e34) !important;
+            }
+
+            .card-header.bg-warning {
+                background: linear-gradient(135deg, #ffc107, #e0a800) !important;
+            }
+
+            .card-header.bg-info {
+                background: linear-gradient(135deg, #17a2b8, #0f6674) !important;
+            }
+
+            .card-header.bg-danger {
+                background: linear-gradient(135deg, #dc3545, #b02a37) !important;
+            }
+
+        .card-body {
+            padding: 20px;
+        }
+
+        .btn {
+            font-family: 'Vazirmatn', 'Tahoma', 'Segoe UI', sans-serif;
+            font-weight: 500;
+            padding: 8px 20px;
+            border-radius: 10px;
+            transition: all 0.3s ease;
+            border: none;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #007bff, #0056b3);
+        }
+
+            .btn-primary:hover {
+                transform: translateY(-2px);
+                box-shadow: 0 4px 12px rgba(0,123,255,0.3);
+            }
+
+        .btn-success {
+            background: linear-gradient(135deg, #28a745, #1e7e34);
+        }
+
+            .btn-success:hover {
+                transform: translateY(-2px);
+                box-shadow: 0 4px 12px rgba(40,167,69,0.3);
+            }
+
+        .btn-warning {
+            background: linear-gradient(135deg, #ffc107, #e0a800);
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #dc3545, #b02a37);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, #6c757d, #5a6268);
+        }
+
+        .form-control, .form-select {
+            font-family: 'Vazirmatn', 'Tahoma', 'Segoe UI', sans-serif;
+            font-size: 14px;
+            border-radius: 10px;
+            border: 1px solid #e0e0e0;
+            padding: 10px 15px;
+            transition: all 0.3s ease;
+        }
+
+            .form-control:focus, .form-select:focus {
+                border-color: #007bff;
+                box-shadow: 0 0 0 3px rgba(0,123,255,0.1);
+            }
+
+        .form-label {
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #2c3e50;
+        }
+
+        .input-group-text {
+            border-radius: 10px;
+            background-color: #f8f9fa;
+            border: 1px solid #e0e0e0;
+        }
+
+        .table {
+            font-family: 'Vazirmatn', 'Tahoma', 'Segoe UI', sans-serif;
+            font-size: 13px;
+            border-radius: 12px;
+            overflow: hidden;
+        }
+
+            .table th {
+                font-weight: 600;
+                background: linear-gradient(135deg, #f8f9fa, #e9ecef);
+                border-bottom: 2px solid #dee2e6;
+                padding: 12px;
+            }
+
+            .table td {
+                padding: 10px 12px;
+                vertical-align: middle;
+            }
+
+        .table-hover tbody tr:hover {
+            background-color: rgba(0,123,255,0.05);
+            transition: all 0.2s ease;
+        }
+
+        .badge {
+            font-family: 'Vazirmatn', 'Tahoma', 'Segoe UI', sans-serif;
+            font-weight: 500;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 11px;
+        }
+
+        .alert {
+            border-radius: 12px;
+            border: none;
+            padding: 12px 20px;
+        }
+
+        .alert-info {
+            background: linear-gradient(135deg, #d1ecf1, #bee5eb);
+            color: #0c5460;
+        }
+
+        .alert-success {
+            background: linear-gradient(135deg, #d4edda, #c3e6cb);
+            color: #155724;
+        }
+
+        .alert-warning {
+            background: linear-gradient(135deg, #fff3cd, #ffeaa7);
+            color: #856404;
+        }
+
+        .alert-danger {
+            background: linear-gradient(135deg, #f8d7da, #f5c6cb);
+            color: #721c24;
+        }
+
+        footer {
+            margin-top: auto;
+            padding: 25px 0;
+            background: linear-gradient(135deg, #f8f9fa, #e9ecef);
+            border-top: none;
+            text-align: center;
+            width: 100%;
+        }
+
+        .modal-content {
+            border-radius: 20px;
+            border: none;
+        }
+
+        .modal-header {
+            border-radius: 20px 20px 0 0;
+            background: linear-gradient(135deg, #f8f9fa, #e9ecef);
+        }
+
+        .ltr-text {
+            direction: ltr;
+            display: inline-block;
+            font-family: 'Courier New', monospace;
+            font-weight: 500;
+        }
+
+        .card, .alert {
+            animation: fadeInUp 0.4s ease-out;
+        }
+
+        @@keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 10px;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #888;
+            border-radius: 10px;
+        }
+
+            ::-webkit-scrollbar-thumb:hover {
+                background: #555;
+            }
+
+        .date-cell {
+            font-family: 'Courier New', monospace;
+            direction: ltr;
+            display: inline-block;
+            font-size: 12px;
+        }
+
+        .search-box {
+            background: linear-gradient(135deg, #f8f9fa, #e9ecef);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .action-buttons .btn {
+            padding: 5px 12px;
+            margin: 0 3px;
+        }
+
+        .toast-notification {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 9999;
+            animation: fadeInUp 0.3s ease-out;
+        }
+
+        .container {
+            max-width: 1400px;
+            padding: 0 20px;
+        }
+
+        main {
+            padding-bottom: 30px;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
+            <div class="container-fluid">
+                <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">
+                    <i class="bi bi-car-front"></i> CarShowroom
+                </a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
+                        aria-expanded="false" aria-label="Toggle navigation">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
+                    <ul class="navbar-nav flex-grow-1">
+                        <li class="nav-item">
+                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">
+                                <i class="bi bi-house-door"></i> خانه
+                            </a>
+                        </li>
+                        @if (User.Identity.IsAuthenticated)
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" asp-area="" asp-controller="Cars" asp-action="Index">
+                                    <i class="bi bi-car-front"></i> خودروها
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" asp-area="" asp-controller="Customers" asp-action="Index">
+                                    <i class="bi bi-people"></i> مشتریان
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" asp-area="" asp-controller="Documents" asp-action="Index">
+                                    <i class="bi bi-file-text"></i> مدارک
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" asp-area="" asp-controller="Reports" asp-action="Index">
+                                    <i class="bi bi-graph-up"></i> گزارشات
+                                </a>
+                            </li>
+                        }
+                    </ul>
+                    <ul class="navbar-nav">
+                        @if (User.Identity.IsAuthenticated)
+                        {
+                            <li class="nav-item">
+                                <span class="nav-link text-dark">
+                                    <i class="bi bi-person-circle"></i> سلام @User.Identity.Name
+                                </span>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" asp-controller="Home" asp-action="Logout">
+                                    <i class="bi bi-box-arrow-right"></i> خروج
+                                </a>
+                            </li>
+                        }
+                        else
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" asp-controller="Home" asp-action="Login">
+                                    <i class="bi bi-box-arrow-in-right"></i> ورود
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" asp-controller="Home" asp-action="Register">
+                                    <i class="bi bi-person-plus"></i> ثبت نام
+                                </a>
+                            </li>
+                        }
+                    </ul>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <div class="main-content">
+        <div class="container">
+            <main role="main" class="pb-3">
+                @RenderBody()
+            </main>
+        </div>
+    </div>
+
+    <footer>
+        <div class="container">
+            <div class="text-center">
+                <i class="bi bi-c-circle"></i> 2026 - CarShowroom |
+                <i class="bi bi-car-front"></i> مدیریت و فروش خودرو با مدیریت یعقوبیان
+            </div>
+        </div>
+    </footer>
+
+    <!-- ALL LOCAL - NO CDN FOR BOOTSTRAP -->
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+
+    <!-- Persian Date Libraries (CDN - these are fine) -->
+    <script src="https://cdn.jsdelivr.net/npm/moment@2.29.4/moment.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/moment-jalaali@0.9.2/moment-jalaali.js"></script>
+
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

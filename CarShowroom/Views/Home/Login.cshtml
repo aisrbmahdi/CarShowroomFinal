@@ -1,0 +1,363 @@
+﻿@{
+    ViewData["Title"] = "ورود به سیستم";
+    Layout = null;
+}
+
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - CarShowroom</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+    <style>
+        * {
+            font-family: 'Vazirmatn', 'Tahoma', 'Segoe UI', sans-serif;
+        }
+
+        body {
+            background: url('/1.jpg') no-repeat center center fixed;
+            background-size: cover;
+            position: relative;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            margin: 0;
+        }
+
+            body::before {
+                content: '';
+                position: absolute;
+                top: 0;
+                left: 0;
+                right: 0;
+                bottom: 0;
+                background: rgba(0, 0, 0, 0.5);
+                z-index: 0;
+            }
+
+        .login-card {
+            position: relative;
+            z-index: 1;
+        }
+
+        .login-card {
+            background: white;
+            border-radius: 24px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+            overflow: hidden;
+            max-width: 450px;
+            width: 100%;
+            animation: fadeInUp 0.5s ease-out;
+        }
+
+        .login-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 35px 30px;
+            text-align: center;
+            color: white;
+        }
+
+        .login-icon {
+            width: 80px;
+            height: 80px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 15px;
+            font-size: 40px;
+        }
+
+        .login-header h2 {
+            margin: 0;
+            font-size: 24px;
+            font-weight: 600;
+        }
+
+        .login-header p {
+            margin: 8px 0 0;
+            opacity: 0.9;
+            font-size: 14px;
+        }
+
+        .login-body {
+            padding: 35px 30px;
+        }
+
+        .form-group-custom {
+            margin-bottom: 25px;
+        }
+
+        .form-label-custom {
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #334155;
+            display: block;
+            font-size: 14px;
+        }
+
+            .form-label-custom i {
+                margin-left: 8px;
+                color: #667eea;
+            }
+
+        .input-group-custom {
+            position: relative;
+        }
+
+            .input-group-custom i.input-icon {
+                position: absolute;
+                right: 15px;
+                top: 50%;
+                transform: translateY(-50%);
+                color: #94a3b8;
+                z-index: 1;
+            }
+
+            .input-group-custom .form-control {
+                padding-right: 45px;
+                height: 48px;
+                border: 1px solid #e2e8f0;
+                border-radius: 12px;
+                font-size: 14px;
+                transition: all 0.3s ease;
+            }
+
+                .input-group-custom .form-control:focus {
+                    border-color: #667eea;
+                    box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+                    outline: none;
+                }
+
+        .password-toggle {
+            position: absolute;
+            left: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            cursor: pointer;
+            color: #94a3b8;
+            transition: color 0.2s ease;
+            z-index: 2;
+        }
+
+            .password-toggle:hover {
+                color: #667eea;
+            }
+
+        .btn-login {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            width: 100%;
+            padding: 12px;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            margin-top: 10px;
+        }
+
+            .btn-login:hover {
+                transform: translateY(-2px);
+                box-shadow: 0 8px 20px rgba(102, 126, 234, 0.4);
+            }
+
+        .alert-custom {
+            background: linear-gradient(135deg, #fee2e2, #fecaca);
+            border: none;
+            border-radius: 12px;
+            padding: 12px 15px;
+            color: #991b1b;
+            font-size: 13px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+            .alert-custom i {
+                font-size: 18px;
+            }
+
+        .divider {
+            text-align: center;
+            margin: 25px 0 20px;
+            position: relative;
+        }
+
+            .divider::before {
+                content: '';
+                position: absolute;
+                top: 50%;
+                left: 0;
+                right: 0;
+                height: 1px;
+                background: #e2e8f0;
+            }
+
+            .divider span {
+                background: white;
+                padding: 0 15px;
+                position: relative;
+                color: #94a3b8;
+                font-size: 13px;
+            }
+
+        .register-link {
+            text-align: center;
+            margin-top: 20px;
+        }
+
+            .register-link a {
+                color: #667eea;
+                text-decoration: none;
+                font-weight: 500;
+                transition: all 0.2s ease;
+            }
+
+                .register-link a:hover {
+                    color: #764ba2;
+                    text-decoration: underline;
+                }
+
+        @@keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .login-footer {
+            text-align: center;
+            padding: 20px 30px;
+            background: #f8fafc;
+            border-top: 1px solid #e2e8f0;
+            font-size: 12px;
+            color: #64748b;
+        }
+
+        @@media (max-width: 480px) {
+            .login-body {
+                padding: 25px 20px;
+            }
+
+            .login-header {
+                padding: 25px 20px;
+            }
+
+                .login-header h2 {
+                    font-size: 20px;
+                }
+
+            .login-icon {
+                width: 60px;
+                height: 60px;
+                font-size: 30px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="login-card">
+        <!-- Header -->
+        <div class="login-header">
+            <div class="login-icon">
+                <i class="bi bi-car-front"></i>
+            </div>
+            <h2>نمایشگاه جهان خودرو</h2>
+            <p>ورود به پنل مدیریت</p>
+        </div>
+
+        <!-- Body -->
+        <div class="login-body">
+            <!-- ===== اضافه کردن autocomplete="off" به فرم ===== -->
+            <form method="post" autocomplete="off">
+                <div class="form-group-custom">
+                    <label class="form-label-custom">
+                        <i class="bi bi-person"></i> نام کاربری
+                    </label>
+                    <div class="input-group-custom">
+                        <i class="bi bi-person-circle input-icon"></i>
+                        <!-- ===== autocomplete="off" برای نام کاربری ===== -->
+                        <input name="username" class="form-control" placeholder="نام کاربری یا ایمیل" autofocus autocomplete="off" />
+                    </div>
+                </div>
+
+                <div class="form-group-custom">
+                    <label class="form-label-custom">
+                        <i class="bi bi-lock"></i> رمز عبور
+                    </label>
+                    <div class="input-group-custom">
+                        <i class="bi bi-key input-icon"></i>
+                        <!-- ===== autocomplete="new-password" برای رمز عبور ===== -->
+                        <input name="password" type="password" id="password" class="form-control" placeholder="********" autocomplete="new-password" />
+                        <span class="password-toggle" onclick="togglePassword()">
+                            <i class="bi bi-eye-slash" id="toggleIcon"></i>
+                        </span>
+                    </div>
+                </div>
+
+                @if (!ViewData.ModelState.IsValid)
+                {
+                    <div class="alert-custom">
+                        <i class="bi bi-exclamation-triangle-fill"></i>
+                        <span>
+                            @foreach (var error in ViewData.ModelState.Values.SelectMany(v => v.Errors))
+                            {
+                                @error.ErrorMessage
+                            }
+                        </span>
+                    </div>
+                }
+
+                <button type="submit" class="btn-login">
+                    <i class="bi bi-box-arrow-in-left"></i> ورود به سیستم
+                </button>
+            </form>
+
+            <div class="divider">
+                <span>ورود به سیستم</span>
+            </div>
+
+            @* <div class="register-link">
+                <p>حساب کاربری ندارید؟ <a asp-action="Register">ثبت نام کنید</a></p>
+            </div> *@
+        </div>
+
+        <!-- Footer -->
+        <div class="login-footer">
+            <i class="bi bi-c-circle"></i> 2026 CarShowroom - مدیریت و فروش خودرو
+        </div>
+    </div>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        function togglePassword() {
+            const passwordInput = document.getElementById('password');
+            const toggleIcon = document.getElementById('toggleIcon');
+
+            if (passwordInput.type === 'password') {
+                passwordInput.type = 'text';
+                toggleIcon.classList.remove('bi-eye-slash');
+                toggleIcon.classList.add('bi-eye');
+            } else {
+                passwordInput.type = 'password';
+                toggleIcon.classList.remove('bi-eye');
+                toggleIcon.classList.add('bi-eye-slash');
+            }
+        }
+    </script>
+</body>
+</html>

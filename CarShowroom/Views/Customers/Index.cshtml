@@ -1,0 +1,598 @@
+﻿@model IEnumerable<CarShowroom.Models.Customer>
+
+@{
+    ViewData["Title"] = "لیست مشتریان";
+}
+
+@functions {
+    public string ToPersianDate(DateTime? date)
+    {
+        if (!date.HasValue) return "—";
+        var pc = new System.Globalization.PersianCalendar();
+        var dt = date.Value;
+        return $"{pc.GetYear(dt)}/{pc.GetMonth(dt):D2}/{pc.GetDayOfMonth(dt):D2}";
+    }
+}
+
+<style>
+    /* (Keep your existing styles – they are unchanged) */
+    .page-header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border-radius: 16px;
+        padding: 20px 30px;
+        margin-bottom: 25px;
+        color: white;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 12px;
+    }
+
+        .page-header .header-left {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .page-header .header-icon {
+            width: 48px;
+            height: 48px;
+            background: rgba(255,255,255,0.15);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            flex-shrink: 0;
+        }
+
+        .page-header h2 {
+            font-size: 22px;
+            margin: 0;
+            font-weight: 700;
+        }
+
+        .page-header p {
+            font-size: 14px;
+            margin: 5px 0 0;
+            opacity: 0.9;
+        }
+
+        .page-header .btn-back-header {
+            background: rgba(255,255,255,0.15);
+            color: white;
+            border: 1px solid rgba(255,255,255,0.2);
+            padding: 8px 20px;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 500;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.2s ease;
+        }
+
+            .page-header .btn-back-header:hover {
+                background: rgba(255,255,255,0.25);
+                transform: translateY(-2px);
+                color: white;
+            }
+
+    .search-box {
+        background: white;
+        border-radius: 16px;
+        padding: 16px 24px;
+        margin-bottom: 30px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+    }
+
+    .search-form {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        justify-content: flex-start;
+        flex-wrap: wrap;
+    }
+
+    .search-input-wrapper {
+        width: 200px;
+    }
+
+        .search-input-wrapper input {
+            width: 100%;
+            padding: 6px 12px;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            font-size: 13px;
+            height: 36px;
+        }
+
+            .search-input-wrapper input:focus {
+                border-color: #667eea;
+                outline: none;
+                box-shadow: 0 0 0 2px rgba(102,126,234,0.1);
+            }
+
+    .btn-search {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border: none;
+        padding: 6px 18px;
+        border-radius: 8px;
+        font-size: 13px;
+        font-weight: 500;
+        cursor: pointer;
+        height: 36px;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+        .btn-search:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102,126,234,0.3);
+        }
+
+    .btn-show-all {
+        background: #64748b;
+        color: white;
+        border: none;
+        padding: 6px 16px;
+        border-radius: 8px;
+        font-size: 13px;
+        font-weight: 500;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        height: 36px;
+    }
+
+        .btn-show-all:hover {
+            background: #475569;
+            transform: translateY(-2px);
+            color: white;
+        }
+
+    .btn-create {
+        background: linear-gradient(135deg, #28a745, #20c997);
+        color: white;
+        border: none;
+        padding: 6px 18px;
+        border-radius: 8px;
+        font-size: 13px;
+        font-weight: 500;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        height: 36px;
+        white-space: nowrap;
+    }
+
+        .btn-create:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(40,167,69,0.3);
+            color: white;
+        }
+
+    .search-actions {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+    }
+
+    .customers-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+        gap: 24px;
+        margin-top: 20px;
+    }
+
+    .customer-card {
+        background: white;
+        border-radius: 16px;
+        overflow: hidden;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        transition: all 0.3s ease;
+        height: 100%;
+    }
+
+        .customer-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+
+    .customer-image {
+        height: 170px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        position: relative;
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+        .customer-image .avatar-icon {
+            font-size: 80px;
+            color: rgba(255,255,255,0.3);
+        }
+
+        .customer-image .customer-badge {
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            background: rgba(0,0,0,0.6);
+            color: white;
+            padding: 5px 14px;
+            border-radius: 20px;
+            font-size: 12px;
+            z-index: 2;
+        }
+
+        .customer-image .car-badge {
+            position: absolute;
+            bottom: 12px;
+            left: 12px;
+            background: rgba(0,0,0,0.7);
+            color: #ffc107;
+            padding: 5px 14px;
+            border-radius: 20px;
+            font-size: 11px;
+            z-index: 2;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+    .customer-info {
+        padding: 18px 20px;
+    }
+
+    .customer-title {
+        font-size: 19px;
+        font-weight: 700;
+        margin-bottom: 10px;
+        color: #2c3e50;
+    }
+
+    .customer-detail {
+        display: flex;
+        justify-content: space-between;
+        padding: 8px 0;
+        border-bottom: 1px solid #f0f0f0;
+        font-size: 14px;
+    }
+
+    .customer-detail-label {
+        color: #7f8c8d;
+        font-size: 13px;
+    }
+
+    .customer-detail-value {
+        font-weight: 500;
+        color: #2c3e50;
+        font-size: 14px;
+    }
+
+        .customer-detail-value.ltr {
+            direction: ltr;
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+        }
+
+    .customer-actions {
+        padding: 14px 20px;
+        background: #f8f9fa;
+        display: flex;
+        gap: 10px;
+        border-top: 1px solid #eef2f6;
+    }
+
+    .btn-action {
+        flex: 1;
+        padding: 8px 12px;
+        border-radius: 10px;
+        font-size: 13px;
+        text-align: center;
+        transition: all 0.2s ease;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+    }
+
+        .btn-action:hover {
+            transform: translateY(-2px);
+        }
+
+    .btn-edit-customer {
+        background: linear-gradient(135deg, #ffc107, #fd7e14);
+        color: white;
+    }
+
+    .btn-details-customer {
+        background: linear-gradient(135deg, #17a2b8, #0f6674);
+        color: white;
+    }
+
+    .btn-delete-customer {
+        background: linear-gradient(135deg, #dc3545, #b02a37);
+        color: white;
+    }
+
+    .empty-state {
+        text-align: center;
+        padding: 70px 20px;
+        background: white;
+        border-radius: 16px;
+    }
+
+        .empty-state i {
+            font-size: 64px;
+            color: #cbd5e0;
+            margin-bottom: 18px;
+        }
+
+        .empty-state h4 {
+            color: #4a5568;
+            margin-bottom: 10px;
+            font-size: 18px;
+        }
+
+        .empty-state p {
+            color: #a0aec0;
+            font-size: 14px;
+        }
+
+        .empty-state .btn-filter {
+            display: inline-flex;
+            margin-top: 14px;
+            padding: 10px 28px;
+            border-radius: 10px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            font-weight: 600;
+            font-size: 14px;
+            border: none;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            align-items: center;
+            gap: 8px;
+        }
+
+            .empty-state .btn-filter:hover {
+                transform: translateY(-2px);
+                box-shadow: 0 4px 15px rgba(102,126,234,0.3);
+                color: white;
+            }
+
+    @@keyframes fadeInUp {
+        from {
+            opacity: 0;
+            transform: translateY(15px);
+        }
+
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    .customer-card {
+        animation: fadeInUp 0.3s ease-out;
+        animation-fill-mode: both;
+    }
+
+    @@media (max-width: 768px) {
+        .search-form {
+            justify-content: center;
+        }
+
+        .search-input-wrapper {
+            width: 100%;
+            max-width: 220px;
+        }
+
+        .search-actions {
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .page-header {
+            padding: 16px 20px;
+        }
+
+            .page-header h2 {
+                font-size: 18px;
+            }
+
+            .page-header p {
+                font-size: 12px;
+            }
+
+            .page-header .btn-back-header {
+                font-size: 12px;
+                padding: 6px 14px;
+            }
+
+        .customers-grid {
+            grid-template-columns: 1fr;
+            gap: 18px;
+        }
+
+        .customer-image {
+            height: 140px;
+        }
+
+            .customer-image .avatar-icon {
+                font-size: 60px;
+            }
+
+        .customer-info {
+            padding: 14px 16px;
+        }
+
+        .customer-actions {
+            padding: 10px 16px;
+            flex-wrap: wrap;
+        }
+
+        .btn-action {
+            font-size: 12px;
+            padding: 6px 10px;
+        }
+    }
+
+    @@media (max-width: 480px) {
+        .search-input-wrapper {
+            max-width: 170px;
+        }
+
+        .btn-search, .btn-show-all, .btn-create {
+            font-size: 12px;
+            padding: 5px 12px;
+            height: 32px;
+        }
+
+        .search-input-wrapper input {
+            font-size: 12px;
+            height: 32px;
+            padding: 4px 8px;
+        }
+
+        .page-header .btn-back-header {
+            font-size: 11px;
+            padding: 5px 12px;
+        }
+
+        .page-header .header-icon {
+            width: 38px;
+            height: 38px;
+            font-size: 18px;
+        }
+
+        .page-header h2 {
+            font-size: 16px;
+        }
+
+        .customer-title {
+            font-size: 16px;
+        }
+
+        .customer-detail {
+            font-size: 13px;
+            padding: 6px 0;
+        }
+
+        .customer-detail-value {
+            font-size: 13px;
+        }
+
+            .customer-detail-value.ltr {
+                font-size: 11px;
+            }
+
+        .customer-image {
+            height: 120px;
+        }
+
+            .customer-image .avatar-icon {
+                font-size: 48px;
+            }
+    }
+</style>
+
+<div class="container-fluid">
+    <div class="page-header">
+        <div class="header-left">
+            <div class="header-icon"><i class="bi bi-people"></i></div>
+            <div>
+                <h2>لیست مشتریان</h2>
+                <p>مدیریت اطلاعات مشتریان</p>
+            </div>
+        </div>
+        <a asp-controller="Home" asp-action="Index" class="btn-back-header"><i class="bi bi-arrow-right"></i> بازگشت</a>
+    </div>
+
+    <div class="search-box">
+        <form asp-action="Index" method="get" class="search-form">
+            <div class="search-input-wrapper">
+                <input type="text" name="searchNationalCode" placeholder="کد ملی مشتری..." value="@ViewData["CurrentNationalCodeFilter"]" />
+            </div>
+            <div class="search-input-wrapper">
+                <input type="text" name="searchName" placeholder="نام یا نام خانوادگی..." value="@ViewData["CurrentNameFilter"]" />
+            </div>
+            <div class="search-actions">
+                <button type="submit" class="btn-search"><i class="bi bi-search"></i> جستجو</button>
+                <a asp-action="Index" class="btn-show-all"><i class="bi bi-x-circle"></i> نمایش همه</a>
+                <a asp-action="Create" class="btn-create"><i class="bi bi-plus-circle"></i> مشتری جدید</a>
+            </div>
+        </form>
+    </div>
+
+    <div class="customers-grid">
+        @if (Model != null && Model.Any())
+        {
+            foreach (var item in Model)
+            {
+                <div class="customer-card">
+                    <div class="customer-image">
+                        <i class="bi bi-person-circle avatar-icon"></i>
+                        <span class="customer-badge"><i class="bi bi-person-badge"></i> @item.NationalCode</span>
+                        @if (item.Car != null)
+                        {
+                            <span class="car-badge"><i class="bi bi-car-front"></i> @item.Car.Name</span>
+                        }
+                    </div>
+                    <div class="customer-info">
+                        <div class="customer-title">@item.FirstName @item.LastName</div>
+                        <div class="customer-detail">
+                            <span class="customer-detail-label">شماره همراه:</span>
+                            <span class="customer-detail-value ltr">@item.PhoneNumber</span>
+                        </div>
+                        <div class="customer-detail">
+                            <span class="customer-detail-label">تلفن ثابت:</span>
+                            <span class="customer-detail-value ltr">@(string.IsNullOrEmpty(item.LandlinePhone) ? "—" : item.LandlinePhone)</span>
+                        </div>
+                        @if (!string.IsNullOrEmpty(item.Car?.ChassisNumber))
+                        {
+                            <div class="customer-detail">
+                                <span class="customer-detail-label">شماره شاسی خودرو:</span>
+                                <span class="customer-detail-value ltr">@item.Car.ChassisNumber</span>
+                            </div>
+                        }
+                        <div class="customer-detail">
+                            <span class="customer-detail-label">تاریخ خرید:</span>
+                            <span class="customer-detail-value ltr">@ToPersianDate(item.BuyAt)</span>
+                        </div>
+                        @if (!string.IsNullOrEmpty(item.Address))
+                        {
+                            <div class="customer-detail">
+                                <span class="customer-detail-label">آدرس:</span>
+                                <span class="customer-detail-value" style="text-align: right; font-size: 12px;">@item.Address</span>
+                            </div>
+                        }
+                    </div>
+                    <div class="customer-actions">
+                        <a asp-action="Edit" asp-route-id="@item.NationalCode" class="btn-action btn-edit-customer"><i class="bi bi-pencil"></i> ویرایش</a>
+                        <a asp-action="Details" asp-route-id="@item.NationalCode" class="btn-action btn-details-customer"><i class="bi bi-eye"></i> جزئیات</a>
+                        <a asp-action="Delete" asp-route-id="@item.NationalCode" class="btn-action btn-delete-customer"><i class="bi bi-trash"></i> حذف</a>
+                    </div>
+                </div>
+            }
+        }
+        else
+        {
+            <div class="empty-state">
+                <i class="bi bi-inbox"></i>
+                <h4>هیچ مشتری‌ای یافت نشد</h4>
+                <p>برای ثبت مشتری جدید، روی دکمه "مشتری جدید" کلیک کنید.</p>
+                <a asp-action="Create" class="btn-filter"><i class="bi bi-plus-circle"></i> ثبت مشتری جدید</a>
+            </div>
+        }
+    </div>
+</div>
