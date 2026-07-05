@@ -17,9 +17,20 @@
         string[] persianDays = { "یکشنبه", "دوشنبه", "سه‌شنبه", "چهارشنبه", "پنج‌شنبه", "جمعه", "شنبه" };
         return persianDays[(int)dayOfWeek];
     }
+
+    public string GetPersianDateTime(DateTime? date)
+    {
+        if (!date.HasValue || date.Value == DateTime.MinValue || date.Value == DateTime.MaxValue) return "—";
+        var dt = date.Value;
+        var pc = new System.Globalization.PersianCalendar();
+        var persianDate = $"{pc.GetYear(dt)}/{pc.GetMonth(dt):D2}/{pc.GetDayOfMonth(dt):D2}";
+        var time = dt.ToString("HH:mm");
+        return $"{persianDate} {time}";
+    }
 }
 
 <style>
+    /* ===== DASHBOARD CARDS ===== */
     .dashboard-card {
         background: white;
         border-radius: 20px;
@@ -83,7 +94,7 @@
                 transform: scale(1.05);
             }
 
-    /* رنگ‌های مختلف برای هر کارت */
+    /* Card icon colors */
     .col-md-3:nth-child(1) .card-icon {
         background: linear-gradient(135deg, #007bff, #00bcd4);
     }
@@ -100,42 +111,198 @@
         background: linear-gradient(135deg, #dc3545, #e83e8c);
     }
 
-    /* کارت راهنما */
-    .guide-card {
-        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-        color: white;
+    /* ===== NOTES CARD (REVISED – no action buttons) ===== */
+    .notes-card {
+        background: white;
         border-radius: 20px;
         padding: 25px 30px;
         margin-top: 10px;
+        box-shadow: 0 5px 20px rgba(0,0,0,0.05);
+        border: 1px solid rgba(0,0,0,0.03);
     }
 
-        .guide-card h5 {
-            color: white;
-            margin-bottom: 15px;
-            font-size: 18px;
-            font-weight: 600;
+        .notes-card .card-header-notes {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid #eef2f7;
         }
 
-            .guide-card h5 i {
-                margin-left: 8px;
+            .notes-card .card-header-notes h5 {
+                font-size: 18px;
+                font-weight: 600;
+                color: #2c3e50;
+                margin: 0;
             }
 
-        .guide-card ul {
+                .notes-card .card-header-notes h5 i {
+                    margin-left: 8px;
+                    color: #667eea;
+                }
+
+        /* Note items – same as before */
+        .notes-card .note-item {
+            background: #fafcff;
+            border-radius: 14px;
+            padding: 16px 20px;
+            margin-bottom: 12px;
+            transition: all 0.25s ease;
+            border-right: 5px solid #667eea;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.03);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+            .notes-card .note-item:hover {
+                background: #ffffff;
+                box-shadow: 0 6px 20px rgba(0,0,0,0.07);
+                transform: translateX(-4px);
+            }
+
+            .notes-card .note-item.overdue {
+                border-right-color: #dc3545;
+                background: #fff7f7;
+            }
+
+            .notes-card .note-item.due-soon {
+                border-right-color: #ffc107;
+                background: #fffcf0;
+            }
+
+            .notes-card .note-item .note-main {
+                flex: 1 1 200px;
+                min-width: 150px;
+            }
+
+            .notes-card .note-item .note-title {
+                font-weight: 600;
+                font-size: 16px;
+                color: #1e2a3a;
+                display: flex;
+                align-items: center;
+                flex-wrap: wrap;
+                gap: 8px;
+            }
+
+            .notes-card .note-item .note-content {
+                font-size: 14px;
+                color: #5a6a7a;
+                margin-top: 2px;
+            }
+
+            .notes-card .note-item .note-meta {
+                font-size: 12px;
+                color: #8a9aa8;
+                margin-top: 4px;
+                display: flex;
+                align-items: center;
+                gap: 4px;
+            }
+
+                .notes-card .note-item .note-meta i {
+                    font-size: 14px;
+                }
+
+            .notes-card .note-item .note-status {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                flex-wrap: wrap;
+            }
+
+    .badge-status {
+        padding: 3px 14px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: 600;
+        white-space: nowrap;
+    }
+
+    .badge-overdue {
+        background: #dc3545;
+        color: white;
+    }
+
+    .badge-soon {
+        background: #ffc107;
+        color: #1a252f;
+    }
+
+    .badge-done {
+        background: #28a745;
+        color: white;
+    }
+
+    .note-actions {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+    }
+
+        .note-actions .btn {
+            border-radius: 50px;
+            padding: 5px 16px;
+            font-size: 13px;
+            font-weight: 500;
+            transition: all 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+            .note-actions .btn:hover {
+                transform: translateY(-2px);
+                box-shadow: 0 4px 10px rgba(0,0,0,0.12);
+            }
+
+        .note-actions .btn-outline-primary {
+            border-color: #667eea;
+            color: #667eea;
+        }
+
+            .note-actions .btn-outline-primary:hover {
+                background: #667eea;
+                color: white;
+                border-color: #667eea;
+            }
+
+        .note-actions .btn-outline-danger {
+            border-color: #dc3545;
+            color: #dc3545;
+        }
+
+            .note-actions .btn-outline-danger:hover {
+                background: #dc3545;
+                color: white;
+                border-color: #dc3545;
+            }
+
+    .notes-card .empty-notes {
+        text-align: center;
+        padding: 40px 0;
+        color: #7f8c8d;
+    }
+
+        .notes-card .empty-notes i {
+            font-size: 44px;
+            display: block;
+            margin-bottom: 12px;
+            color: #dce3ed;
+        }
+
+        .notes-card .empty-notes p {
+            font-size: 15px;
             margin: 0;
-            padding-right: 20px;
         }
 
-        .guide-card li {
-            margin-bottom: 10px;
-            line-height: 1.6;
-        }
-
-            .guide-card li i {
-                margin-left: 8px;
-                color: #ffc107;
-            }
-
-    /* خوش آمدگویی با ساعت و تاریخ - بدون آیکون */
+    /* ===== WELCOME SECTION ===== */
     .welcome-section {
         background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
         border-radius: 20px;
@@ -175,7 +342,6 @@
             z-index: 1;
         }
 
-    /* Clock and Date Container */
     .datetime-container {
         display: flex;
         align-items: center;
@@ -213,55 +379,7 @@
             text-align: center;
         }
 
-        .datetime-item .date-text {
-            font-size: 16px;
-            font-weight: 500;
-        }
-
-        .datetime-item .day-text {
-            font-size: 15px;
-            font-weight: 400;
-            opacity: 0.8;
-        }
-
-    /* انیمیشن ورود */
-    @@keyframes fadeInUp {
-        from {
-            opacity: 0;
-            transform: translateY(30px);
-        }
-
-        to {
-            opacity: 1;
-            transform: translateY(0);
-        }
-    }
-
-    .dashboard-card, .welcome-section, .guide-card {
-        animation: fadeInUp 0.5s ease-out forwards;
-    }
-
-    .col-md-3:nth-child(1) .dashboard-card {
-        animation-delay: 0.1s;
-    }
-
-    .col-md-3:nth-child(2) .dashboard-card {
-        animation-delay: 0.2s;
-    }
-
-    .col-md-3:nth-child(3) .dashboard-card {
-        animation-delay: 0.3s;
-    }
-
-    .col-md-3:nth-child(4) .dashboard-card {
-        animation-delay: 0.4s;
-    }
-
-    .guide-card {
-        animation-delay: 0.5s;
-    }
-
-    /* Responsive */
+    /* ===== RESPONSIVE ===== */
     @@media (max-width: 768px) {
         .welcome-section {
             padding: 18px 20px 16px 20px;
@@ -269,32 +387,16 @@
 
             .welcome-section h2 {
                 font-size: 18px;
-                margin-bottom: 4px;
-            }
-
-            .welcome-section .welcome-subtitle {
-                font-size: 12px;
             }
 
         .datetime-container {
             gap: 15px;
             flex-direction: column;
-            align-items: center;
-            margin-top: 10px;
-            padding-top: 10px;
         }
 
         .datetime-item .clock-time {
             font-size: 17px;
             min-width: 70px;
-        }
-
-        .datetime-item .date-text {
-            font-size: 14px;
-        }
-
-        .datetime-item .day-text {
-            font-size: 13px;
         }
 
         .dashboard-card .card-icon {
@@ -303,47 +405,38 @@
             font-size: 32px;
         }
 
-        .dashboard-card h5 {
-            font-size: 16px;
+        .notes-card {
+            padding: 18px 16px;
         }
 
-        .guide-card {
-            padding: 20px;
-        }
-    }
+            .notes-card .note-item {
+                padding: 14px 16px;
+                flex-direction: column;
+                align-items: stretch;
+            }
 
-    @@media (max-width: 480px) {
-        .welcome-section h2 {
-            font-size: 16px;
-        }
+                .notes-card .note-item .note-main {
+                    width: 100%;
+                }
 
-        .datetime-item {
+                .notes-card .note-item .note-status {
+                    justify-content: space-between;
+                    width: 100%;
+                    margin-top: 6px;
+                }
+
+        .note-actions .btn {
             font-size: 12px;
+            padding: 4px 12px;
         }
-
-            .datetime-item .clock-time {
-                font-size: 15px;
-                min-width: 60px;
-                padding: 2px 10px;
-            }
-
-            .datetime-item .date-text {
-                font-size: 13px;
-            }
-
-            .datetime-item .day-text {
-                font-size: 12px;
-            }
     }
 </style>
 
 <div class="container mt-4">
-    <!-- Welcome Section with Clock and Date - No Icon -->
+    <!-- Welcome Section -->
     <div class="welcome-section">
         <h2>به پنل مدیریت جهان خودرو خوش آمدید</h2>
         <p class="welcome-subtitle">سیستم یکپارچه مدیریت فروش و خدمات خودرو</p>
-
-        <!-- Clock and Date Display -->
         <div class="datetime-container">
             <div class="datetime-item">
                 <i class="bi bi-clock"></i>
@@ -364,9 +457,7 @@
     <div class="row">
         <div class="col-md-3">
             <div class="dashboard-card" onclick="location.href='/Cars'">
-                <div class="card-icon">
-                    <i class="bi bi-car-front"></i>
-                </div>
+                <div class="card-icon"><i class="bi bi-car-front"></i></div>
                 <h5>خودروها</h5>
                 <p>مدیریت خودروهای موجود</p>
                 <a asp-controller="Cars" asp-action="Index" class="btn btn-primary btn-sm">مشاهده</a>
@@ -374,9 +465,7 @@
         </div>
         <div class="col-md-3">
             <div class="dashboard-card" onclick="location.href='/Customers'">
-                <div class="card-icon">
-                    <i class="bi bi-people"></i>
-                </div>
+                <div class="card-icon"><i class="bi bi-people"></i></div>
                 <h5>مشتریان</h5>
                 <p>ثبت و جستجوی مشتریان</p>
                 <a asp-controller="Customers" asp-action="Index" class="btn btn-success btn-sm">مشاهده</a>
@@ -384,9 +473,7 @@
         </div>
         <div class="col-md-3">
             <div class="dashboard-card" onclick="location.href='/Documents'">
-                <div class="card-icon">
-                    <i class="bi bi-file-text"></i>
-                </div>
+                <div class="card-icon"><i class="bi bi-file-text"></i></div>
                 <h5>مدارک</h5>
                 <p>مدیریت اسناد فروش</p>
                 <a asp-controller="Documents" asp-action="Index" class="btn btn-warning btn-sm">مشاهده</a>
@@ -394,9 +481,7 @@
         </div>
         <div class="col-md-3">
             <div class="dashboard-card" onclick="location.href='/Reports/Index'">
-                <div class="card-icon">
-                    <i class="bi bi-graph-up"></i>
-                </div>
+                <div class="card-icon"><i class="bi bi-graph-up"></i></div>
                 <h5>گزارشات</h5>
                 <p>گزارشات تحلیلی</p>
                 <a asp-controller="Reports" asp-action="Index" class="btn btn-danger btn-sm">مشاهده</a>
@@ -404,24 +489,67 @@
         </div>
     </div>
 
-    <!-- Guide Card -->
+    <!-- ===== NOTES SECTION (action buttons removed) ===== -->
     <div class="row mt-4">
         <div class="col-md-12">
-            <div class="guide-card">
-                <h5>
-                    <i class="bi bi-question-circle"></i> راهنمای سریع
-                </h5>
-                <ul>
-                    <li>
-                        <i class="bi bi-check-circle"></i> برای ثبت خودرو جدید به بخش خودروها بروید و روی "ایجاد جدید" کلیک کنید.
-                    </li>
-                    <li>
-                        <i class="bi bi-check-circle"></i> ثبت مشتری با کد ملی یکتا انجام می‌شود.
-                    </li>
-                    <li>
-                        <i class="bi bi-check-circle"></i> ثبت مدارک نیازمند کد ملی مشتری و شماره شاسی خودرو است.
-                    </li>
-                </ul>
+            <div class="notes-card">
+                <!-- Header: only title, no buttons -->
+                <div class="card-header-notes">
+                    <h5><i class="bi bi-journal"></i> یادداشت‌های امروز</h5>
+                    <!-- All action buttons are removed -->
+                </div>
+
+                <!-- Notes List -->
+                @if (ViewBag.Notes != null && ((IEnumerable<Note>)ViewBag.Notes).Any())
+                {
+                    foreach (var note in ViewBag.Notes)
+                    {
+                        var isOverdue = note.DueDateTime < DateTime.Now;
+                        var isSoon = !isOverdue && note.DueDateTime <= DateTime.Now.AddHours(2);
+                        var persianDue = GetPersianDateTime(note.DueDateTime);
+                        <div class="note-item @(isOverdue ? "overdue" : (isSoon ? "due-soon" : ""))">
+                            <!-- Main content -->
+                            <div class="note-main">
+                                <div class="note-title">
+                                    @note.Title
+                                    @if (isOverdue)
+                                    {
+                                        <span class="badge-status badge-overdue">سررسید گذشته</span>
+                                    }
+                                    else if (isSoon)
+                                    {
+                                        <span class="badge-status badge-soon">نزدیک</span>
+                                    }
+                                </div>
+                                @if (!string.IsNullOrEmpty(note.Content))
+                                {
+                                    <div class="note-content">@note.Content</div>
+                                }
+                                <div class="note-meta">
+                                    <i class="bi bi-calendar-event"></i> @persianDue
+                                </div>
+                            </div>
+                            <!-- Actions (edit/delete remain on each note) -->
+                            <div class="note-status">
+                                <div class="note-actions">
+                                    <a asp-controller="Notes" asp-action="Edit" asp-route-id="@note.Id" class="btn btn-outline-primary">
+                                        <i class="bi bi-pencil"></i> ویرایش
+                                    </a>
+                                    <a asp-controller="Notes" asp-action="Delete" asp-route-id="@note.Id" class="btn btn-outline-danger">
+                                        <i class="bi bi-trash"></i> حذف
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                }
+                else
+                {
+                    <div class="empty-notes">
+                        <i class="bi bi-journal-text"></i>
+                        <p>هیچ یادداشتی برای امروز ندارید.</p>
+                    </div>
+                }
             </div>
         </div>
     </div>
@@ -431,26 +559,20 @@
     // ===== LIVE CLOCK =====
     function updateClock() {
         var now = new Date();
-        var hours = String(now.getHours()).padStart(2, '0');
-        var minutes = String(now.getMinutes()).padStart(2, '0');
-        var seconds = String(now.getSeconds()).padStart(2, '0');
-        var timeString = hours + ':' + minutes + ':' + seconds;
-        document.getElementById('liveClock').textContent = timeString;
+        var h = String(now.getHours()).padStart(2,'0');
+        var m = String(now.getMinutes()).padStart(2,'0');
+        var s = String(now.getSeconds()).padStart(2,'0');
+        document.getElementById('liveClock').textContent = h+':'+m+':'+s;
     }
-
-    // Update clock every second
     setInterval(updateClock, 1000);
-    updateClock(); // Initial call
+    updateClock();
 
-    // ===== MAKE CARDS CLICKABLE =====
+    // ===== CARD CLICK =====
     document.querySelectorAll('.dashboard-card').forEach(card => {
         card.addEventListener('click', function(e) {
-            // Don't trigger if clicking on the button
             if (!e.target.closest('.btn')) {
                 const link = this.querySelector('a');
-                if (link) {
-                    window.location.href = link.href;
-                }
+                if (link) window.location.href = link.href;
             }
         });
     });

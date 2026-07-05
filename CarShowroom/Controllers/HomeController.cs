@@ -1,8 +1,10 @@
 ﻿using System.Diagnostics;
 using CarShowroom.Models;
+using CarShowroom.Data;              // Required for ApplicationDbContext
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.EntityFrameworkCore;   // For ToListAsync
 
 namespace CarShowroom.Controllers
 {
@@ -11,22 +13,37 @@ namespace CarShowroom.Controllers
         private readonly ILogger<HomeController> _logger;
         private readonly UserManager<ApplicationUser> _userManager;
         private readonly SignInManager<ApplicationUser> _signInManager;
+        private readonly ApplicationDbContext _context;   // Added for notes
 
         public HomeController(ILogger<HomeController> logger,
                               UserManager<ApplicationUser> userManager,
-                              SignInManager<ApplicationUser> signInManager)
+                              SignInManager<ApplicationUser> signInManager,
+                              ApplicationDbContext context)   // Inject context
         {
             _logger = logger;
             _userManager = userManager;
             _signInManager = signInManager;
+            _context = context;
         }
 
-        public IActionResult Index()
+        // ===== DASHBOARD (shows today’s notes) =====
+        public async Task<IActionResult> Index()
         {
+            // If not logged in, redirect to login page
             if (!User.Identity.IsAuthenticated)
             {
                 return RedirectToAction("Login");
             }
+
+            // Load today's notes (not completed)
+            var today = DateTime.Today;
+            var todayNotes = await _context.Notes
+    .Where(n => n.DueDateTime.Date == today && !n.IsCompleted)
+    .OrderByDescending(n => n.DueDateTime)
+    .ToListAsync();
+
+            ViewBag.Notes = todayNotes;   // This fills the notes section in the dashboard
+
             return View();
         }
 
@@ -35,6 +52,7 @@ namespace CarShowroom.Controllers
             return View();
         }
 
+        // ===== LOGIN =====
         [HttpGet]
         public IActionResult Login()
         {
@@ -44,13 +62,6 @@ namespace CarShowroom.Controllers
         [HttpPost]
         public async Task<IActionResult> Login(string username, string password)
         {
-            // ✅ FIX: Check for null or empty credentials
-            if (string.IsNullOrEmpty(username) || string.IsNullOrEmpty(password))
-            {
-                ModelState.AddModelError("", "لطفاً نام کاربری و رمز عبور را وارد کنید");
-                return View();
-            }
-
             var user = await _userManager.FindByNameAsync(username);
             if (user != null && await _userManager.CheckPasswordAsync(user, password))
             {
@@ -61,6 +72,7 @@ namespace CarShowroom.Controllers
             return View();
         }
 
+        // ===== REGISTER =====
         [HttpGet]
         public IActionResult Register()
         {
@@ -70,13 +82,6 @@ namespace CarShowroom.Controllers
         [HttpPost]
         public async Task<IActionResult> Register(string username, string email, string password)
         {
-            // Optional: also check for empty fields here
-            if (string.IsNullOrEmpty(username) || string.IsNullOrEmpty(email) || string.IsNullOrEmpty(password))
-            {
-                ModelState.AddModelError("", "همه فیلدها الزامی هستند");
-                return View();
-            }
-
             var user = new ApplicationUser { UserName = username, Email = email };
             var result = await _userManager.CreateAsync(user, password);
             if (result.Succeeded)
@@ -89,12 +94,14 @@ namespace CarShowroom.Controllers
             return View();
         }
 
+        // ===== LOGOUT =====
         public async Task<IActionResult> Logout()
         {
             await _signInManager.SignOutAsync();
             return RedirectToAction("Index");
         }
 
+        // ===== ERROR =====
         [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
         public IActionResult Error()
         {

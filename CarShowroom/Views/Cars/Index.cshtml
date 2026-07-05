@@ -19,22 +19,19 @@
         return "/1.jpg";
     }
 
-    // Parse license plate into parts
     public dynamic? ParseLicensePlate(string plate)
     {
         if (string.IsNullOrEmpty(plate)) return null;
-
-        // Format: "52 د 689 ایران 68"
         var parts = plate.Split(' ');
         if (parts.Length >= 5)
         {
             return new
             {
-                Part1 = parts[0],      // 52
-                Letter = parts[1],      // د
-                Part2 = parts[2],      // 689
-                Iran = "ایران",         // ایران
-                Part3 = parts[4]       // 68
+                Part1 = parts[0],
+                Letter = parts[1],
+                Part2 = parts[2],
+                Iran = "ایران",
+                Part3 = parts[4]
             };
         }
         return null;
@@ -42,7 +39,7 @@
 }
 
 <style>
-    /* Smaller Page Header */
+    /* ===== PAGE HEADER ===== */
     .page-header {
         background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
         border-radius: 16px;
@@ -65,7 +62,7 @@
         .page-header .header-icon {
             width: 40px;
             height: 40px;
-            background: rgba(255,255,255,0.15);
+            background: rgba(255, 255, 255, 0.15);
             border-radius: 10px;
             display: flex;
             align-items: center;
@@ -87,9 +84,9 @@
         }
 
         .page-header .btn-back-header {
-            background: rgba(255,255,255,0.15);
+            background: rgba(255, 255, 255, 0.15);
             color: white;
-            border: 1px solid rgba(255,255,255,0.2);
+            border: 1px solid rgba(255, 255, 255, 0.2);
             padding: 6px 16px;
             border-radius: 8px;
             font-size: 12px;
@@ -102,24 +99,128 @@
         }
 
             .page-header .btn-back-header:hover {
-                background: rgba(255,255,255,0.25);
+                background: rgba(255, 255, 255, 0.25);
                 transform: translateY(-2px);
                 color: white;
             }
 
+    /* ===== SEARCH ===== */
     .search-box {
         background: white;
         border-radius: 16px;
         padding: 12px 20px;
         margin-bottom: 30px;
-        box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
     }
 
+    .search-form {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        justify-content: flex-start;
+        flex-wrap: wrap;
+    }
+
+    .search-input-wrapper {
+        width: 180px;
+    }
+
+        .search-input-wrapper input {
+            width: 100%;
+            padding: 4px 10px;
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+            font-size: 11px;
+            height: 30px;
+        }
+
+            .search-input-wrapper input:focus {
+                border-color: #667eea;
+                outline: none;
+                box-shadow: 0 0 0 2px rgba(102, 126, 234, 0.1);
+            }
+
+            .search-input-wrapper input::placeholder {
+                font-size: 10px;
+                color: #94a3b8;
+            }
+
+    .btn-search {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border: none;
+        padding: 5px 14px;
+        border-radius: 6px;
+        font-size: 11px;
+        font-weight: 500;
+        cursor: pointer;
+        height: 30px;
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+    }
+
+        .btn-search:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+        }
+
+    .btn-show-all {
+        background: #64748b;
+        color: white;
+        border: none;
+        padding: 5px 14px;
+        border-radius: 6px;
+        font-size: 11px;
+        font-weight: 500;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        height: 30px;
+    }
+
+        .btn-show-all:hover {
+            background: #475569;
+            transform: translateY(-2px);
+            color: white;
+        }
+
+    .btn-create {
+        background: linear-gradient(135deg, #28a745, #20c997);
+        color: white;
+        border: none;
+        padding: 5px 14px;
+        border-radius: 6px;
+        font-size: 11px;
+        font-weight: 500;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        height: 30px;
+        white-space: nowrap;
+    }
+
+        .btn-create:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(40, 167, 69, 0.3);
+            color: white;
+        }
+
+    .search-actions {
+        display: flex;
+        gap: 6px;
+        align-items: center;
+        flex-wrap: wrap;
+    }
+
+    /* ===== CAR CARD ===== */
     .car-card {
         background: white;
         border-radius: 16px;
         overflow: hidden;
-        box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
         transition: all 0.3s ease;
         margin-bottom: 20px;
         height: 100%;
@@ -129,7 +230,7 @@
 
         .car-card:hover {
             transform: translateY(-5px);
-            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
         }
 
     .car-image {
@@ -154,12 +255,13 @@
         position: absolute;
         top: 10px;
         right: 10px;
-        background: rgba(0,0,0,0.7);
+        background: rgba(0, 0, 0, 0.7);
         color: white;
         padding: 5px 12px;
         border-radius: 20px;
         font-size: 12px;
         z-index: 2;
+        left: auto;
     }
 
     .car-info {
@@ -193,6 +295,7 @@
         font-weight: 600;
         font-size: 14px;
         min-width: 90px;
+        flex-shrink: 0;
     }
 
     .car-detail-value {
@@ -201,7 +304,7 @@
         font-size: 15px;
     }
 
-        /* ===== CHASSIS NUMBER - BOLD BOX ===== */
+        /* Chassis */
         .car-detail-value.chassis-box {
             font-weight: 900;
             font-size: 18px;
@@ -216,17 +319,39 @@
             direction: ltr;
         }
 
-        /* ===== OWNER - Special styling ===== */
+        /* Owner */
         .car-detail-value.owner-value {
             color: #2c3e50;
             font-weight: 600;
         }
 
-    /* ===== LICENSE PLATE DISPLAY - CORRECT ORDER ===== */
+    .owner-icon {
+        color: #667eea;
+        margin-right: 3px;
+    }
+
+    /* Parking status */
+    .parking-status-in {
+        color: #28a745;
+        font-weight: 600;
+    }
+
+    .parking-status-out {
+        color: #dc3545;
+        font-weight: 600;
+    }
+
+    /* ===== LICENSE PLATE ===== */
     .plate-wrapper {
         display: flex;
         justify-content: center;
         align-items: center;
+    }
+
+    .car-detail .plate-wrapper {
+        display: flex;
+        justify-content: flex-end;
+        width: 100%;
     }
 
     .plate-real {
@@ -238,101 +363,98 @@
         min-width: 200px;
         max-width: 280px;
         width: 100%;
-        box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
         direction: ltr;
-    }
-
-    .car-detail .plate-wrapper {
-        display: flex;
-        justify-content: flex-end; /* Push plate to the right */
-        width: 100%;
+        border-color: #000 !important;
     }
 
     .car-detail .plate-real {
-        min-width: 140px; /* Reduce minimum width */
-        max-width: 200px; /* Reduce maximum width */
+        min-width: 140px;
+        max-width: 200px;
         padding: 0.5px 15px 0.5px 10px;
-        transform: scale(0.85); /* Scale down slightly */
-        transform-origin: right center; /* Scale from the right */
+        transform: scale(0.85);
+        transform-origin: right center;
     }
 
+    .plate-real .plate-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        border-bottom: 0.5px solid #1a1a2e;
+        padding-bottom: 0.3px;
+        margin-bottom: 0.3px;
+        border-color: #000 !important;
+    }
 
-        .plate-real .plate-top {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            border-bottom: 0.5px solid #1a1a2e;
-            padding-bottom: 0.3px;
-            margin-bottom: 0.3px;
+        .plate-real .plate-top .iran-text {
+            font-size: 5px;
+            font-weight: 700;
+            color: #000;
+            letter-spacing: 1px;
+            font-family: 'Arial', sans-serif;
         }
 
-            .plate-real .plate-top .iran-text {
-                font-size: 5px;
-                font-weight: 500;
-                color: #1a1a2e;
-                letter-spacing: 1px;
-                font-family: 'Arial', sans-serif;
-            }
-
-            .plate-real .plate-top .flag-icon {
-                font-size: 6px;
-            }
-
-        .plate-real .plate-main {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 4px;
-            padding: 0.3px 0;
+        .plate-real .plate-top .flag-icon {
+            font-size: 6px;
         }
 
-            .plate-real .plate-main .num {
-                font-size: 15px;
-                font-weight: 500;
-                color: #1a1a2e;
-                font-family: 'Courier New', monospace;
-                letter-spacing: 2px;
-            }
+    .plate-real .plate-main {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+        padding: 0.3px 0;
+    }
 
-            .plate-real .plate-main .letter {
-                font-size: 17px;
-                font-weight: 500;
-                color: #1a1a2e;
-                font-family: 'Vazirmatn', 'IRANSans', 'Arial', sans-serif;
-                padding: 0 2px;
-            }
-
-            .plate-real .plate-main .iran-label {
-                font-size: 9px;
-                font-weight: 500;
-                color: #1a1a2e;
-                font-family: 'Vazirmatn', 'IRANSans', 'Arial', sans-serif;
-                padding: 0 3px;
-                letter-spacing: 0.5px;
-            }
-
-            .plate-real .plate-main .divider {
-                color: #1a1a2e;
-                font-weight: 300;
-                font-size: 10px;
-            }
-
-        .plate-real .plate-bottom {
-            display: flex;
-            justify-content: flex-end;
-            border-top: 0.5px solid #1a1a2e;
-            padding-top: 0.3px;
-            margin-top: 0.3px;
+        .plate-real .plate-main .num {
+            font-size: 15px;
+            font-weight: 700;
+            color: #000;
+            font-family: 'Courier New', monospace;
+            letter-spacing: 2px;
         }
 
-            .plate-real .plate-bottom .bottom-num {
-                font-size: 12px;
-                font-weight: 500;
-                color: #1a1a2e;
-                font-family: 'Courier New', monospace;
-                letter-spacing: 2px;
-            }
+        .plate-real .plate-main .letter {
+            font-size: 17px;
+            font-weight: 700;
+            color: #000;
+            font-family: 'Vazirmatn', 'IRANSans', 'Arial', sans-serif;
+            padding: 0 2px;
+        }
 
+        .plate-real .plate-main .iran-label {
+            font-size: 9px;
+            font-weight: 700;
+            color: #000;
+            font-family: 'Vazirmatn', 'IRANSans', 'Arial', sans-serif;
+            padding: 0 3px;
+            letter-spacing: 0.5px;
+        }
+
+        .plate-real .plate-main .divider {
+            color: #000;
+            font-weight: 300;
+            font-size: 10px;
+        }
+
+    .plate-real .plate-bottom {
+        display: flex;
+        justify-content: flex-end;
+        border-top: 0.5px solid #1a1a2e;
+        padding-top: 0.3px;
+        margin-top: 0.3px;
+        border-color: #000 !important;
+    }
+
+        .plate-real .plate-bottom .bottom-num {
+            font-size: 12px;
+            font-weight: 700;
+            color: #000;
+            font-family: 'Courier New', monospace;
+            letter-spacing: 2px;
+        }
+
+    /* ===== CAR ACTIONS ===== */
     .car-actions {
         padding: 15px 20px;
         background: #f8f9fa;
@@ -381,17 +503,36 @@
             border: none;
         }
 
-        /* دکمه‌ی موقعیت خودرو */
+        /* ===== PARKING TOGGLE BUTTON ===== */
         .btn-action.btn-parking-toggle {
             background: linear-gradient(135deg, #6f42c1, #4a148c);
             color: white;
             border: none;
+            position: relative;
+            overflow: hidden;
         }
 
             .btn-action.btn-parking-toggle:hover {
                 background: linear-gradient(135deg, #5a32a0, #3a0e6b);
             }
 
+            .btn-action.btn-parking-toggle::after {
+                content: '';
+                position: absolute;
+                top: -50%;
+                left: -50%;
+                width: 200%;
+                height: 200%;
+                background: radial-gradient(circle, rgba(255, 255, 255, 0.1) 0%, transparent 60%);
+                opacity: 0;
+                transition: opacity 0.3s ease;
+            }
+
+            .btn-action.btn-parking-toggle:hover::after {
+                opacity: 1;
+            }
+
+    /* ===== EMPTY STATE ===== */
     .empty-state {
         text-align: center;
         padding: 60px;
@@ -399,130 +540,7 @@
         border-radius: 20px;
     }
 
-    .car-badge {
-        left: auto;
-        right: 10px;
-    }
-
-    /* Search form */
-    .search-form {
-        display: flex;
-        gap: 8px;
-        align-items: center;
-        justify-content: flex-start;
-        flex-wrap: wrap;
-    }
-
-    .search-input-wrapper {
-        width: 180px;
-    }
-
-        .search-input-wrapper input {
-            width: 100%;
-            padding: 4px 10px;
-            border: 1px solid #e2e8f0;
-            border-radius: 6px;
-            font-size: 11px;
-            height: 30px;
-        }
-
-            .search-input-wrapper input:focus {
-                border-color: #667eea;
-                outline: none;
-                box-shadow: 0 0 0 2px rgba(102,126,234,0.1);
-            }
-
-            .search-input-wrapper input::placeholder {
-                font-size: 10px;
-                color: #94a3b8;
-            }
-
-    .btn-search {
-        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-        color: white;
-        border: none;
-        padding: 5px 14px;
-        border-radius: 6px;
-        font-size: 11px;
-        font-weight: 500;
-        cursor: pointer;
-        height: 30px;
-        display: inline-flex;
-        align-items: center;
-        gap: 4px;
-    }
-
-        .btn-search:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 4px 12px rgba(102,126,234,0.3);
-        }
-
-    .btn-show-all {
-        background: #64748b;
-        color: white;
-        border: none;
-        padding: 5px 14px;
-        border-radius: 6px;
-        font-size: 11px;
-        font-weight: 500;
-        text-decoration: none;
-        display: inline-flex;
-        align-items: center;
-        gap: 4px;
-        height: 30px;
-    }
-
-        .btn-show-all:hover {
-            background: #475569;
-            transform: translateY(-2px);
-            color: white;
-        }
-
-    .btn-create {
-        background: linear-gradient(135deg, #28a745, #20c997);
-        color: white;
-        border: none;
-        padding: 5px 14px;
-        border-radius: 6px;
-        font-size: 11px;
-        font-weight: 500;
-        text-decoration: none;
-        display: inline-flex;
-        align-items: center;
-        gap: 4px;
-        height: 30px;
-        white-space: nowrap;
-    }
-
-        .btn-create:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 4px 12px rgba(40,167,69,0.3);
-            color: white;
-        }
-
-    .search-actions {
-        display: flex;
-        gap: 6px;
-        align-items: center;
-    }
-
-    /* Owner badge icon */
-    .owner-icon {
-        color: #667eea;
-        margin-right: 3px;
-    }
-
-    /* وضعیت پارکینگ - رنگ‌آمیزی */
-    .parking-status-in {
-        color: #28a745;
-        font-weight: 600;
-    }
-
-    .parking-status-out {
-        color: #dc3545;
-        font-weight: 600;
-    }
-
+    /* ===== RESPONSIVE ===== */
     @@media (max-width: 768px) {
         .search-form {
             justify-content: center;
@@ -643,10 +661,272 @@
             min-width: 60px;
         }
     }
+
+    /* ============================================================
+           CUSTOM SWEETALERT2 STYLES – MINIMAL & ELEGANT
+           ============================================================ */
+
+    .parking-popup {
+        border-radius: 20px !important;
+        padding: 0 !important;
+        overflow: hidden;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.15) !important;
+        font-family: 'Vazirmatn', 'IRANSans', 'Tahoma', sans-serif !important;
+        max-width: 460px !important;
+        width: 92% !important;
+        background: #ffffff !important;
+    }
+
+        .parking-popup .swal2-header {
+            background: #ffffff !important;
+            margin: 0 !important;
+            padding: 24px 24px 12px !important;
+            border-radius: 0 !important;
+            border-bottom: 1px solid #eef2f6 !important;
+        }
+
+        .parking-popup .swal2-title {
+            color: #1e293b !important;
+            font-size: 18px !important;
+            font-weight: 600 !important;
+            padding: 0 !important;
+            margin: 0 !important;
+            text-align: center !important;
+        }
+
+        /* ---- Increased top padding for more space after the border ---- */
+        .parking-popup .swal2-html-container {
+            padding: 28px 24px 8px !important; /* was 16px 24px 8px */
+            margin: 0 !important;
+            color: #1e293b !important;
+            font-size: 14px !important;
+            text-align: right !important;
+            line-height: 1.8 !important;
+        }
+
+    /* ---- Car info block ---- */
+    .parking-car-info {
+        background: #f8fafc;
+        border-radius: 12px;
+        padding: 14px 18px;
+        margin-bottom: 16px;
+        border: 1px solid #eef2f6;
+    }
+
+        .parking-car-info .info-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 2px 0;
+            font-size: 14px;
+        }
+
+            .parking-car-info .info-row .label {
+                color: #64748b;
+                font-weight: 500;
+                margin-left: 12px;
+            }
+
+            .parking-car-info .info-row .value {
+                font-weight: 600;
+                color: #0f172a;
+                text-align: left;
+                direction: ltr;
+                unicode-bidi: embed;
+            }
+
+                .parking-car-info .info-row .value.ltr {
+                    direction: ltr;
+                    text-align: left;
+                    unicode-bidi: embed;
+                }
+    /* ---- Plate inline style (fixes order) ---- */
+    .plate-inline {
+        direction: ltr !important;
+        unicode-bidi: embed;
+        font-family: 'Courier New', monospace;
+        background: #f1f5f9;
+        padding: 0 8px;
+        border-radius: 4px;
+        border: 1px solid #e2e8f0;
+        font-size: 13px;
+        display: inline-block;
+    }
+
+    /* ---- Status flow ---- */
+    .parking-status-flow {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        margin: 10px 0 6px;
+        padding: 12px 16px;
+        background: #f8fafc;
+        border-radius: 12px;
+        border: 1px solid #eef2f6;
+        flex-wrap: wrap;
+    }
+
+        .parking-status-flow .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 14px;
+            border-radius: 30px;
+            font-size: 13px;
+            font-weight: 500;
+            white-space: nowrap;
+            background: #e9edf2;
+            color: #1e293b;
+        }
+
+            .parking-status-flow .status-badge .dot {
+                display: inline-block;
+                width: 8px;
+                height: 8px;
+                border-radius: 50%;
+                margin-left: 4px;
+            }
+
+                .parking-status-flow .status-badge .dot.in {
+                    background: #22c55e;
+                }
+
+                .parking-status-flow .status-badge .dot.out {
+                    background: #ef4444;
+                }
+
+        .parking-status-flow .status-arrow {
+            font-size: 18px;
+            color: #94a3b8;
+            font-weight: 300;
+            flex-shrink: 0;
+        }
+
+    .parking-hint {
+        font-size: 13px;
+        color: #64748b;
+        text-align: center;
+        margin: 6px 0 4px;
+        padding: 0 4px;
+    }
+
+    /* ---- Buttons ---- */
+    .parking-popup .swal2-actions {
+        padding: 8px 24px 24px !important;
+        gap: 12px !important;
+        justify-content: center !important;
+        background: #ffffff;
+        border-radius: 0 0 20px 20px;
+    }
+
+    .parking-popup .swal2-confirm,
+    .parking-popup .swal2-cancel {
+        font-size: 14px !important;
+        font-weight: 600 !important;
+        padding: 10px 28px !important;
+        border-radius: 12px !important;
+        border: none !important;
+        min-width: 120px !important;
+        transition: all 0.25s ease !important;
+        font-family: 'Vazirmatn', 'IRANSans', 'Tahoma', sans-serif !important;
+    }
+
+    .parking-popup .swal2-confirm {
+        background: #6f42c1 !important;
+        color: #fff !important;
+        box-shadow: 0 4px 14px rgba(111, 66, 193, 0.25) !important;
+    }
+
+        .parking-popup .swal2-confirm:hover {
+            transform: translateY(-2px) scale(1.02);
+            box-shadow: 0 8px 25px rgba(111, 66, 193, 0.35) !important;
+        }
+
+        .parking-popup .swal2-confirm:active {
+            transform: scale(0.97);
+        }
+
+    .parking-popup .swal2-cancel {
+        background: #e9edf2 !important;
+        color: #475569 !important;
+        box-shadow: none !important;
+    }
+
+        .parking-popup .swal2-cancel:hover {
+            background: #dce1e8 !important;
+            transform: translateY(-2px);
+        }
+
+    .parking-popup .swal2-actions .swal2-confirm {
+        order: 1 !important;
+    }
+
+    .parking-popup .swal2-actions .swal2-cancel {
+        order: 0 !important;
+    }
+
+    @@media (max-width: 480px) {
+        .parking-popup {
+            max-width: 96% !important;
+        }
+
+            .parking-popup .swal2-header {
+                padding: 18px 16px 10px !important;
+            }
+
+            .parking-popup .swal2-title {
+                font-size: 16px !important;
+            }
+
+            .parking-popup .swal2-html-container {
+                padding: 20px 16px 4px !important; /* adjusted for small screens as well */
+                font-size: 13px !important;
+            }
+
+        .parking-car-info {
+            padding: 10px 12px;
+        }
+
+            .parking-car-info .info-row {
+                font-size: 13px;
+                flex-wrap: wrap;
+            }
+
+        .parking-status-flow {
+            gap: 8px;
+            padding: 10px 12px;
+        }
+
+            .parking-status-flow .status-badge {
+                font-size: 12px;
+                padding: 3px 10px;
+            }
+
+            .parking-status-flow .status-arrow {
+                font-size: 16px;
+            }
+
+        .parking-popup .swal2-actions {
+            padding: 6px 16px 18px !important;
+            gap: 8px !important;
+            flex-wrap: wrap;
+        }
+
+        .parking-popup .swal2-confirm,
+        .parking-popup .swal2-cancel {
+            font-size: 13px !important;
+            padding: 8px 18px !important;
+            min-width: 90px !important;
+        }
+    }
 </style>
 
+<!-- ===== SWEETALERT2 CDN ===== -->
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11">
+</script>
+
 <div class="container-fluid">
-    <!-- نمایش پیام‌های TempData -->
+
     @if (TempData["Success"] != null)
     {
         <div class="alert alert-success alert-dismissible fade show" role="alert">
@@ -662,7 +942,7 @@
         </div>
     }
 
-    <!-- Smaller Page Header with Back Button -->
+    <!-- Page Header -->
     <div class="page-header">
         <div class="header-left">
             <div class="header-icon">
@@ -678,6 +958,7 @@
         </a>
     </div>
 
+    <!-- Search -->
     <div class="search-box">
         <form method="get" asp-action="Index" class="search-form">
             <div class="search-input-wrapper">
@@ -699,22 +980,25 @@
         </form>
     </div>
 
+    <!-- Car Grid -->
     <div class="row">
         @foreach (var item in Model)
         {
             var plateParts = ParseLicensePlate(item.LicensePlate);
             <div class="col-md-4 col-lg-3">
-                <div class="car-card">
+                <div class="car-card" data-chassis="@item.ChassisNumber">
                     <div class="car-image">
                         <img src="@GetCarImage(item.Name)" alt="@item.Name" />
                         <span class="car-badge">@item.Model</span>
                     </div>
                     <div class="car-info">
                         <div class="car-title">@item.Name</div>
+
                         <div class="car-detail">
                             <span class="car-detail-label">شماره شاسی:</span>
                             <span class="car-detail-value chassis-box">@item.ChassisNumber</span>
                         </div>
+
                         <div class="car-detail">
                             <span class="car-detail-label">پلاک:</span>
                             <span class="car-detail-value">
@@ -722,12 +1006,10 @@
                                 {
                                     <div class="plate-wrapper">
                                         <div class="plate-real">
-                                            <!-- Top: I.R. IRAN -->
                                             <div class="plate-top">
                                                 <span class="iran-text">I.R. IRAN</span>
                                                 <span class="flag-icon">🇮🇷</span>
                                             </div>
-                                            <!-- Main: 52 د 689 ایران 68 -->
                                             <div class="plate-main">
                                                 <span class="num">@plateParts.Part1</span>
                                                 <span class="letter">@plateParts.Letter</span>
@@ -735,9 +1017,8 @@
                                                 <span class="iran-label">@plateParts.Iran</span>
                                                 <span class="num">@plateParts.Part3</span>
                                             </div>
-                                            <!-- Bottom: empty -->
                                             <div class="plate-bottom">
-                                                <span style="font-size: 4px; color: transparent;">.</span>
+                                                <span style="font-size:4px;color:transparent;">.</span>
                                             </div>
                                         </div>
                                     </div>
@@ -748,14 +1029,17 @@
                                 }
                             </span>
                         </div>
+
                         <div class="car-detail">
                             <span class="car-detail-label">رنگ:</span>
                             <span class="car-detail-value">@item.Color</span>
                         </div>
+
                         <div class="car-detail">
                             <span class="car-detail-label">تاریخ ورود:</span>
                             <span class="car-detail-value">@ToPersianDate(item.EntryDate)</span>
                         </div>
+
                         <div class="car-detail">
                             <span class="car-detail-label">
                                 <i class="bi bi-person-fill owner-icon"></i> مالک:
@@ -764,14 +1048,17 @@
                                 @(string.IsNullOrEmpty(item.Owner) ? "—" : item.Owner)
                             </span>
                         </div>
-                        <!-- نمایش وضعیت پارکینگ -->
+
+                        <!-- Parking status -->
                         <div class="car-detail">
                             <span class="car-detail-label">وضعیت پارکینگ:</span>
-                            <span class="car-detail-value @(item.CarPositionId == 1 ? "parking-status-in" : "parking-status-out")">
+                            <span class="car-detail-value @(item.CarPositionId == 1 ? "parking-status-in" : "parking-status-out")"
+                                  data-status="@(item.CarPositionId == 1 ? "in" : "out")">
                                 @(item.CarPositionId == 1 ? "پارکینگ" : (item.CarPositionId == 2 ? "خروج از پارکینگ" : "—"))
                             </span>
                         </div>
                     </div>
+
                     <div class="car-actions">
                         <a asp-action="Edit" asp-route-id="@item.ChassisNumber" class="btn-action btn-warning">
                             <i class="bi bi-pencil"></i> ویرایش
@@ -782,9 +1069,15 @@
                         <a asp-action="Delete" asp-route-id="@item.ChassisNumber" class="btn-action btn-danger">
                             <i class="bi bi-trash"></i> حذف
                         </a>
-                        <!-- دکمه‌ی تغییر موقعیت خودرو (بدون پیام تأیید) -->
+                        <!-- ===== PARKING TOGGLE with all data ===== -->
                         <a asp-action="ToggleParking" asp-route-id="@item.ChassisNumber"
-                           class="btn-action btn-parking-toggle">
+                           class="btn-action btn-parking-toggle parking-toggle-btn"
+                           data-car-name="@item.Name"
+                           data-chassis="@item.ChassisNumber"
+                           data-model="@item.Model"
+                           data-color="@item.Color"
+                           data-owner="@item.Owner"
+                           data-plate="@item.LicensePlate">
                             <i class="bi bi-geo-alt"></i> موقعیت خودرو
                         </a>
                     </div>
@@ -796,12 +1089,139 @@
     @if (!Model.Any())
     {
         <div class="empty-state">
-            <i class="bi bi-inbox" style="font-size: 48px; color: #d1d5db;"></i>
-            <h4 style="margin-top: 15px; color: #4b5563;">هیچ خودرویی یافت نشد</h4>
-            <p style="color: #6b7280;">برای ثبت خودرو جدید، روی دکمه "خودرو جدید" کلیک کنید.</p>
-            <a asp-action="Create" class="btn btn-primary mt-3" style="padding: 8px 24px; font-size: 14px; border-radius: 8px; background: linear-gradient(135deg, #28a745, #20c997); color: white; border: none; display: inline-block; text-decoration: none;">
+            <i class="bi bi-inbox" style="font-size:48px;color:#d1d5db;"></i>
+            <h4 style="margin-top:15px;color:#4b5563;">هیچ خودرویی یافت نشد</h4>
+            <p style="color:#6b7280;">برای ثبت خودرو جدید، روی دکمه "خودرو جدید" کلیک کنید.</p>
+            <a asp-action="Create" class="btn btn-primary mt-3" style="padding:8px 24px;font-size:14px;border-radius:8px;background:linear-gradient(135deg,#28a745,#20c997);color:white;border:none;display:inline-block;text-decoration:none;">
                 <i class="bi bi-plus-circle"></i> خودرو جدید
             </a>
         </div>
     }
 </div>
+
+<!-- ============================================================
+SCRIPT: Clean and Informative Parking Alert (with LTR plate fix)
+============================================================ -->
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+
+        const toggleBtns = document.querySelectorAll('.parking-toggle-btn');
+
+        toggleBtns.forEach(function(btn) {
+            btn.addEventListener('click', function(e) {
+                e.preventDefault();
+
+                const url = this.getAttribute('href');
+                const carName = this.getAttribute('data-car-name') || 'خودرو';
+                const chassis = this.getAttribute('data-chassis') || '';
+                const model = this.getAttribute('data-model') || '';
+                const color = this.getAttribute('data-color') || '';
+                const owner = this.getAttribute('data-owner') || '';
+                // const plate = this.getAttribute('data-plate') || ''; // optional, if you want to show plate
+
+                // ---- Find current status from card ----
+                const card = this.closest('.car-card');
+                let currentStatus = 'in';
+                let statusLabel = 'پارکینگ';
+                if (card) {
+                    const statusEl = card.querySelector('[data-status]');
+                    if (statusEl) {
+                        currentStatus = statusEl.getAttribute('data-status');
+                        statusLabel = statusEl.textContent.trim();
+                    }
+                }
+
+                const isCurrentlyIn = (currentStatus === 'in');
+                const newStatus = isCurrentlyIn ? 'out' : 'in';
+                const newLabel = isCurrentlyIn ? 'خروج از پارکینگ' : 'پارکینگ';
+                const arrowDir = isCurrentlyIn ? '→' : '←';
+                const currentDot = isCurrentlyIn ? 'in' : 'out';
+                const newDot = isCurrentlyIn ? 'out' : 'in';
+
+                // ---- Build HTML content (plate not shown, but you can add it if needed) ----
+                const htmlContent = `
+                            <div class="parking-car-info">
+                                <div class="info-row">
+                                    <span class="label">نام خودرو</span>
+                                    <span class="value">${carName}</span>
+                                </div>
+                                <div class="info-row">
+                                    <span class="label">شماره شاسی</span>
+                                    <span class="value ltr">${chassis}</span>
+                                </div>
+                                ${model ? `<div class="info-row"><span class="label">مدل</span><span class="value">${model}</span></div>` : ''}
+                                ${color ? `<div class="info-row"><span class="label">رنگ</span><span class="value">${color}</span></div>` : ''}
+                                ${owner ? `<div class="info-row"><span class="label">مالک</span><span class="value">${owner}</span></div>` : ''}
+                            </div>
+                            <div class="parking-status-flow">
+                                <span class="status-badge">
+                                    <span class="dot ${currentDot}"></span>
+                                    ${statusLabel}
+                                </span>
+                                <span class="status-arrow">${arrowDir}</span>
+                                <span class="status-badge">
+                                    <span class="dot ${newDot}"></span>
+                                    ${newLabel}
+                                </span>
+                            </div>
+                            <div class="parking-hint">
+                                ${isCurrentlyIn
+                                    ? 'خودرو از پارکینگ <strong>خارج</strong> خواهد شد.'
+                                    : 'خودرو به پارکینگ <strong>وارد</strong> خواهد شد.'}
+                            </div>
+                        `;
+
+                // ---- Show SweetAlert2 ----
+                Swal.fire({
+                    title: 'تغییر موقعیت خودرو',
+                    html: htmlContent,
+                    icon: null,
+                    showCancelButton: true,
+                    confirmButtonText: 'تأیید تغییر',
+                    cancelButtonText: 'انصراف',
+                    reverseButtons: true,
+                    backdrop: 'rgba(0,0,0,0.45)',
+                    allowOutsideClick: true,
+                    allowEscapeKey: true,
+                    showClass: {
+                        popup: 'animate__animated animate__fadeInUp animate__faster'
+                    },
+                    hideClass: {
+                        popup: 'animate__animated animate__fadeOutDown animate__faster'
+                    },
+                    customClass: {
+                        popup: 'parking-popup',
+                        confirmButton: 'swal2-confirm',
+                        cancelButton: 'swal2-cancel'
+                    }
+                }).then((result) => {
+                    if (result.isConfirmed) {
+                        window.location.href = url;
+                    }
+                });
+            });
+        });
+
+    });
+</script>
+
+<!-- ============================================================
+FALLBACK: If SweetAlert2 fails to load
+============================================================ -->
+<script>
+    (function() {
+        if (typeof Swal === 'undefined') {
+            console.warn('⚠️ SweetAlert2 not loaded — using native confirm fallback.');
+            document.querySelectorAll('.parking-toggle-btn').forEach(function(btn) {
+                btn.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    const url = this.getAttribute('href');
+                    const name = this.getAttribute('data-car-name') || 'خودرو';
+                    if (confirm(`آیا از تغییر موقعیت "${name}" مطمئن هستید؟`)) {
+                        window.location.href = url;
+                    }
+                });
+            });
+        }
+    })();
+</script>

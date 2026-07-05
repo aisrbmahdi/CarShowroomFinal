@@ -14,7 +14,7 @@
 }
 
 <style>
-    /* Page Header - Orange theme */
+    /* استایل‌ها (بدون تغییر) */
     .page-header {
         background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
         border-radius: 16px;
@@ -65,7 +65,6 @@
                 color: white;
             }
 
-    /* Form Card */
     .form-card {
         background: white;
         border-radius: 20px;
@@ -380,11 +379,14 @@
         <div class="form-card-body">
             <form asp-action="Edit" method="post" id="customerForm">
                 <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+                <!-- ✅ افزودن فیلد مخفی Id -->
+                <input type="hidden" asp-for="Id" />
+
                 <input type="hidden" asp-for="NationalCode" />
 
                 <!-- Row 1: National, FirstName, LastName, Phone, BuyAt -->
                 <div class="row">
-                    <!-- National Code (read-only) -->
                     <div class="col-md-2">
                         <div class="form-group-modern">
                             <label asp-for="NationalCode" class="form-label-modern"><i class="bi bi-qr-code"></i> کد ملی</label>
@@ -393,7 +395,6 @@
                         </div>
                     </div>
 
-                    <!-- FirstName -->
                     <div class="col-md-2">
                         <div class="form-group-modern">
                             <label asp-for="FirstName" class="form-label-modern"><i class="bi bi-person"></i> نام</label>
@@ -402,7 +403,6 @@
                         </div>
                     </div>
 
-                    <!-- LastName -->
                     <div class="col-md-2">
                         <div class="form-group-modern">
                             <label asp-for="LastName" class="form-label-modern"><i class="bi bi-person"></i> نام خانوادگی</label>
@@ -411,7 +411,6 @@
                         </div>
                     </div>
 
-                    <!-- PhoneNumber -->
                     <div class="col-md-3">
                         <div class="form-group-modern">
                             <label asp-for="PhoneNumber" class="form-label-modern"><i class="bi bi-telephone"></i> شماره همراه</label>
@@ -420,7 +419,6 @@
                         </div>
                     </div>
 
-                    <!-- BuyAt - Persian Date + Time -->
                     <div class="col-md-3">
                         <div class="form-group-modern">
                             <label class="form-label-modern"><i class="bi bi-calendar-check"></i> تاریخ خرید (شمسی)</label>
@@ -440,9 +438,8 @@
                     </div>
                 </div>
 
-                <!-- Row 2: Address and Car Chassis (both smaller) -->
+                <!-- Row 2 -->
                 <div class="row">
-                    <!-- Address -->
                     <div class="col-md-4">
                         <div class="form-group-modern">
                             <label asp-for="Address" class="form-label-modern"><i class="bi bi-geo-alt"></i> آدرس</label>
@@ -451,7 +448,6 @@
                         </div>
                     </div>
 
-                    <!-- Car Chassis -->
                     <div class="col-md-4">
                         <div class="form-group-modern">
                             <label class="form-label-modern"><i class="bi bi-car-front"></i> شماره شاسی خودرو (اختیاری)</label>
@@ -520,12 +516,14 @@
         $(document).ready(function() {
             setupDateAutoFormat('BuyAt_Persian');
 
-            // Car check logic
             var carInput = $('#carInput');
             var carMessage = $('#carMessage');
             var carDetails = $('#carDetails');
             var typingTimer;
             var doneTypingInterval = 500;
+
+            // ✅ دریافت Id مشتری از مدل
+            var currentCustomerId = @Model.Id;
 
             function showMessage(text, type) {
                 carMessage.show();
@@ -554,7 +552,11 @@
                 $.ajax({
                     url: '@Url.Action("CheckCarExistence", "Customers")',
                     type: 'GET',
-                    data: { chassisNumber: chassisNumber },
+                    data: {
+                        chassisNumber: chassisNumber,
+                        // ✅ ارسال currentCustomerId برای تشخیص خودروی اختصاص‌یافته به همین مشتری
+                        currentCustomerId: currentCustomerId
+                    },
                     success: function(response) {
                         if (response.exists) {
                             carInput.removeClass('invalid').addClass('valid');
@@ -616,13 +618,13 @@
                 }
             });
 
-            // Initial check if car exists (edit mode)
+            // بررسی اولیه در حالت ویرایش
             var initialCar = carInput.val().trim();
             if (initialCar) {
                 setTimeout(checkCar, 300);
             }
 
-            // Form submit - handle Persian date + time
+            // ارسال فرم
             $('#customerForm').on('submit', function(e) {
                 var buyAtPersian = $('#BuyAt_Persian').val().trim();
                 var buyAtTime = $('#BuyAt_Time').val().trim();
@@ -644,7 +646,6 @@
                     buyAtHidden.val('');
                 }
 
-                // Other validations
                 var nationalCode = $('#NationalCode').val();
                 var phoneNumber = $('#PhoneNumber').val();
                 var chassisNumber = carInput.val().trim();

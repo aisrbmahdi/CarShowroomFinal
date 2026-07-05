@@ -1,0 +1,387 @@
+﻿@model CarShowroom.Models.Note
+
+@{
+    ViewData["Title"] = "یادداشت جدید";
+}
+
+<style>
+    /* ===== PAGE HEADER ===== */
+    .page-header {
+        background: linear-gradient(135deg, #28a745, #20c997);
+        border-radius: 16px;
+        padding: 15px 25px;
+        margin-bottom: 25px;
+        color: white;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+
+        .page-header .header-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .page-header .header-icon {
+            width: 40px;
+            height: 40px;
+            background: rgba(255,255,255,0.15);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            flex-shrink: 0;
+        }
+
+        .page-header h1 {
+            margin: 0;
+            font-size: 20px;
+            font-weight: 600;
+        }
+
+        .page-header p {
+            margin: 3px 0 0;
+            opacity: 0.9;
+            font-size: 12px;
+        }
+
+        .page-header .btn-back-header {
+            background: rgba(255,255,255,0.15);
+            color: white;
+            border: 1px solid rgba(255,255,255,0.2);
+            padding: 6px 16px;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 500;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.2s ease;
+        }
+
+            .page-header .btn-back-header:hover {
+                background: rgba(255,255,255,0.25);
+                transform: translateY(-2px);
+                color: white;
+            }
+
+    /* ===== FORM CARD – COMPACT ===== */
+    .form-card {
+        background: white;
+        border-radius: 16px;
+        box-shadow: 0 8px 30px rgba(0,0,0,0.06);
+        overflow: hidden;
+        margin-bottom: 25px;
+    }
+
+    .form-card-header {
+        background: linear-gradient(135deg, #f8f9fa, #e9ecef);
+        padding: 12px 20px;
+        border-bottom: 2px solid #28a745;
+    }
+
+        .form-card-header h3 {
+            margin: 0;
+            font-size: 16px;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+
+            .form-card-header h3 i {
+                margin-left: 6px;
+                color: #28a745;
+            }
+
+    .form-card-body {
+        padding: 20px 25px;
+    }
+
+    .form-group-modern {
+        margin-bottom: 18px;
+    }
+
+    .form-label-modern {
+        font-weight: 600;
+        margin-bottom: 4px;
+        color: #2c3e50;
+        display: block;
+        font-size: 14px;
+        text-align: right;
+    }
+
+        .form-label-modern i {
+            margin-left: 4px;
+            color: #28a745;
+            font-size: 14px;
+        }
+
+    .form-control-modern {
+        width: 100%;
+        padding: 8px 14px;
+        border: 1px solid #e0e0e0;
+        border-radius: 8px;
+        font-size: 14px;
+        transition: all 0.3s ease;
+        background: white;
+        height: 38px;
+    }
+
+        .form-control-modern:focus {
+            border-color: #28a745;
+            box-shadow: 0 0 0 3px rgba(40,167,69,0.08);
+            outline: none;
+        }
+
+        .form-control-modern::placeholder {
+            font-size: 13px;
+            color: #adb5bd;
+            opacity: 0.7;
+        }
+
+    textarea.form-control-modern {
+        height: auto;
+        min-height: 80px;
+        resize: vertical;
+    }
+
+    .form-text-custom {
+        font-size: 11px;
+        color: #6c757d;
+        margin-top: 3px;
+        text-align: right;
+    }
+
+    .date-format-hint {
+        font-size: 11px;
+        color: #6c757d;
+        margin-top: 3px;
+        text-align: right;
+    }
+
+    .example-text {
+        font-family: monospace;
+        background-color: #f0f3f8;
+        padding: 1px 6px;
+        border-radius: 4px;
+        font-size: 11px;
+    }
+
+    .datetime-input-group {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        justify-content: flex-start;
+    }
+
+        .datetime-input-group .date-part {
+            flex: 2;
+        }
+
+        .datetime-input-group .time-part {
+            flex: 1;
+        }
+
+    .btn-submit {
+        background: linear-gradient(135deg, #28a745, #20c997);
+        color: white;
+        border: none;
+        padding: 8px 24px;
+        border-radius: 10px;
+        font-weight: 600;
+        font-size: 14px;
+        transition: all 0.3s ease;
+        height: 38px;
+    }
+
+        .btn-submit:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(40,167,69,0.3);
+        }
+
+    .btn-secondary-custom {
+        background: #6c757d;
+        color: white;
+        border: none;
+        padding: 8px 24px;
+        border-radius: 10px;
+        font-size: 14px;
+        transition: all 0.3s ease;
+        height: 38px;
+    }
+
+        .btn-secondary-custom:hover {
+            background: #5a6268;
+            transform: translateY(-2px);
+        }
+
+    .text-danger {
+        color: #dc3545;
+        font-size: 12px;
+        margin-top: 3px;
+        display: block;
+        text-align: right;
+    }
+
+    .alert-danger {
+        background: linear-gradient(135deg, #f8d7da, #f5c6cb);
+        border: none;
+        border-radius: 10px;
+        padding: 12px;
+        color: #721c24;
+        font-size: 13px;
+        margin-bottom: 15px;
+    }
+
+    /* Responsive */
+    @@media (max-width: 768px) {
+        .form-card-body {
+            padding: 15px;
+        }
+
+        .datetime-input-group {
+            flex-direction: column;
+        }
+
+            .datetime-input-group .date-part,
+            .datetime-input-group .time-part {
+                width: 100%;
+            }
+
+        .page-header {
+            padding: 12px 18px;
+            flex-direction: column;
+            align-items: flex-start;
+        }
+
+            .page-header h1 {
+                font-size: 18px;
+            }
+
+            .page-header .btn-back-header {
+                font-size: 12px;
+                padding: 5px 12px;
+            }
+
+        .btn-submit, .btn-secondary-custom {
+            width: 100%;
+            margin-bottom: 8px;
+            text-align: center;
+        }
+    }
+</style>
+
+<div class="container-fluid mt-3">
+    <!-- Page Header -->
+    <div class="page-header">
+        <div class="header-left">
+            <div class="header-icon">
+                <i class="bi bi-plus-circle"></i>
+            </div>
+            <div>
+                <h1>یادداشت جدید</h1>
+                <p>اطلاعات یادداشت را وارد کنید</p>
+            </div>
+        </div>
+        <a asp-action="Index" class="btn-back-header">
+            <i class="bi bi-arrow-right"></i> بازگشت
+        </a>
+    </div>
+
+    <!-- Form Card with narrower column -->
+    <div class="row justify-content-center">
+        <div class="col-md-5 col-lg-4">
+            <div class="form-card">
+                <div class="form-card-header">
+                    <h3>
+                        <i class="bi bi-journal"></i> اطلاعات یادداشت
+                    </h3>
+                </div>
+                <div class="form-card-body">
+                    <form asp-action="Create" method="post">
+                        <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+                        <div class="form-group-modern">
+                            <label asp-for="Title" class="form-label-modern">
+                                <i class="bi bi-tag"></i> عنوان
+                            </label>
+                            <input asp-for="Title" name="title" class="form-control-modern" placeholder="عنوان یادداشت" required />
+                            <span asp-validation-for="Title" class="text-danger"></span>
+                        </div>
+
+                        <div class="form-group-modern">
+                            <label asp-for="Content" class="form-label-modern">
+                                <i class="bi bi-textarea"></i> متن
+                            </label>
+                            <textarea asp-for="Content" name="content" class="form-control-modern" rows="3" placeholder="متن یادداشت"></textarea>
+                            <span asp-validation-for="Content" class="text-danger"></span>
+                        </div>
+
+                        <div class="form-group-modern">
+                            <label class="form-label-modern">
+                                <i class="bi bi-calendar-check"></i> تاریخ و زمان<br>سررسید
+                            </label>
+                            <div class="datetime-input-group">
+                                <div class="date-part">
+                                    <input type="text" name="persianDate" class="form-control-modern" placeholder="1405/01/15" required />
+                                </div>
+                                <div class="time-part">
+                                    <input type="time" name="persianTime" class="form-control-modern" value="00:00" required />
+                                </div>
+                            </div>
+                            <div class="date-format-hint">
+                                <small>فرمت تاریخ: <span class="example-text">1405/01/15</span> | زمان: <span class="example-text">2:30</span></small>
+                            </div>
+                            <span class="text-danger" id="dateError"></span>
+                        </div>
+
+                        <div class="form-group-modern" style="margin-bottom: 5px;">
+                            <button type="submit" class="btn-submit">
+                                <i class="bi bi-save"></i> ذخیره
+                            </button>
+                            <a asp-action="Index" class="btn-secondary-custom">
+                                <i class="bi bi-arrow-right"></i> بازگشت
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+    <script>
+        // Auto-format Persian date
+        document.querySelector('input[name="persianDate"]').addEventListener('input', function(e) {
+            var value = this.value.replace(/[^0-9]/g, '');
+            if (value.length >= 4 && value.length < 5) {
+                this.value = value + '/';
+            } else if (value.length >= 6 && value.length < 7) {
+                this.value = value.substring(0, 4) + '/' + value.substring(4, 6) + '/';
+            } else if (value.length >= 8) {
+                this.value = value.substring(0, 4) + '/' + value.substring(4, 6) + '/' + value.substring(6, 8);
+            }
+        });
+
+        // Simple validation for date format
+        document.querySelector('form').addEventListener('submit', function(e) {
+            var dateInput = document.querySelector('input[name="persianDate"]');
+            var dateRegex = /^\d{4}\/\d{2}\/\d{2}$/;
+            if (!dateRegex.test(dateInput.value)) {
+                e.preventDefault();
+                document.getElementById('dateError').innerText = 'فرمت تاریخ صحیح نیست. مثال: 1405/01/15';
+                return false;
+            }
+            document.getElementById('dateError').innerText = '';
+            return true;
+        });
+    </script>
+}

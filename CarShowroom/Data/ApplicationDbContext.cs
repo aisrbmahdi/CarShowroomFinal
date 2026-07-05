@@ -18,6 +18,9 @@ namespace CarShowroom.Data
         public DbSet<CarPosition> CarPositions { get; set; }
         public DbSet<PowerOfAttorneyType> PowerOfAttorneyTypes { get; set; }
 
+        public DbSet<Note> Notes { get; set; }
+
+
         protected override void OnModelCreating(ModelBuilder builder)
         {
             base.OnModelCreating(builder);

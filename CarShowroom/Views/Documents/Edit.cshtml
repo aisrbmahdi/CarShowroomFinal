@@ -16,7 +16,7 @@
 }
 
 <style>
-    /* Same styles as Create but with orange header */
+    /* ===== PAGE HEADER (Orange theme) ===== */
     .page-header {
         background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
         border-radius: 16px;
@@ -68,6 +68,7 @@
                 color: white;
             }
 
+    /* ===== FORM CARD ===== */
     .form-card {
         background: white;
         border-radius: 20px;
@@ -95,7 +96,7 @@
             }
 
     .form-card-body {
-        padding: 20px 30px; /* compact padding */
+        padding: 20px 30px;
     }
 
     .form-group-modern {
@@ -148,6 +149,7 @@
         display: flex;
         gap: 10px;
         align-items: center;
+        justify-content: center;
     }
 
         .datetime-input-group .date-part {
@@ -287,6 +289,7 @@
         animation: fadeInUp 0.4s ease-out;
     }
 
+    /* ===== RESPONSIVE ===== */
     @@media (max-width: 768px) {
         .form-card-body {
             padding: 20px;
@@ -425,7 +428,7 @@
                     </div>
                 </div>
 
-                <!-- Row 2: Three Dates -->
+                <!-- Row 2: Three Dates (با نمایش 0000/00/00 و 00:00 در صورت خالی بودن) -->
                 <div class="row justify-content-center">
                     <div class="col-md-3">
                         <div class="form-group-modern">
@@ -435,7 +438,7 @@
                             <div class="datetime-input-group">
                                 <input type="text" id="DocumentSigningDate_Persian" name="DocumentSigningDate_Persian" class="form-control-modern date-part"
                                        placeholder="1404/01/15" autocomplete="off"
-                                       value="@(Model?.DocumentSigningDate != null && Model.DocumentSigningDate != DateTime.MinValue ? ToPersianDate(Model.DocumentSigningDate) : "")" />
+                                       value="@(Model?.DocumentSigningDate != null && Model.DocumentSigningDate != DateTime.MinValue ? ToPersianDate(Model.DocumentSigningDate) : "0000/00/00")" />
                                 <input type="time" id="DocumentSigningDate_Time" name="DocumentSigningDate_Time" class="form-control-modern time-part"
                                        value="@(Model?.DocumentSigningDate != null && Model.DocumentSigningDate != DateTime.MinValue ? Model.DocumentSigningDate.Value.ToString("HH:mm") : "00:00")" />
                             </div>
@@ -455,7 +458,7 @@
                             <div class="datetime-input-group">
                                 <input type="text" id="DocumentDeliveryDate_Persian" name="DocumentDeliveryDate_Persian" class="form-control-modern date-part"
                                        placeholder="1404/01/15" autocomplete="off"
-                                       value="@(Model?.DocumentDeliveryDate != null && Model.DocumentDeliveryDate != DateTime.MinValue ? ToPersianDate(Model.DocumentDeliveryDate) : "")" />
+                                       value="@(Model?.DocumentDeliveryDate != null && Model.DocumentDeliveryDate != DateTime.MinValue ? ToPersianDate(Model.DocumentDeliveryDate) : "0000/00/00")" />
                                 <input type="time" id="DocumentDeliveryDate_Time" name="DocumentDeliveryDate_Time" class="form-control-modern time-part"
                                        value="@(Model?.DocumentDeliveryDate != null && Model.DocumentDeliveryDate != DateTime.MinValue ? Model.DocumentDeliveryDate.Value.ToString("HH:mm") : "00:00")" />
                             </div>
@@ -475,7 +478,7 @@
                             <div class="datetime-input-group">
                                 <input type="text" id="DocumentsSendDate_Persian" name="DocumentsSendDate_Persian" class="form-control-modern date-part"
                                        placeholder="1404/01/15" autocomplete="off"
-                                       value="@(Model?.DocumentsSendDate != null && Model.DocumentsSendDate != DateTime.MinValue ? ToPersianDate(Model.DocumentsSendDate) : "")" />
+                                       value="@(Model?.DocumentsSendDate != null && Model.DocumentsSendDate != DateTime.MinValue ? ToPersianDate(Model.DocumentsSendDate) : "0000/00/00")" />
                                 <input type="time" id="DocumentsSendDate_Time" name="DocumentsSendDate_Time" class="form-control-modern time-part"
                                        value="@(Model?.DocumentsSendDate != null && Model.DocumentsSendDate != DateTime.MinValue ? Model.DocumentsSendDate.Value.ToString("HH:mm") : "00:00")" />
                             </div>
@@ -555,9 +558,9 @@
     }
 
     <script>
-        // ===== JavaScript (identical to Create) =====
+        // ===== PERSIAN DATE VALIDATION =====
         function isValidPersianDate(dateStr) {
-            if (!dateStr || dateStr.trim() === '') return true;
+            if (!dateStr || dateStr.trim() === '' || dateStr === '0000/00/00') return true;
             var regex = /^\d{4}\/\d{2}\/\d{2}$/;
             if (!regex.test(dateStr)) return false;
             var parts = dateStr.split('/');
@@ -587,10 +590,10 @@
         }
 
         $(document).ready(function() {
-            let lastCheckedNationalCode = '';
-            let lastCheckedCar = '';
-            let isAutoFilling = false;
-            let customerTimer, carTimer;
+            var lastCheckedNationalCode = '';
+            var lastCheckedCar = '';
+            var isAutoFilling = false;
+            var customerTimer, carTimer;
 
             setupDateAutoFormat('DocumentSigningDate_Persian');
             setupDateAutoFormat('DocumentDeliveryDate_Persian');
@@ -598,11 +601,11 @@
 
             // ===== CUSTOMER FUNCTIONS =====
             function showCustomerMessage(type, message, autoHide = true) {
-                const $msgDiv = $('#customerStatusMessage');
+                var $msgDiv = $('#customerStatusMessage');
                 $msgDiv.removeClass().addClass(type === 'success' ? 'status-success' : (type === 'error' ? 'status-error' : 'status-info'));
                 $msgDiv.html(message).show();
                 if (autoHide && type !== 'error') {
-                    setTimeout(() => $msgDiv.fadeOut(300), 3000);
+                    setTimeout(function() { $msgDiv.fadeOut(300); }, 3000);
                 }
             }
 
@@ -612,7 +615,7 @@
 
             function displayCustomerInfo(info) {
                 if (info && info.exists) {
-                    $('#customerName').html(`<strong>${info.fullName}</strong> - تلفن: ${info.phoneNumber}`);
+                    $('#customerName').html('<strong>' + info.fullName + '</strong> - تلفن: ' + info.phoneNumber);
                     $('#customerInfo').fadeIn(200);
                 } else {
                     $('#customerInfo').hide();
@@ -658,12 +661,12 @@
                                             }
                                         });
                                         if (info.carChassisNumber && info.carChassisNumber !== '') {
-                                            const currentCar = $('#carInput').val();
+                                            var currentCar = $('#carInput').val();
                                             if (currentCar !== info.carChassisNumber) {
                                                 isAutoFilling = true;
                                                 $('#carInput').val(info.carChassisNumber);
                                                 checkCar(info.carChassisNumber, true);
-                                                setTimeout(() => { isAutoFilling = false; }, 500);
+                                                setTimeout(function() { isAutoFilling = false; }, 500);
                                             }
                                         }
                                     }
@@ -688,11 +691,11 @@
 
             // ===== CAR FUNCTIONS =====
             function showCarMessage(type, message, autoHide = true) {
-                const $msgDiv = $('#carStatusMessage');
+                var $msgDiv = $('#carStatusMessage');
                 $msgDiv.removeClass().addClass(type === 'success' ? 'status-success' : (type === 'error' ? 'status-error' : 'status-info'));
                 $msgDiv.html(message).show();
                 if (autoHide && type !== 'error') {
-                    setTimeout(() => $msgDiv.fadeOut(300), 3000);
+                    setTimeout(function() { $msgDiv.fadeOut(300); }, 3000);
                 }
             }
 
@@ -702,14 +705,14 @@
 
             function displayCarInfo(info) {
                 if (info && info.exists) {
-                    $('#carDetails').html(`<strong>${info.carName}</strong> - پلاک: ${info.licensePlate} - رنگ: ${info.color}`);
+                    $('#carDetails').html('<strong>' + info.carName + '</strong> - پلاک: ' + info.licensePlate + ' - رنگ: ' + info.color);
                     $('#carInfo').fadeIn(200);
                 } else {
                     $('#carInfo').hide();
                 }
             }
 
-            function checkCar(chassisNumber, skipAutoFill = false) {
+            function checkCar(chassisNumber, skipAutoFill) {
                 if (isAutoFilling) return;
                 if (lastCheckedCar === chassisNumber) return;
                 if (!chassisNumber || chassisNumber.trim() === '') {
@@ -742,7 +745,7 @@
                                                 isAutoFilling = true;
                                                 $('#customerNationalCodeInput').val(info.ownerNationalCode);
                                                 checkCustomer(info.ownerNationalCode);
-                                                setTimeout(() => { isAutoFilling = false; }, 500);
+                                                setTimeout(function() { isAutoFilling = false; }, 500);
                                             }
                                         }
                                     }
@@ -767,12 +770,12 @@
             // ===== EVENT HANDLERS =====
             $('#customerNationalCodeInput').on('input', function() {
                 clearTimeout(customerTimer);
-                const val = $(this).val();
+                var val = $(this).val();
                 var nationalCode = val;
-                if (val && val.includes(' - ')) {
+                if (val && val.indexOf(' - ') !== -1) {
                     nationalCode = val.split(' - ')[0].trim();
                 }
-                customerTimer = setTimeout(() => {
+                customerTimer = setTimeout(function() {
                     if (lastCheckedNationalCode !== nationalCode) {
                         checkCustomer(nationalCode);
                     }
@@ -781,7 +784,7 @@
 
             $('#customerNationalCodeInput').on('change', function() {
                 var val = $(this).val();
-                if (val && val.includes(' - ')) {
+                if (val && val.indexOf(' - ') !== -1) {
                     var nationalCode = val.split(' - ')[0].trim();
                     $(this).val(nationalCode);
                     checkCustomer(nationalCode);
@@ -790,8 +793,8 @@
 
             $('#carInput').on('input', function() {
                 clearTimeout(carTimer);
-                const val = $(this).val();
-                carTimer = setTimeout(() => {
+                var val = $(this).val();
+                carTimer = setTimeout(function() {
                     if (lastCheckedCar !== val) {
                         checkCar(val, false);
                     }
@@ -823,7 +826,7 @@
                                         isAutoFilling = true;
                                         $('#customerNationalCodeInput').val(info.ownerNationalCode);
                                         checkCustomer(info.ownerNationalCode);
-                                        setTimeout(() => { isAutoFilling = false; }, 500);
+                                        setTimeout(function() { isAutoFilling = false; }, 500);
                                     }
                                 }
                             }
@@ -836,7 +839,7 @@
 
             // ===== FORM VALIDATION =====
             $('#documentForm').on('submit', function(e) {
-                let isValid = true;
+                var isValid = true;
                 var customerNationalCode = $('#customerNationalCodeInput').val();
                 var customerId = $('#CustomerId').val();
                 var carNumber = $('#carInput').val();
@@ -852,24 +855,27 @@
                 } else if (lastCheckedNationalCode !== customerNationalCode) {
                     showCustomerMessage('error', '❌ لطفاً یک کد ملی معتبر وارد کنید', false);
                     isValid = false;
+                } else if (!customerId || customerId === '' || customerId === '0') {
+                    showCustomerMessage('error', '❌ مشتری معتبر نیست. لطفاً کد ملی را دوباره تایپ کنید.', false);
+                    isValid = false;
                 }
 
-                // Optional dates – validate format if provided
-                if (signingDate && !isValidPersianDate(signingDate)) {
+                // Optional dates – skip validation if empty or '0000/00/00'
+                if (signingDate && signingDate !== '0000/00/00' && !isValidPersianDate(signingDate)) {
                     $('#DocumentSigningDateError').text('فرمت تاریخ تنظیم سند صحیح نیست. مثال: 1404/01/15');
                     isValid = false;
                 } else {
                     $('#DocumentSigningDateError').text('');
                 }
 
-                if (deliveryDate && !isValidPersianDate(deliveryDate)) {
+                if (deliveryDate && deliveryDate !== '0000/00/00' && !isValidPersianDate(deliveryDate)) {
                     $('#DocumentDeliveryDateError').text('فرمت تاریخ تحویل سند صحیح نیست. مثال: 1404/01/15');
                     isValid = false;
                 } else {
                     $('#DocumentDeliveryDateError').text('');
                 }
 
-                if (sendDate && !isValidPersianDate(sendDate)) {
+                if (sendDate && sendDate !== '0000/00/00' && !isValidPersianDate(sendDate)) {
                     $('#DocumentsSendDateError').text('فرمت تاریخ ارسال مدارک صحیح نیست. مثال: 1404/01/15');
                     isValid = false;
                 } else {
@@ -877,7 +883,7 @@
                 }
 
                 // Car is optional – only validate if provided
-                if (carNumber && lastCheckedCar !== carNumber) {
+                if (carNumber && carNumber.trim() !== '' && lastCheckedCar !== carNumber) {
                     showCarMessage('error', '❌ لطفاً یک شماره شاسی معتبر وارد کنید', false);
                     isValid = false;
                 }
@@ -887,12 +893,6 @@
                     $('html, body').animate({
                         scrollTop: $('.status-error:first, .text-danger:first').offset().top - 100
                     }, 300);
-                } else {
-                    if (!customerId || customerId === '') {
-                        showCustomerMessage('error', '❌ خطا در شناسایی مشتری', false);
-                        e.preventDefault();
-                        return;
-                    }
                 }
             });
         });

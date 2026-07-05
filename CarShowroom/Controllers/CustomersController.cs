@@ -69,16 +69,16 @@ namespace CarShowroom.Controllers
         }
 
         // ============================================================
-        //  GET: Customers/Details/5
+        //  GET: Customers/Details/5   (با Id)
         // ============================================================
-        public async Task<IActionResult> Details(string id)
+        public async Task<IActionResult> Details(int? id)
         {
-            if (string.IsNullOrEmpty(id))
+            if (id == null)
                 return NotFound();
 
             var customer = await _context.Customers
                 .Include(c => c.Car)
-                .FirstOrDefaultAsync(m => m.NationalCode == id);
+                .FirstOrDefaultAsync(m => m.Id == id);
 
             if (customer == null)
                 return NotFound();
@@ -87,7 +87,7 @@ namespace CarShowroom.Controllers
         }
 
         // ============================================================
-        //  AJAX: GetCustomerInfo
+        //  AJAX: GetCustomerInfo (با کد ملی - برای جستجو)
         // ============================================================
         [HttpGet]
         public async Task<IActionResult> GetCustomerInfo(string nationalCode)
@@ -116,7 +116,7 @@ namespace CarShowroom.Controllers
         }
 
         // ============================================================
-        //  AJAX: GetCarInfo
+        //  AJAX: GetCarInfo (با شماره شاسی)
         // ============================================================
         [HttpGet]
         public async Task<IActionResult> GetCarInfo(string chassisNumber)
@@ -146,10 +146,10 @@ namespace CarShowroom.Controllers
         }
 
         // ============================================================
-        //  AJAX: CheckCarExistence
+        //  AJAX: CheckCarExistence (با پشتیبانی از Id مشتری فعلی)
         // ============================================================
         [HttpGet]
-        public async Task<IActionResult> CheckCarExistence(string chassisNumber)
+        public async Task<IActionResult> CheckCarExistence(string chassisNumber, int? currentCustomerId = null)
         {
             try
             {
@@ -163,6 +163,8 @@ namespace CarShowroom.Controllers
                 if (car == null)
                     return Json(new { exists = false });
 
+                bool isAvailable = car.Customer == null || (currentCustomerId.HasValue && car.Customer.Id == currentCustomerId.Value);
+
                 return Json(new
                 {
                     exists = true,
@@ -170,7 +172,7 @@ namespace CarShowroom.Controllers
                     licensePlate = car.LicensePlate ?? "",
                     color = car.Color ?? "",
                     model = car.Model ?? "",
-                    isAvailable = car.Customer == null,
+                    isAvailable = isAvailable,
                     ownerName = car.Customer != null ? $"{car.Customer.FirstName} {car.Customer.LastName}" : null
                 });
             }
@@ -196,30 +198,23 @@ namespace CarShowroom.Controllers
         public async Task<IActionResult> Create(
             [Bind("NationalCode,FirstName,LastName,PhoneNumber,LandlinePhone,Address")] Customer customer,
             string selectedCarChassisNumber,
-            string BuyAt_Persian)   // <-- Persian date string from form
+            string BuyAt_Persian)
         {
-            // 1. Convert Persian date to DateTime? and assign to customer.BuyAt
             if (!string.IsNullOrEmpty(BuyAt_Persian))
             {
                 var converted = PersianToGregorian(BuyAt_Persian);
                 if (converted.HasValue)
-                {
                     customer.BuyAt = converted.Value;
-                }
                 else
-                {
                     ModelState.AddModelError("BuyAt", "فرمت تاریخ خرید صحیح نیست. (مثال: 1404/01/15)");
-                }
             }
             else
             {
                 customer.BuyAt = null;
             }
 
-            // 2. Validate the rest of the model (except BuyAt – we already validated)
             if (ModelState.IsValid)
             {
-                // Check if a car is selected
                 if (!string.IsNullOrEmpty(selectedCarChassisNumber))
                 {
                     var existingCar = await _context.Cars
@@ -231,7 +226,6 @@ namespace CarShowroom.Controllers
                         if (existingCar.Customer == null)
                         {
                             customer.CarChassisNumber = selectedCarChassisNumber;
-                            // Optionally set BuyAt to now if not provided? The user can input, we keep as is.
                         }
                         else
                         {
@@ -252,155 +246,144 @@ namespace CarShowroom.Controllers
                 return RedirectToAction(nameof(Index));
             }
 
-            // If we got this far, something failed; redisplay form
             return View(customer);
         }
 
         // ============================================================
-        //  GET: Customers/Edit/5
+        //  GET: Customers/Edit/5   (با Id)
         // ============================================================
-        public async Task<IActionResult> Edit(string id)
+        public async Task<IActionResult> Edit(int? id)
         {
-            if (string.IsNullOrEmpty(id))
+            if (id == null)
                 return NotFound();
 
             var customer = await _context.Customers
                 .Include(c => c.Car)
-                .FirstOrDefaultAsync(c => c.NationalCode == id);
+                .FirstOrDefaultAsync(c => c.Id == id);
 
             if (customer == null)
                 return NotFound();
 
-            // Prepare car dropdown for Edit view
-            var allCars = _context.Cars
-                .Include(c => c.Customer)
-                .Select(c => new
-                {
-                    c.ChassisNumber,
-                    DisplayText = $"{c.Name} - {c.ChassisNumber} - {c.LicensePlate}",
-                    IsAssignedToThisCustomer = c.Customer != null && c.Customer.NationalCode == id
-                })
-                .ToList();
-
-            ViewBag.AllCars = new SelectList(
-                allCars.Select(c => new { c.ChassisNumber, c.DisplayText, c.IsAssignedToThisCustomer }),
-                "ChassisNumber",
-                "DisplayText",
-                customer.CarChassisNumber
-            );
-
+            LoadAllCarsForEdit(customer.Id, customer.CarChassisNumber);
             return View(customer);
         }
 
         // ============================================================
-        //  POST: Customers/Edit/5
+        //  POST: Customers/Edit/5   (با Id)
         // ============================================================
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Edit(
-            string id,
-            [Bind("NationalCode,FirstName,LastName,PhoneNumber,LandlinePhone,Address")] Customer customer,
+            int id,
+            [Bind("Id,NationalCode,FirstName,LastName,PhoneNumber,LandlinePhone,Address")] Customer customer,
             string selectedCarChassisNumber,
-            string BuyAt_Persian)   // <-- Persian date string from form
+            string BuyAt_Persian)
         {
-            if (id != customer.NationalCode)
+            if (id != customer.Id)
                 return NotFound();
 
-            // 1. Convert Persian date to DateTime? 
             DateTime? buyAt = null;
             if (!string.IsNullOrEmpty(BuyAt_Persian))
             {
                 var converted = PersianToGregorian(BuyAt_Persian);
                 if (converted.HasValue)
-                {
                     buyAt = converted.Value;
-                }
                 else
-                {
                     ModelState.AddModelError("BuyAt", "فرمت تاریخ خرید صحیح نیست. (مثال: 1404/01/15)");
-                }
             }
 
-            if (ModelState.IsValid)
+            if (!ModelState.IsValid)
             {
-                try
-                {
-                    var existingCustomer = await _context.Customers
-                        .Include(c => c.Car)
-                        .FirstOrDefaultAsync(c => c.NationalCode == id);
-
-                    if (existingCustomer == null)
-                        return NotFound();
-
-                    // Update scalar properties
-                    existingCustomer.FirstName = customer.FirstName;
-                    existingCustomer.LastName = customer.LastName;
-                    existingCustomer.PhoneNumber = customer.PhoneNumber;
-                    existingCustomer.LandlinePhone = customer.LandlinePhone;
-                    existingCustomer.Address = customer.Address;
-                    existingCustomer.BuyAt = buyAt;  // set the converted date
-
-                    // Update car assignment
-                    if (!string.IsNullOrEmpty(selectedCarChassisNumber))
-                    {
-                        var car = await _context.Cars
-                            .Include(c => c.Customer)
-                            .FirstOrDefaultAsync(c => c.ChassisNumber == selectedCarChassisNumber);
-
-                        if (car != null)
-                        {
-                            if (car.Customer != null && car.Customer.NationalCode != id)
-                            {
-                                ModelState.AddModelError("", "این خودرو قبلاً به مشتری دیگری اختصاص داده شده است");
-                                LoadAllCarsForEdit(id, selectedCarChassisNumber);
-                                return View(customer);
-                            }
-
-                            existingCustomer.CarChassisNumber = selectedCarChassisNumber;
-                        }
-                        else
-                        {
-                            ModelState.AddModelError("", "شماره شاسی انتخاب شده معتبر نیست");
-                            LoadAllCarsForEdit(id, selectedCarChassisNumber);
-                            return View(customer);
-                        }
-                    }
-                    else
-                    {
-                        existingCustomer.CarChassisNumber = null;
-                    }
-
-                    _context.Update(existingCustomer);
-                    await _context.SaveChangesAsync();
-                    TempData["Success"] = "مشتری با موفقیت ویرایش شد";
-                    return RedirectToAction(nameof(Index));
-                }
-                catch (DbUpdateConcurrencyException)
-                {
-                    if (!CustomerExists(customer.NationalCode))
-                        return NotFound();
-                    else
-                        throw;
-                }
+                LoadAllCarsForEdit(id, selectedCarChassisNumber);
+                return View(customer);
             }
 
-            // If we got this far, something failed; redisplay form
-            LoadAllCarsForEdit(id, selectedCarChassisNumber);
-            return View(customer);
+            var existingCustomer = await _context.Customers
+                .Include(c => c.Car)
+                .FirstOrDefaultAsync(c => c.Id == id);
+
+            if (existingCustomer == null)
+                return NotFound();
+
+            // به‌روزرسانی فیلدها
+            existingCustomer.NationalCode = customer.NationalCode;
+            existingCustomer.FirstName = customer.FirstName;
+            existingCustomer.LastName = customer.LastName;
+            existingCustomer.PhoneNumber = customer.PhoneNumber;
+            existingCustomer.LandlinePhone = customer.LandlinePhone;
+            existingCustomer.Address = customer.Address;
+            existingCustomer.BuyAt = buyAt;
+
+            // مدیریت خودرو
+            string oldChassis = existingCustomer.CarChassisNumber;
+
+            if (string.IsNullOrWhiteSpace(selectedCarChassisNumber))
+            {
+                if (!string.IsNullOrEmpty(oldChassis))
+                {
+                    var oldCar = await _context.Cars
+                        .FirstOrDefaultAsync(c => c.ChassisNumber == oldChassis);
+                    if (oldCar != null)
+                    {
+                        oldCar.Customer = null;
+                        _context.Entry(oldCar).State = EntityState.Modified;
+                    }
+                }
+                existingCustomer.CarChassisNumber = null;
+            }
+            else
+            {
+                var newCar = await _context.Cars
+                    .Include(c => c.Customer)
+                    .FirstOrDefaultAsync(c => c.ChassisNumber == selectedCarChassisNumber);
+
+                if (newCar == null)
+                {
+                    ModelState.AddModelError("", "شماره شاسی وارد شده در سیستم ثبت نشده است");
+                    LoadAllCarsForEdit(id, selectedCarChassisNumber);
+                    return View(customer);
+                }
+
+                if (newCar.Customer != null && newCar.Customer.Id != id)
+                {
+                    ModelState.AddModelError("", "این خودرو قبلاً به مشتری دیگری اختصاص داده شده است");
+                    LoadAllCarsForEdit(id, selectedCarChassisNumber);
+                    return View(customer);
+                }
+
+                if (!string.IsNullOrEmpty(oldChassis) && oldChassis != selectedCarChassisNumber)
+                {
+                    var oldCar = await _context.Cars
+                        .FirstOrDefaultAsync(c => c.ChassisNumber == oldChassis);
+                    if (oldCar != null)
+                    {
+                        oldCar.Customer = null;
+                        _context.Entry(oldCar).State = EntityState.Modified;
+                    }
+                }
+
+                existingCustomer.CarChassisNumber = selectedCarChassisNumber;
+                newCar.Customer = existingCustomer;
+                _context.Entry(newCar).State = EntityState.Modified;
+            }
+
+            await _context.SaveChangesAsync();
+            TempData["Success"] = "مشتری با موفقیت ویرایش شد";
+            return RedirectToAction(nameof(Index));
         }
 
         // ============================================================
-        //  GET: Customers/Delete/5
+        //  GET: Customers/Delete/5   (با Id)
         // ============================================================
-        public async Task<IActionResult> Delete(string id)
+        public async Task<IActionResult> Delete(int? id)
         {
-            if (string.IsNullOrEmpty(id))
+            if (id == null)
                 return NotFound();
 
             var customer = await _context.Customers
                 .Include(c => c.Car)
                 .Include(c => c.Documents)
-                .FirstOrDefaultAsync(m => m.NationalCode == id);
+                .FirstOrDefaultAsync(m => m.Id == id);
 
             if (customer == null)
                 return NotFound();
@@ -413,18 +396,18 @@ namespace CarShowroom.Controllers
         }
 
         // ============================================================
-        //  POST: Customers/Delete/5
+        //  POST: Customers/Delete/5   (با Id)
         // ============================================================
         [HttpPost, ActionName("Delete")]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> DeleteConfirmed(string id)
+        public async Task<IActionResult> DeleteConfirmed(int id)
         {
             try
             {
                 var customer = await _context.Customers
                     .Include(c => c.Documents)
                     .Include(c => c.Car)
-                    .FirstOrDefaultAsync(c => c.NationalCode == id);
+                    .FirstOrDefaultAsync(c => c.Id == id);
 
                 if (customer == null)
                 {
@@ -462,10 +445,10 @@ namespace CarShowroom.Controllers
         }
 
         // ============================================================
-        //  AJAX: CheckCarAvailability
+        //  AJAX: CheckCarAvailability (برای Create/Edit)
         // ============================================================
         [HttpGet]
-        public async Task<IActionResult> CheckCarAvailability(string chassisNumber, string currentCustomerId = null)
+        public async Task<IActionResult> CheckCarAvailability(string chassisNumber, int? currentCustomerId = null)
         {
             if (string.IsNullOrEmpty(chassisNumber))
                 return Json(new { available = true, message = "" });
@@ -477,7 +460,7 @@ namespace CarShowroom.Controllers
             if (car == null)
                 return Json(new { available = false, message = "شماره شاسی معتبر نیست" });
 
-            if (car.Customer != null && (string.IsNullOrEmpty(currentCustomerId) || car.Customer.NationalCode != currentCustomerId))
+            if (car.Customer != null && (!currentCustomerId.HasValue || car.Customer.Id != currentCustomerId.Value))
                 return Json(new { available = false, message = "این خودرو قبلاً به مشتری دیگری اختصاص داده شده است" });
 
             return Json(new { available = true, message = "" });
@@ -501,7 +484,7 @@ namespace CarShowroom.Controllers
             ViewBag.AvailableCars = new SelectList(availableCars, "ChassisNumber", "DisplayText", selectedChassisNumber);
         }
 
-        private void LoadAllCarsForEdit(string customerNationalCode, string selectedChassisNumber = null)
+        private void LoadAllCarsForEdit(int customerId, string selectedChassisNumber = null)
         {
             var allCars = _context.Cars
                 .Include(c => c.Customer)
@@ -509,7 +492,7 @@ namespace CarShowroom.Controllers
                 {
                     c.ChassisNumber,
                     DisplayText = $"{c.Name} - {c.ChassisNumber} - {(c.LicensePlate ?? "بدون پلاک")}",
-                    IsAssignedToThisCustomer = c.Customer != null && c.Customer.NationalCode == customerNationalCode,
+                    IsAssignedToThisCustomer = c.Customer != null && c.Customer.Id == customerId,
                     IsAvailable = c.Customer == null
                 })
                 .ToList();
@@ -524,9 +507,9 @@ namespace CarShowroom.Controllers
             );
         }
 
-        private bool CustomerExists(string id)
+        private bool CustomerExists(int id)
         {
-            return _context.Customers.Any(e => e.NationalCode == id);
+            return _context.Customers.Any(e => e.Id == id);
         }
     }
 }

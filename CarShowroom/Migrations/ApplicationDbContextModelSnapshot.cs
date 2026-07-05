@@ -199,13 +199,13 @@ namespace CarShowroom.Migrations
                         new
                         {
                             Id = 1,
-                            CreateAt = new DateTime(2026, 7, 3, 5, 43, 49, 533, DateTimeKind.Local).AddTicks(6863),
+                            CreateAt = new DateTime(2026, 7, 4, 6, 21, 43, 448, DateTimeKind.Local).AddTicks(405),
                             Name = "پارکینگ"
                         },
                         new
                         {
                             Id = 2,
-                            CreateAt = new DateTime(2026, 7, 3, 5, 43, 49, 533, DateTimeKind.Local).AddTicks(6912),
+                            CreateAt = new DateTime(2026, 7, 4, 6, 21, 43, 448, DateTimeKind.Local).AddTicks(452),
                             Name = "خروج از پارکینگ"
                         });
                 });
@@ -322,6 +322,39 @@ namespace CarShowroom.Migrations
                     b.ToTable("Documents");
                 });
 
+            modelBuilder.Entity("CarShowroom.Models.Note", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Content")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("DueDateTime")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsCompleted")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsNotified")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Notes");
+                });
+
             modelBuilder.Entity("CarShowroom.Models.PowerOfAttorneyType", b =>
                 {
                     b.Property<int>("Id")
@@ -351,13 +384,13 @@ namespace CarShowroom.Migrations
                         new
                         {
                             Id = 1,
-                            CreateAt = new DateTime(2026, 7, 3, 5, 43, 49, 533, DateTimeKind.Local).AddTicks(7057),
+                            CreateAt = new DateTime(2026, 7, 4, 6, 21, 43, 448, DateTimeKind.Local).AddTicks(598),
                             Name = "وکالت رسمی"
                         },
                         new
                         {
                             Id = 2,
-                            CreateAt = new DateTime(2026, 7, 3, 5, 43, 49, 533, DateTimeKind.Local).AddTicks(7060),
+                            CreateAt = new DateTime(2026, 7, 4, 6, 21, 43, 448, DateTimeKind.Local).AddTicks(603),
                             Name = "وکالت قطعی"
                         });
                 });
