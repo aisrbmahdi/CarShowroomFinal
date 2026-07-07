@@ -59,9 +59,26 @@ namespace CarShowroom.Controllers
             return View();
         }
 
+
         [HttpPost]
         public async Task<IActionResult> Login(string username, string password)
         {
+            // ===== حذف خطاهای خودکار ASP.NET =====
+            ModelState.Remove("username");
+            ModelState.Remove("password");
+
+            // ===== اعتبارسنجی دستی خودتان =====
+            if (string.IsNullOrWhiteSpace(username))
+                ModelState.AddModelError("username", " نام کاربری الزامی است ");
+
+            if (string.IsNullOrWhiteSpace(password))
+                ModelState.AddModelError("password", "رمز عبور الزامی است");
+
+            // ===== اگر خطایی وجود داشت، برگرد به صفحه =====
+            if (!ModelState.IsValid)
+                return View();
+            // ==================================
+
             var user = await _userManager.FindByNameAsync(username);
             if (user != null && await _userManager.CheckPasswordAsync(user, password))
             {

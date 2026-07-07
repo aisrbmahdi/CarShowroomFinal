@@ -24,6 +24,11 @@ namespace CarShowroom.Controllers
         [Authorize]
         public async Task<IActionResult> Index(string searchString)
         {
+
+
+            var parkedCars = await _context.Cars.CountAsync(c => c.CarPositionId == 1);
+            ViewBag.parkedCars = parkedCars;
+
             IQueryable<Car> cars;
 
             if (!string.IsNullOrEmpty(searchString))

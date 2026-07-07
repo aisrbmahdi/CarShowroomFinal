@@ -406,7 +406,7 @@
                     </div>
 
                     <!-- PhoneNumber -->
-                    <div class="col-md-3">
+                    <div class="col-md-2">
                         <div class="form-group-modern">
                             <label asp-for="PhoneNumber" class="form-label-modern"><i class="bi bi-telephone"></i> شماره همراه</label>
                             <input asp-for="PhoneNumber" class="form-control-modern" placeholder="مثال: 09123456789" required maxlength="11" />
@@ -415,17 +415,17 @@
                     </div>
 
                     <!-- BuyAt - Persian Date + Time -->
-                    <div class="col-md-3">
+                    <div class="col-md-4">
                         <div class="form-group-modern">
                             <label class="form-label-modern"><i class="bi bi-calendar-check"></i> تاریخ خرید (شمسی)</label>
                             <div class="datetime-input-group">
                                 <input type="text" id="BuyAt_Persian" name="BuyAt_Persian" class="form-control-modern date-part"
-                                       placeholder="1404/01/15" autocomplete="off" value="@todayPersianDate" />
+                                       placeholder="1405/01/15" autocomplete="off" value="@todayPersianDate" />
                                 <input type="time" id="BuyAt_Time" name="BuyAt_Time" class="form-control-modern time-part"
                                        value="@currentTime" step="1" />
                             </div>
                             <div class="date-format-hint">
-                                <small>فرمت تاریخ: <span class="example-text">1404/01/15</span> و زمان: <span class="example-text">14:30:00</span></small>
+                                <small>فرمت تاریخ: <span class="example-text">1405/01/15</span> و زمان: <span class="example-text">2:30</span></small>
                             </div>
                             <input type="hidden" id="BuyAt" name="BuyAt" value="" />
                             <span asp-validation-for="BuyAt" class="text-danger"></span>

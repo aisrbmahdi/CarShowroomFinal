@@ -419,7 +419,7 @@
                         </div>
                     </div>
 
-                    <div class="col-md-3">
+                    <div class="col-md-4">
                         <div class="form-group-modern">
                             <label class="form-label-modern"><i class="bi bi-calendar-check"></i> تاریخ خرید (شمسی)</label>
                             <div class="datetime-input-group">
@@ -429,7 +429,7 @@
                                        value="@buyAtTime" step="1" />
                             </div>
                             <div class="date-format-hint">
-                                <small>فرمت تاریخ: <span class="example-text">1404/01/15</span> و زمان: <span class="example-text">14:30:00</span></small>
+                                <small>فرمت تاریخ: <span class="example-text">1405/01/15</span> و زمان: <span class="example-text">2:30</span></small>
                             </div>
                             <input type="hidden" id="BuyAt" name="BuyAt" value="@(Model.BuyAt?.ToString("yyyy-MM-dd HH:mm:ss") ?? "")" />
                             <span asp-validation-for="BuyAt" class="text-danger"></span>

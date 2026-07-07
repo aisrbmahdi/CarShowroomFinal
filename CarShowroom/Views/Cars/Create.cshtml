@@ -736,7 +736,7 @@
                     </div>
 
                     <!-- Agent - FIXED VERSION (col-md-2) -->
-                    <div class="col-md-2">
+                    <div class="col-md-3">
                         <div class="form-group-modern agent-group-wrapper">
                             <label asp-for="AgentId" class="form-label-modern">
                                 <i class="bi bi-person-badge"></i> کارگزار
@@ -773,7 +773,6 @@
                                 <i class="bi bi-geo-alt"></i> موقعیت خودرو
                             </label>
                             <select asp-for="CarPositionId" class="form-select-modern" asp-items="ViewBag.CarPositionId" required>
-                                <option value="">-- انتخاب موقعیت --</option>
                             </select>
                             <span asp-validation-for="CarPositionId" class="text-danger"></span>
                         </div>
