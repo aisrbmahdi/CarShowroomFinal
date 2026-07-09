@@ -29,12 +29,10 @@ namespace CarShowroom.Models
         [StringLength(11)]
         public string? LandlinePhone { get; set; }
 
-        // New Address field
         [StringLength(200)]
         [Display(Name = "آدرس")]
         public string? Address { get; set; }
 
-        // Foreign key to Car
         public string? CarChassisNumber { get; set; }
 
         public DateTime? CreateAt { get; set; } = DateTime.Now;
@@ -42,18 +40,13 @@ namespace CarShowroom.Models
         public DateTime? UpdateAt { get; set; }
 
         [Display(Name = "تاریخ خرید")]
-        [DataType(DataType.Date)]
-        [DisplayFormat(DataFormatString = "{0:yyyy-MM-dd}", ApplyFormatInEditMode = true)]
         public DateTime? BuyAt { get; set; }
 
-        // Navigation property - one customer can have one car
         [ForeignKey("CarChassisNumber")]
         public virtual Car? Car { get; set; }
 
-        // Navigation property - one customer can have many documents
         public virtual ICollection<Document>? Documents { get; set; }
 
-        // Full name property for display
         [NotMapped]
         public string FullName => $"{FirstName} {LastName}";
     }

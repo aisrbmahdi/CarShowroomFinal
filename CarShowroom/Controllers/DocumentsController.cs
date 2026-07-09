@@ -83,14 +83,14 @@ namespace CarShowroom.Controllers
                                                 string DocumentDeliveryDate_Time,
                                                 string DocumentsSendDate_Persian,
                                                 string DocumentsSendDate_Time,
-                                                string customerNationalCodeInput) // <-- new parameter
+                                                string customerNationalCodeInput)
         {
-            // Convert dates – will set to null if Persian date is empty or invalid
+            // Convert dates
             ConvertDates(document, DocumentSigningDate_Persian, DocumentSigningDate_Time,
                         DocumentDeliveryDate_Persian, DocumentDeliveryDate_Time,
                         DocumentsSendDate_Persian, DocumentsSendDate_Time);
 
-            // Only CustomerId is required
+            // Validate Customer
             if (document.CustomerId <= 0)
             {
                 ModelState.AddModelError("CustomerId", "انتخاب مشتری الزامی است");
@@ -104,17 +104,50 @@ namespace CarShowroom.Controllers
                 }
             }
 
-            // Optional: validate car only if provided
+            // Validate Car - Check if it exists AND belongs to the customer
             if (!string.IsNullOrEmpty(document.CarChassisNumber))
             {
-                var carExists = await _context.Cars.AnyAsync(c => c.ChassisNumber == document.CarChassisNumber);
-                if (!carExists)
+                var car = await _context.Cars
+                    .FirstOrDefaultAsync(c => c.ChassisNumber == document.CarChassisNumber);
+
+                if (car == null)
                 {
                     ModelState.AddModelError("CarChassisNumber", "شماره شاسی خودرو در سیستم ثبت نشده است");
                 }
+                else
+                {
+                    // بررسی تعلق خودرو به مشتری با استفاده از کد ملی
+                    var customer = await _context.Customers
+                        .FirstOrDefaultAsync(c => c.Id == document.CustomerId);
+
+                    if (customer != null)
+                    {
+                        // بررسی اینکه آیا این خودرو به این مشتری تعلق دارد
+                        var customerCar = await _context.Customers
+                            .FirstOrDefaultAsync(c => c.NationalCode == customer.NationalCode &&
+                                                      c.CarChassisNumber == document.CarChassisNumber);
+
+                        if (customerCar == null)
+                        {
+                            ModelState.AddModelError("CarChassisNumber", "این خودرو به مشتری انتخاب شده تعلق ندارد");
+                        }
+                        else
+                        {
+                            // Check if car already has a document for this customer
+                            var hasDocument = await _context.Documents
+                                .AnyAsync(d => d.CarChassisNumber == document.CarChassisNumber &&
+                                              d.CustomerId == document.CustomerId);
+
+                            if (hasDocument)
+                            {
+                                ModelState.AddModelError("CarChassisNumber", "برای این خودرو قبلاً سند ثبت شده است");
+                            }
+                        }
+                    }
+                }
             }
 
-            // Optional: validate attorney type only if provided
+            // Optional: validate attorney type
             if (document.PowerOfAttorneyTypeId.HasValue && document.PowerOfAttorneyTypeId.Value > 0)
             {
                 var typeExists = await _context.PowerOfAttorneyTypes.AnyAsync(p => p.Id == document.PowerOfAttorneyTypeId.Value);
@@ -132,7 +165,7 @@ namespace CarShowroom.Controllers
                 return RedirectToAction(nameof(Index));
             }
 
-            // If we get here, something failed – preserve entered values
+            // If we get here, something failed
             LoadDropdowns(document);
             ViewBag.CustomerNationalCode = customerNationalCodeInput;
             ViewBag.DocumentSigningDate_Persian = DocumentSigningDate_Persian;
@@ -192,7 +225,7 @@ namespace CarShowroom.Controllers
                         DocumentDeliveryDate_Persian, DocumentDeliveryDate_Time,
                         DocumentsSendDate_Persian, DocumentsSendDate_Time);
 
-            // Validation: only CustomerId is required
+            // Validate Customer
             if (existingDocument.CustomerId <= 0)
             {
                 ModelState.AddModelError("CustomerId", "انتخاب مشتری الزامی است");
@@ -206,12 +239,46 @@ namespace CarShowroom.Controllers
                 }
             }
 
+            // Validate Car
             if (!string.IsNullOrEmpty(existingDocument.CarChassisNumber))
             {
-                var carExists = await _context.Cars.AnyAsync(c => c.ChassisNumber == existingDocument.CarChassisNumber);
-                if (!carExists)
+                var car = await _context.Cars
+                    .FirstOrDefaultAsync(c => c.ChassisNumber == existingDocument.CarChassisNumber);
+
+                if (car == null)
                 {
                     ModelState.AddModelError("CarChassisNumber", "شماره شاسی خودرو در سیستم ثبت نشده است");
+                }
+                else
+                {
+                    // بررسی تعلق خودرو به مشتری
+                    var customer = await _context.Customers
+                        .FirstOrDefaultAsync(c => c.Id == existingDocument.CustomerId);
+
+                    if (customer != null)
+                    {
+                        var customerCar = await _context.Customers
+                            .FirstOrDefaultAsync(c => c.NationalCode == customer.NationalCode &&
+                                                      c.CarChassisNumber == existingDocument.CarChassisNumber);
+
+                        if (customerCar == null)
+                        {
+                            ModelState.AddModelError("CarChassisNumber", "این خودرو به مشتری انتخاب شده تعلق ندارد");
+                        }
+                        else
+                        {
+                            // Check if car already has a document (excluding current document)
+                            var hasDocument = await _context.Documents
+                                .AnyAsync(d => d.CarChassisNumber == existingDocument.CarChassisNumber &&
+                                              d.CustomerId == existingDocument.CustomerId &&
+                                              d.Id != existingDocument.Id);
+
+                            if (hasDocument)
+                            {
+                                ModelState.AddModelError("CarChassisNumber", "برای این خودرو قبلاً سند ثبت شده است");
+                            }
+                        }
+                    }
                 }
             }
 
@@ -307,23 +374,75 @@ namespace CarShowroom.Controllers
             if (string.IsNullOrEmpty(nationalCode))
                 return Json(new { exists = false });
 
-            var customer = await _context.Customers
-                .Include(c => c.Car)
-                .FirstOrDefaultAsync(c => c.NationalCode == nationalCode);
+            // Get ALL customers with this national code
+            var customers = await _context.Customers
+                .Where(c => c.NationalCode == nationalCode)
+                .ToListAsync();
 
-            if (customer == null)
+            if (customers == null || customers.Count == 0)
                 return Json(new { exists = false });
 
-            var car = customer.Car;
+            // Get the first customer
+            var customer = customers.FirstOrDefault();
+
+            // Get all car chassis numbers for this customer (from all customers with same national code)
+            var chassisNumbers = customers
+                .Where(c => !string.IsNullOrEmpty(c.CarChassisNumber))
+                .Select(c => c.CarChassisNumber)
+                .Distinct()
+                .ToList();
+
+            // Get car information for all cars
+            var carsList = new List<object>();
+            if (chassisNumbers.Any())
+            {
+                var cars = await _context.Cars
+                    .Where(c => chassisNumbers.Contains(c.ChassisNumber))
+                    .ToListAsync();
+
+                foreach (var car in cars)
+                {
+                    var hasDocument = await _context.Documents
+                        .AnyAsync(d => d.CarChassisNumber == car.ChassisNumber &&
+                                      d.CustomerId == customer.Id);
+
+                    carsList.Add(new
+                    {
+                        chassisNumber = car.ChassisNumber,
+                        name = car.Name ?? "",
+                        licensePlate = car.LicensePlate ?? "",
+                        color = car.Color ?? "",
+                        model = car.Model ?? "",
+                        hasDocument = hasDocument
+                    });
+                }
+            }
+
+            // Build list of all customers with this national code
+            var customerList = new List<object>();
+            foreach (var c in customers)
+            {
+                customerList.Add(new
+                {
+                    id = c.Id,
+                    nationalCode = c.NationalCode,
+                    firstName = c.FirstName,
+                    lastName = c.LastName,
+                    phoneNumber = c.PhoneNumber,
+                    carChassisNumber = c.CarChassisNumber ?? ""
+                });
+            }
 
             return Json(new
             {
                 exists = true,
                 fullName = $"{customer.FirstName} {customer.LastName}",
                 phoneNumber = customer.PhoneNumber,
-                carChassisNumber = car?.ChassisNumber,
-                carName = car?.Name,
-                carLicensePlate = car?.LicensePlate
+                customerId = customer.Id,
+                hasDuplicates = customers.Count > 1,
+                totalCustomers = customers.Count,
+                customers = customerList,
+                cars = carsList
             });
         }
 
@@ -334,39 +453,124 @@ namespace CarShowroom.Controllers
                 return Json(new { exists = false });
 
             var car = await _context.Cars
-                .Include(c => c.Customer)
                 .FirstOrDefaultAsync(c => c.ChassisNumber == chassisNumber);
 
             if (car == null)
                 return Json(new { exists = false });
 
-            var owner = car.Customer;
+            // Find all customers who own this car
+            var owners = await _context.Customers
+                .Where(c => c.CarChassisNumber == chassisNumber)
+                .ToListAsync();
+
+            bool hasDocument = false;
+            int ownerId = 0;
+            string ownerName = "";
+            string ownerNationalCode = "";
+
+            if (owners != null && owners.Any())
+            {
+                // Use the first owner
+                var owner = owners.FirstOrDefault();
+                ownerId = owner.Id;
+                ownerName = $"{owner.FirstName} {owner.LastName}";
+                ownerNationalCode = owner.NationalCode;
+
+                // Check if document exists for this car and customer
+                hasDocument = await _context.Documents
+                    .AnyAsync(d => d.CarChassisNumber == car.ChassisNumber &&
+                                  d.CustomerId == owner.Id);
+            }
 
             return Json(new
             {
                 exists = true,
-                carName = car.Name,
+                carName = car.Name ?? "",
                 licensePlate = car.LicensePlate ?? "",
                 color = car.Color ?? "",
                 model = car.Model ?? "",
-                ownerNationalCode = owner?.NationalCode,
-                ownerName = owner != null ? $"{owner.FirstName} {owner.LastName}" : null
+                ownerNationalCode = ownerNationalCode,
+                ownerName = ownerName,
+                hasDocument = hasDocument,
+                ownerId = ownerId
             });
         }
 
         [HttpGet]
-        public async Task<IActionResult> GetCustomerIdByNationalCode(string nationalCode)
+        public async Task<IActionResult> GetCustomerCars(string nationalCode)
         {
             if (string.IsNullOrEmpty(nationalCode))
-                return Json(new { id = 0 });
+                return Json(new { cars = new List<object>() });
 
+            try
+            {
+                // Find all customers with this national code
+                var customers = await _context.Customers
+                    .Where(c => c.NationalCode == nationalCode)
+                    .ToListAsync();
+
+                if (customers == null || customers.Count == 0)
+                    return Json(new { cars = new List<object>() });
+
+                // Get all chassis numbers from these customers
+                var chassisNumbers = customers
+                    .Where(c => !string.IsNullOrEmpty(c.CarChassisNumber))
+                    .Select(c => c.CarChassisNumber)
+                    .Distinct()
+                    .ToList();
+
+                if (chassisNumbers.Count == 0)
+                    return Json(new { cars = new List<object>() });
+
+                // Get car information for all chassis numbers
+                var cars = await _context.Cars
+                    .Where(c => chassisNumbers.Contains(c.ChassisNumber))
+                    .Select(c => new
+                    {
+                        chassisNumber = c.ChassisNumber,
+                        name = c.Name ?? "",
+                        licensePlate = c.LicensePlate ?? "",
+                        color = c.Color ?? "",
+                        model = c.Model ?? "",
+                        hasDocument = _context.Documents
+                            .Any(d => d.CarChassisNumber == c.ChassisNumber &&
+                                      d.CustomerId == customers.First().Id)
+                    })
+                    .OrderBy(c => c.chassisNumber)
+                    .ToListAsync();
+
+                return Json(new { cars = cars });
+            }
+            catch (Exception ex)
+            {
+                return Json(new { cars = new List<object>(), error = ex.Message });
+            }
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> CheckCarBelongsToCustomer(string chassisNumber, string nationalCode)
+        {
+            if (string.IsNullOrEmpty(chassisNumber) || string.IsNullOrEmpty(nationalCode))
+                return Json(new { belongs = false });
+
+            // Check if any customer with this national code owns this car
             var customer = await _context.Customers
-                .FirstOrDefaultAsync(c => c.NationalCode == nationalCode);
+                .FirstOrDefaultAsync(c => c.NationalCode == nationalCode &&
+                                          c.CarChassisNumber == chassisNumber);
 
-            if (customer == null)
-                return Json(new { id = 0 });
+            return Json(new { belongs = customer != null });
+        }
 
-            return Json(new { id = customer.Id });
+        [HttpGet]
+        public async Task<IActionResult> CheckCarDocumentExists(string chassisNumber, int customerId)
+        {
+            if (string.IsNullOrEmpty(chassisNumber) || customerId <= 0)
+                return Json(new { hasDocument = false });
+
+            var hasDocument = await _context.Documents
+                .AnyAsync(d => d.CarChassisNumber == chassisNumber && d.CustomerId == customerId);
+
+            return Json(new { hasDocument = hasDocument });
         }
 
         // ============ HELPER METHODS ============
@@ -415,14 +619,12 @@ namespace CarShowroom.Controllers
             );
         }
 
-        // ===== ✅ CORRECTED: ConvertDates – sets null if Persian date is empty =====
         private void ConvertDates(Document document,
                                   string signingDatePersian, string signingDateTime,
                                   string deliveryDatePersian, string deliveryDateTime,
                                   string sendDatePersian, string sendDateTime)
         {
-            // DocumentSigningDate
-            if (!string.IsNullOrWhiteSpace(signingDatePersian))
+            if (!string.IsNullOrWhiteSpace(signingDatePersian) && signingDatePersian != "0000/00/00")
             {
                 string timeValue = string.IsNullOrEmpty(signingDateTime) ? "00:00:00" : signingDateTime;
                 string fullPersianDateTime = signingDatePersian + " " + timeValue;
@@ -432,16 +634,15 @@ namespace CarShowroom.Controllers
                 }
                 else
                 {
-                    document.DocumentSigningDate = null; // invalid -> null
+                    document.DocumentSigningDate = null;
                 }
             }
             else
             {
-                document.DocumentSigningDate = null; // empty -> null
+                document.DocumentSigningDate = null;
             }
 
-            // DocumentDeliveryDate
-            if (!string.IsNullOrWhiteSpace(deliveryDatePersian))
+            if (!string.IsNullOrWhiteSpace(deliveryDatePersian) && deliveryDatePersian != "0000/00/00")
             {
                 string timeValue = string.IsNullOrEmpty(deliveryDateTime) ? "00:00:00" : deliveryDateTime;
                 string fullPersianDateTime = deliveryDatePersian + " " + timeValue;
@@ -459,8 +660,7 @@ namespace CarShowroom.Controllers
                 document.DocumentDeliveryDate = null;
             }
 
-            // DocumentsSendDate
-            if (!string.IsNullOrWhiteSpace(sendDatePersian))
+            if (!string.IsNullOrWhiteSpace(sendDatePersian) && sendDatePersian != "0000/00/00")
             {
                 string timeValue = string.IsNullOrEmpty(sendDateTime) ? "00:00:00" : sendDateTime;
                 string fullPersianDateTime = sendDatePersian + " " + timeValue;

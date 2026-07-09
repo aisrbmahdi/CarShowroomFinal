@@ -118,6 +118,7 @@
         display: flex;
         align-items: center;
         gap: 20px;
+        direction: rtl;
     }
 
     .warning-icon {
@@ -200,6 +201,7 @@
         align-items: center;
         padding: 10px 0;
         border-bottom: 1px solid #f1f5f9;
+        direction: rtl;
     }
 
         .info-row:last-child {
@@ -207,38 +209,46 @@
         }
 
     .info-label {
-        font-size: 12px;
-        color: #64748b;
-        font-weight: 500;
+        font-size: 14px;
+        color: #475569;
+        font-weight: 600;
         display: flex;
         align-items: center;
         gap: 6px;
+        min-width: 120px;
+        flex-shrink: 0;
     }
 
         .info-label i {
             color: #dc2626;
-            font-size: 12px;
+            font-size: 15px;
+            width: 20px;
+            margin-left: 4px;
         }
 
     .info-value {
-        font-size: 13px;
-        font-weight: 500;
-        color: #0f172a;
-        text-align: left;
-        word-break: break-word;
+        font-size: 16px;
+        font-weight: 700;
+        color: #0056b3;
+        text-align: right;
+        flex: 1;
+        padding-right: 10px;
     }
 
         .info-value.ltr {
             direction: ltr;
             font-family: 'Courier New', monospace;
-            font-size: 12px;
-            background: #f8fafc;
-            padding: 4px 10px;
-            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 700;
+            color: #0056b3;
+            background: transparent;
+            padding: 0 10px 0 0;
+            border-radius: 0;
+            display: inline;
         }
 
         .info-value .text-muted {
-            color: #94a3b8;
+            color: #94a3b8 !important;
             font-weight: 400;
         }
 
@@ -255,7 +265,14 @@
         border: 1px solid #e2e8f0;
         border-radius: 16px;
         overflow: hidden;
+        transition: all 0.3s ease;
     }
+
+        .customer-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+            border-color: #3b82f6;
+        }
 
     .customer-header {
         background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
@@ -265,11 +282,15 @@
 
         .customer-header h5 {
             margin: 0;
-            font-size: 15px;
+            font-size: 16px;
             font-weight: 600;
             display: flex;
             align-items: center;
             gap: 8px;
+        }
+
+        .customer-header i {
+            font-size: 18px;
         }
 
     /* Car Card */
@@ -277,7 +298,14 @@
         border: 1px solid #e2e8f0;
         border-radius: 16px;
         overflow: hidden;
+        transition: all 0.3s ease;
     }
+
+        .car-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+            border-color: #10b981;
+        }
 
     .car-header {
         background: linear-gradient(135deg, #10b981 0%, #059669 100%);
@@ -287,15 +315,27 @@
 
         .car-header h5 {
             margin: 0;
-            font-size: 15px;
+            font-size: 16px;
             font-weight: 600;
             display: flex;
             align-items: center;
             gap: 8px;
         }
 
+        .car-header i {
+            font-size: 18px;
+        }
+
     .card-content {
         padding: 20px;
+    }
+
+        .card-content .info-label i {
+            color: #3b82f6;
+        }
+
+    .car-card .card-content .info-label i {
+        color: #10b981;
     }
 
     /* Description Card */
@@ -304,7 +344,14 @@
         border-radius: 16px;
         overflow: hidden;
         margin-top: 24px;
+        transition: all 0.3s ease;
     }
+
+        .desc-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+            border-color: #64748b;
+        }
 
     .desc-header {
         background: linear-gradient(135deg, #64748b 0%, #475569 100%);
@@ -314,15 +361,20 @@
 
         .desc-header h5 {
             margin: 0;
-            font-size: 15px;
+            font-size: 16px;
             font-weight: 600;
             display: flex;
             align-items: center;
             gap: 8px;
         }
 
+        .desc-header i {
+            font-size: 18px;
+        }
+
     .desc-body {
         padding: 20px;
+        background: #ffffff;
     }
 
     .desc-text {
@@ -397,7 +449,7 @@
             color: white;
         }
 
-    /* Alert */
+    /* Alerts */
     .alert-warning {
         background: linear-gradient(135deg, #fef3c7, #fde68a);
         border: none;
@@ -407,6 +459,7 @@
         display: flex;
         align-items: center;
         gap: 8px;
+        direction: rtl;
     }
 
         .alert-warning i {
@@ -423,6 +476,7 @@
         align-items: center;
         gap: 8px;
         margin-bottom: 0;
+        direction: rtl;
     }
 
         .alert-info i {
@@ -510,6 +564,10 @@
                 text-align: left;
                 width: 100%;
             }
+
+        .info-label {
+            min-width: auto;
+        }
     }
 
     @@media (max-width: 480px) {
@@ -535,12 +593,16 @@
         }
 
         .info-label {
-            font-size: 11px;
+            font-size: 13px;
         }
 
         .info-value {
-            font-size: 12px;
+            font-size: 14px;
         }
+
+            .info-value.ltr {
+                font-size: 14px;
+            }
     }
 </style>
 
@@ -629,13 +691,13 @@
                             <span class="info-label">
                                 <i class="bi bi-clock-history"></i> مدت وکالت
                             </span>
-                            <span class="info-value">@Html.DisplayFor(model => model.PowerOfAttorneyDuration)</span>
+                            <span class="info-value">@(Model.PowerOfAttorneyDuration ?? "—")</span>
                         </div>
                         <div class="info-row">
                             <span class="info-label">
                                 <i class="bi bi-person-badge"></i> تحویل گیرنده
                             </span>
-                            <span class="info-value">@Html.DisplayFor(model => model.RecipientName)</span>
+                            <span class="info-value">@(Model.RecipientName ?? "—")</span>
                         </div>
                     </div>
                 </div>
@@ -680,7 +742,7 @@
                         }
                         else
                         {
-                            <div class="alert alert-warning mb-0">
+                            <div class="alert-warning mb-0">
                                 <i class="bi bi-exclamation-triangle"></i> اطلاعات مشتری یافت نشد
                             </div>
                         }
@@ -713,24 +775,48 @@
                                 <span class="info-label">
                                     <i class="bi bi-card-text"></i> شماره پلاک
                                 </span>
-                                <span class="info-value ltr">@Model.Car.LicensePlate</span>
+                                <span class="info-value ltr">@(Model.Car.LicensePlate ?? "—")</span>
                             </div>
                             <div class="info-row">
                                 <span class="info-label">
                                     <i class="bi bi-calendar"></i> مدل
                                 </span>
-                                <span class="info-value">@Model.Car.Model</span>
+                                <span class="info-value">@(Model.Car.Model ?? "—")</span>
                             </div>
                             <div class="info-row">
                                 <span class="info-label">
                                     <i class="bi bi-palette"></i> رنگ
                                 </span>
-                                <span class="info-value">@Model.Car.Color</span>
+                                <span class="info-value">@(Model.Car.Color ?? "—")</span>
                             </div>
+                            <div class="info-row">
+                                <span class="info-label">
+                                    <i class="bi bi-calendar-check"></i> تاریخ ورود
+                                </span>
+                                <span class="info-value ltr">@ToPersianDateTime(Model.Car.EntryDate)</span>
+                            </div>
+                            @if (Model.Car.Agent != null)
+                            {
+                                <div class="info-row">
+                                    <span class="info-label">
+                                        <i class="bi bi-person-badge"></i> کارگزار
+                                    </span>
+                                    <span class="info-value">@Model.Car.Agent.Name</span>
+                                </div>
+                            }
+                            @if (Model.Car.CarPosition != null)
+                            {
+                                <div class="info-row">
+                                    <span class="info-label">
+                                        <i class="bi bi-geo-alt"></i> موقعیت
+                                    </span>
+                                    <span class="info-value">@Model.Car.CarPosition.Name</span>
+                                </div>
+                            }
                         }
                         else
                         {
-                            <div class="alert alert-warning mb-0">
+                            <div class="alert-warning mb-0">
                                 <i class="bi bi-exclamation-triangle"></i> اطلاعات خودرو یافت نشد
                             </div>
                         }

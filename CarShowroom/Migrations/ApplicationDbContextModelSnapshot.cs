@@ -199,13 +199,13 @@ namespace CarShowroom.Migrations
                         new
                         {
                             Id = 1,
-                            CreateAt = new DateTime(2026, 7, 4, 6, 21, 43, 448, DateTimeKind.Local).AddTicks(405),
+                            CreateAt = new DateTime(2026, 7, 9, 2, 57, 5, 747, DateTimeKind.Local).AddTicks(9524),
                             Name = "پارکینگ"
                         },
                         new
                         {
                             Id = 2,
-                            CreateAt = new DateTime(2026, 7, 4, 6, 21, 43, 448, DateTimeKind.Local).AddTicks(452),
+                            CreateAt = new DateTime(2026, 7, 9, 2, 57, 5, 747, DateTimeKind.Local).AddTicks(9570),
                             Name = "خروج از پارکینگ"
                         });
                 });
@@ -384,13 +384,13 @@ namespace CarShowroom.Migrations
                         new
                         {
                             Id = 1,
-                            CreateAt = new DateTime(2026, 7, 4, 6, 21, 43, 448, DateTimeKind.Local).AddTicks(598),
+                            CreateAt = new DateTime(2026, 7, 9, 2, 57, 5, 747, DateTimeKind.Local).AddTicks(9680),
                             Name = "وکالت رسمی"
                         },
                         new
                         {
                             Id = 2,
-                            CreateAt = new DateTime(2026, 7, 4, 6, 21, 43, 448, DateTimeKind.Local).AddTicks(603),
+                            CreateAt = new DateTime(2026, 7, 9, 2, 57, 5, 747, DateTimeKind.Local).AddTicks(9683),
                             Name = "وکالت قطعی"
                         });
                 });

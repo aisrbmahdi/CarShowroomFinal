@@ -84,7 +84,7 @@
             }
 
     .form-card-body {
-        padding: 20px 30px; /* reduced padding for compactness */
+        padding: 20px 30px;
     }
 
     /* ===== FORM GROUPS ===== */
@@ -108,7 +108,7 @@
 
     .form-control-modern, .form-select-modern {
         width: 100%;
-        padding: 12px 16px; /* slightly smaller padding */
+        padding: 12px 16px;
         border: 1px solid #e0e0e0;
         border-radius: 10px;
         font-size: 15px;
@@ -126,6 +126,19 @@
             font-size: 13px;
             color: #adb5bd;
             opacity: 0.7;
+        }
+
+        .form-control-modern:read-only {
+            background-color: #f8f9fa;
+            cursor: not-allowed;
+        }
+
+        .form-control-modern.is-valid {
+            border-color: #10b981 !important;
+        }
+
+        .form-control-modern.is-invalid {
+            border-color: #ef4444 !important;
         }
 
     .row {
@@ -155,6 +168,20 @@
         gap: 10px;
         font-size: 13px;
         color: #92400e;
+        flex-wrap: wrap;
+    }
+
+    .info-box-car-warning {
+        background: linear-gradient(135deg, #fee2e2, #fecaca);
+        border-radius: 12px;
+        padding: 12px 15px;
+        margin-top: 8px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 13px;
+        color: #991b1b;
+        flex-wrap: wrap;
     }
 
     /* ===== STATUS MESSAGES ===== */
@@ -188,6 +215,19 @@
         background: linear-gradient(135deg, #d1ecf1, #bee5eb);
         border: none;
         color: #0c5460;
+        padding: 10px 15px;
+        border-radius: 10px;
+        font-size: 13px;
+        margin-top: 8px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .status-warning {
+        background: linear-gradient(135deg, #fff3cd, #ffe69c);
+        border: none;
+        color: #856404;
         padding: 10px 15px;
         border-radius: 10px;
         font-size: 13px;
@@ -268,6 +308,12 @@
         .btn-submit:hover {
             transform: translateY(-2px);
             box-shadow: 0 5px 15px rgba(59,130,246,0.4);
+        }
+
+        .btn-submit:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none !important;
         }
 
     .btn-secondary-custom {
@@ -371,6 +417,29 @@
             margin-bottom: 20px;
         }
     }
+
+    /* ===== استایل برای گزینه‌های دارای سند در لیست آبشاری ===== */
+    #customerCarSelect option.has-document {
+        color: #dc3545 !important;
+        font-weight: 600;
+    }
+
+        #customerCarSelect option.has-document:hover {
+            background-color: #fee2e2;
+        }
+
+    #customerCarSelect option:not(.has-document):hover {
+        background-color: #e5e7eb;
+    }
+
+    /* استایل کرسر ماوس برای کل select */
+    #customerCarSelect {
+        cursor: pointer;
+    }
+
+        #customerCarSelect option {
+            cursor: pointer;
+        }
 </style>
 
 <div class="container-fluid mt-4">
@@ -390,7 +459,7 @@
             <form asp-action="Create" id="documentForm" method="post">
                 <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
 
-                <!-- Row 1: Customer (required) and Car Chassis (optional) -->
+                <!-- Row 1: Customer and Car -->
                 <div class="row justify-content-center">
                     <div class="col-md-3">
                         <div class="form-group-modern">
@@ -401,19 +470,9 @@
                                    id="customerNationalCodeInput"
                                    name="customerNationalCodeInput"
                                    class="form-control-modern"
-                                   placeholder="کد ملی مشتری را وارد کنید یا از لیست انتخاب کنید"
-                                   list="customerList"
+                                   placeholder="کد ملی مشتری را وارد کنید"
                                    autocomplete="off"
                                    value="@(ViewBag.CustomerNationalCode ?? "")" />
-                            <datalist id="customerList">
-                                @if (ViewBag.CustomerId != null)
-                                {
-                                    foreach (var customer in ViewBag.CustomerId)
-                                    {
-                                        <option value="@customer.Text">@customer.Text</option>
-                                    }
-                                }
-                            </datalist>
                             <input type="hidden" id="CustomerId" name="CustomerId" value="@(Model?.CustomerId > 0 ? Model.CustomerId : 0)" />
                             <span asp-validation-for="CustomerId" class="text-danger"></span>
                             <div id="customerStatusMessage" class="mt-2" style="display: none;"></div>
@@ -427,26 +486,29 @@
                                     <span id="customerPhone"></span>
                                 </div>
                             </div>
-                            <div class="form-text-custom">کد ملی را تایپ کنید یا از لیست انتخاب کنید</div>
+                            <div class="form-text-custom">کد ملی مشتری را وارد کنید</div>
                         </div>
                     </div>
 
                     <div class="col-md-3">
                         <div class="form-group-modern">
                             <label asp-for="CarChassisNumber" class="form-label-modern">
-                                <i class="bi bi-car-front"></i> شماره شاسی (اختیاری)
+                                <i class="bi bi-car-front"></i> شماره شاسی
                             </label>
-                            <input list="carList" asp-for="CarChassisNumber" class="form-control-modern"
-                                   placeholder="تایپ کنید یا از لیست انتخاب نمایید" id="carInput" />
-                            <datalist id="carList">
-                                @if (ViewBag.CarChassisNumber != null)
-                                {
-                                    foreach (var car in ViewBag.CarChassisNumber)
-                                    {
-                                        <option value="@car.Value">@car.Text</option>
-                                    }
-                                }
-                            </datalist>
+
+                            <!-- لیست آبشاری خودروهای مشتری -->
+                            <div id="customerCarDropdownContainer" style="display: none;">
+                                <select id="customerCarSelect" class="form-control-modern" style="width: 100%;">
+                                    <option value="">-- انتخاب خودرو از لیست مشتری --</option>
+                                </select>
+                                <div class="form-text-custom" style="font-size: 11px; margin-top: 4px;">
+                                    لطفاً یکی از خودروهای مشتری را انتخاب کنید
+                                </div>
+                            </div>
+
+                            <!-- فیلد مخفی برای ذخیره شماره شاسی -->
+                            <input type="hidden" asp-for="CarChassisNumber" id="carInput" />
+
                             <span asp-validation-for="CarChassisNumber" class="text-danger"></span>
                             <div id="carStatusMessage" class="mt-2" style="display: none;"></div>
                             <div id="carInfo" class="mt-2" style="display: none;">
@@ -454,13 +516,15 @@
                                     <i class="bi bi-car-front"></i>
                                     <span id="carNameDisplay"></span>
                                 </div>
-                                <div class="info-box-car mt-2">
-                                    <i class="bi bi-card-text"></i>
-                                    <span id="carPlateDisplay"></span>
-                                    <div id="carPlateVisual" style="display: none; margin-top: 5px;"></div>
+                                <div class="info-box-car mt-2" style="flex-direction: column; align-items: flex-start; gap: 5px;">
+                                    <div id="carDetailsDisplay" style="width: 100%;"></div>
+                                </div>
+                                <div id="carDocumentWarning" class="info-box-car-warning mt-2" style="display: none;">
+                                    <i class="bi bi-exclamation-triangle"></i>
+                                    <span>⚠️ برای این خودرو قبلاً سند ثبت شده است</span>
                                 </div>
                             </div>
-                            <div class="form-text-custom">شماره شاسی را تایپ کنید یا از لیست انتخاب کنید (اختیاری)</div>
+                            <div class="form-text-custom">پس از انتخاب مشتری، خودروهای او نمایش داده می‌شوند</div>
                         </div>
                     </div>
                 </div>
@@ -563,7 +627,7 @@
                     </div>
                 </div>
 
-                <!-- Row 4: Description (full width) -->
+                <!-- Row 4: Description -->
                 <div class="row justify-content-center">
                     <div class="col-md-9">
                         <div class="form-group-modern">
@@ -596,9 +660,6 @@
     }
 
     <script>
-        // ===== All JavaScript unchanged – keep as before =====
-        // (The only difference is that the fields now have default values, but the validation still works)
-
         function isValidPersianDate(dateStr) {
             if (!dateStr || dateStr.trim() === '' || dateStr === '0000/00/00') return true;
             var regex = /^\d{4}\/\d{2}\/\d{2}$/;
@@ -629,36 +690,13 @@
             });
         }
 
-        function createVisualPlate(plateText) {
-            if (!plateText || plateText === '—' || plateText.trim() === '') {
-                return '<span style="color: #92400e;">—</span>';
-            }
-            var parts = plateText.split(' ');
-            if (parts.length < 5) {
-                var cleaned = plateText.replace(/\s/g, '');
-                var match = cleaned.match(/^(\d{2})([آ-ی])(\d{3})ایران(\d{2})$/);
-                if (match) {
-                    parts = [match[1], match[2], match[3], 'ایران', match[4]];
-                } else {
-                    return '<span style="color: #92400e;">' + plateText + '</span>';
-                }
-            }
-            var part1 = parts[0] || '';
-            var letter = parts[1] || '';
-            var part2 = parts[2] || '';
-            var part3 = parts[4] || '';
-            return '<div class="plate-display">' +
-                '<div class="plate-top"><span class="iran-text">I.R. IRAN</span><span class="flag-icon">🇮🇷</span></div>' +
-                '<div class="plate-main"><span class="num">' + part1 + '</span><span class="letter">' + letter + '</span><span class="num">' + part2 + '</span><span class="iran-label">ایران</span><span class="num">' + part3 + '</span></div>' +
-                '<div class="plate-bottom"><span style="font-size: 4px; color: transparent;">.</span></div>' +
-            '</div>';
-        }
-
         $(document).ready(function() {
-            let lastCheckedNationalCode = '';
-            let lastCheckedCar = '';
-            let isAutoFilling = false;
-            let customerTimer, carTimer;
+            var lastCheckedNationalCode = '';
+            var lastCheckedCar = '';
+            var customerTimer;
+            var carHasDocument = false;
+            var carBelongsToCustomer = false;
+            var selectedCustomerId = '';
 
             setupDateAutoFormat('DocumentSigningDate_Persian');
             setupDateAutoFormat('DocumentDeliveryDate_Persian');
@@ -666,11 +704,11 @@
 
             // ===== CUSTOMER FUNCTIONS =====
             function showCustomerMessage(type, message, autoHide = true) {
-                const $msgDiv = $('#customerStatusMessage');
+                var $msgDiv = $('#customerStatusMessage');
                 $msgDiv.removeClass().addClass(type === 'success' ? 'status-success' : (type === 'error' ? 'status-error' : 'status-info'));
                 $msgDiv.html(message).show();
                 if (autoHide && type !== 'error') {
-                    setTimeout(() => $msgDiv.fadeOut(300), 3000);
+                    setTimeout(function() { $msgDiv.fadeOut(300); }, 3000);
                 }
             }
 
@@ -680,7 +718,7 @@
 
             function displayCustomerInfo(info) {
                 if (info && info.exists) {
-                    $('#customerName').html(`<strong>${info.fullName}</strong>`);
+                    $('#customerName').html('<strong>' + info.fullName + '</strong>');
                     $('#customerPhone').html(info.phoneNumber || 'ندارد');
                     $('#customerInfo').fadeIn(200);
                 } else {
@@ -688,8 +726,200 @@
                 }
             }
 
+            // ===== CAR FUNCTIONS =====
+            function showCarMessage(type, message, autoHide = true) {
+                var $msgDiv = $('#carStatusMessage');
+                $msgDiv.removeClass().addClass(type === 'success' ? 'status-success' : (type === 'error' ? 'status-error' : 'status-info'));
+                $msgDiv.html(message).show();
+                if (autoHide && type !== 'error') {
+                    setTimeout(function() { $msgDiv.fadeOut(300); }, 3000);
+                }
+            }
+
+            function hideCarMessage() {
+                $('#carStatusMessage').fadeOut(200);
+            }
+
+            function displayCarInfo(info) {
+                if (info && info.exists) {
+                    var carName = info.carName && info.carName.trim() !== '' ? info.carName : '—';
+                    var color = info.color && info.color.trim() !== '' ? info.color : '—';
+                    var model = info.model && info.model.trim() !== '' ? info.model : '—';
+
+                    $('#carNameDisplay').html('<strong>نام خودرو:</strong> ' + carName);
+
+                    var detailsHtml = '<div style="display: flex; flex-wrap: wrap; gap: 15px; width: 100%;">';
+                    detailsHtml += '<span><strong>رنگ:</strong> ' + color + '</span>';
+                    detailsHtml += '<span><strong>مدل:</strong> ' + model + '</span>';
+                    detailsHtml += '</div>';
+                    $('#carDetailsDisplay').html(detailsHtml);
+
+                    $('.info-box-car-error').remove();
+
+                    if (info.belongsToCustomer === false) {
+                        var warningHtml = '<div class="info-box-car-error mt-2" style="background: linear-gradient(135deg, #fee2e2, #fecaca); border-radius: 12px; padding: 12px 15px; color: #991b1b; display: flex; align-items: center; gap: 10px; width: 100%;">';
+                        warningHtml += '<i class="bi bi-exclamation-triangle"></i>';
+                        warningHtml += '<span>⚠️ این خودرو به مشتری انتخاب شده تعلق ندارد</span>';
+                        warningHtml += '</div>';
+                        $('#carInfo').append(warningHtml);
+                        carBelongsToCustomer = false;
+                    } else {
+                        carBelongsToCustomer = true;
+                    }
+
+                    // در بخش Create، همیشه اگر خودرو سند داشته باشد، خطا نشان بده
+                    if (info.hasDocument) {
+                        $('#carDocumentWarning').show();
+                        carHasDocument = true;
+                        showCarMessage('warning', '⚠️ برای این خودرو قبلاً سند ثبت شده است', false);
+                        $('#carInput').addClass('is-invalid').removeClass('is-valid');
+                    } else {
+                        $('#carDocumentWarning').hide();
+                        carHasDocument = false;
+                        $('#carInput').addClass('is-valid').removeClass('is-invalid');
+                    }
+
+                    $('#carInfo').fadeIn(200);
+                } else {
+                    $('#carInfo').hide();
+                    carHasDocument = false;
+                    carBelongsToCustomer = false;
+                    $('.info-box-car-error').remove();
+                    $('#carInput').removeClass('is-valid is-invalid');
+                }
+            }
+
+            // ===== GET CAR DETAILS FROM SERVER =====
+            function getCarDetails(chassisNumber, callback) {
+                $.ajax({
+                    url: '/Documents/GetCarInfo',
+                    type: 'GET',
+                    data: { chassisNumber: chassisNumber },
+                    success: function(info) {
+                        if (info && info.exists) {
+                            callback(info);
+                        } else {
+                            callback(null);
+                        }
+                    },
+                    error: function() {
+                        callback(null);
+                    }
+                });
+            }
+
+            // ===== UPDATE CAR DROPDOWN =====
+            function updateCustomerCarDropdown(cars) {
+                var $container = $('#customerCarDropdownContainer');
+                var $select = $('#customerCarSelect');
+                var $carInput = $('#carInput');
+
+                if (cars && cars.length > 0) {
+                    $select.empty();
+                    $select.append('<option value="">-- انتخاب خودرو از لیست مشتری --</option>');
+
+                    cars.forEach(function(car) {
+                        var displayText = car.chassisNumber + ' - ' + car.name;
+                        var hasDoc = car.hasDocument ? ' (سند ثبت شده)' : '';
+                        var hasDocClass = car.hasDocument ? 'has-document' : '';
+                        $select.append('<option value="' + car.chassisNumber + '" data-hasdocument="' + car.hasDocument + '" class="' + hasDocClass + '">' + displayText + hasDoc + '</option>');
+                    });
+
+                    $container.show();
+
+                    // اگر فقط یک خودرو وجود دارد، به طور خودکار انتخاب شود
+                    if (cars.length === 1) {
+                        var car = cars[0];
+                        var hasDocument = car.hasDocument || false;
+
+                        $select.val(car.chassisNumber);
+                        $carInput.val(car.chassisNumber);
+                        lastCheckedCar = car.chassisNumber;
+                        carBelongsToCustomer = true;
+
+                        getCarDetails(car.chassisNumber, function(info) {
+                            if (info) {
+                                displayCarInfo({
+                                    exists: true,
+                                    carName: info.carName || '—',
+                                    color: info.color || '—',
+                                    model: info.model || '—',
+                                    hasDocument: hasDocument,
+                                    belongsToCustomer: true
+                                });
+
+                                if (hasDocument) {
+                                    showCarMessage('error', '❌ این خودرو قبلاً سند ثبت شده است و قابل انتخاب نیست', false);
+                                    $('#carInput').addClass('is-invalid').removeClass('is-valid');
+                                    carHasDocument = true;
+                                } else {
+                                    showCarMessage('success', '✓ خودرو به طور خودکار انتخاب شد: ' + car.chassisNumber + ' - ' + car.name, true);
+                                    $('#carInput').addClass('is-valid').removeClass('is-invalid');
+                                    carHasDocument = false;
+                                }
+                            }
+                        });
+                    }
+
+                    // مدیریت تغییر انتخاب
+                    $select.off('change').on('change', function() {
+                        var selectedChassis = $(this).val();
+                        if (selectedChassis) {
+                            var selectedOption = $(this).find('option:selected');
+                            var hasDocument = selectedOption.data('hasdocument') === true;
+
+                            $carInput.val(selectedChassis);
+                            lastCheckedCar = selectedChassis;
+                            carBelongsToCustomer = true;
+
+                            getCarDetails(selectedChassis, function(info) {
+                                if (info) {
+                                    displayCarInfo({
+                                        exists: true,
+                                        carName: info.carName || '—',
+                                        color: info.color || '—',
+                                        model: info.model || '—',
+                                        hasDocument: hasDocument,
+                                        belongsToCustomer: true
+                                    });
+
+                                    if (hasDocument) {
+                                        showCarMessage('error', '❌ این خودرو قبلاً سند ثبت شده است و قابل انتخاب نیست', false);
+                                        $('#carInput').addClass('is-invalid').removeClass('is-valid');
+                                        carHasDocument = true;
+                                    } else {
+                                        showCarMessage('success', '✓ خودرو انتخاب شد و سندی برای آن ثبت نشده است');
+                                        $('#carInput').addClass('is-valid').removeClass('is-invalid');
+                                        carHasDocument = false;
+                                    }
+                                }
+                            });
+                        } else {
+                            $carInput.val('');
+                            $('#carInfo').hide();
+                            carBelongsToCustomer = false;
+                            lastCheckedCar = '';
+                            carHasDocument = false;
+                            $('#carInput').removeClass('is-valid is-invalid');
+                        }
+                    });
+
+                    if (cars.length > 1) {
+                        showCarMessage('info', '✓ ' + cars.length + ' خودرو برای این مشتری ثبت شده است. لطفاً یکی را انتخاب کنید.', true);
+                    }
+                } else {
+                    $container.hide();
+                    $carInput.val('');
+                    carBelongsToCustomer = false;
+                    lastCheckedCar = '';
+                    carHasDocument = false;
+                    $('#carInput').removeClass('is-valid is-invalid');
+                    showCarMessage('info', 'این مشتری هیچ خودرویی ثبت شده ندارد', true);
+                }
+            }
+
+            // ===== CHECK CUSTOMER =====
             function checkCustomer(nationalCode) {
-                if (isAutoFilling) return;
                 if (lastCheckedNationalCode === nationalCode) return;
                 if (!nationalCode || nationalCode.trim() === '') {
                     hideCustomerMessage();
@@ -697,9 +927,19 @@
                     $('#customerNationalCodeInput').removeClass('is-valid is-invalid');
                     $('#CustomerId').val('');
                     lastCheckedNationalCode = '';
+                    carBelongsToCustomer = false;
+                    $('.info-box-car-error').remove();
+                    $('#customerCarDropdownContainer').hide();
+                    $('#carInput').val('');
+                    $('#carInfo').hide();
+                    lastCheckedCar = '';
+                    carHasDocument = false;
+                    $('#carInput').removeClass('is-valid is-invalid');
                     return;
                 }
+
                 showCustomerMessage('info', 'در حال بررسی مشتری...', false);
+
                 $.ajax({
                     url: '/Documents/CheckCustomerExists',
                     type: 'GET',
@@ -709,6 +949,7 @@
                             showCustomerMessage('success', '✓ مشتری معتبر است');
                             $('#customerNationalCodeInput').removeClass('is-invalid').addClass('is-valid');
                             lastCheckedNationalCode = nationalCode;
+
                             $.ajax({
                                 url: '/Documents/GetCustomerInfo',
                                 type: 'GET',
@@ -716,31 +957,16 @@
                                 success: function(info) {
                                     if (info.exists) {
                                         displayCustomerInfo(info);
-                                        $.ajax({
-                                            url: '/Documents/GetCustomerIdByNationalCode',
-                                            type: 'GET',
-                                            data: { nationalCode: nationalCode },
-                                            success: function(idResponse) {
-                                                if (idResponse && idResponse.id) {
-                                                    $('#CustomerId').val(idResponse.id);
-                                                }
-                                            }
-                                        });
-                                        if (info.carChassisNumber && info.carChassisNumber !== '') {
-                                            const currentCar = $('#carInput').val();
-                                            if (currentCar !== info.carChassisNumber) {
-                                                isAutoFilling = true;
-                                                $('#carInput').val(info.carChassisNumber);
-                                                lastCheckedCar = info.carChassisNumber;
-                                                var plateText = info.carLicensePlate || '';
-                                                displayCarInfo({
-                                                    exists: true,
-                                                    carName: info.carName || '—',
-                                                    licensePlate: plateText
-                                                });
-                                                $('#carInput').removeClass('is-invalid').addClass('is-valid');
-                                                showCarMessage('success', '✓ خودرو معتبر است');
-                                                setTimeout(() => { isAutoFilling = false; }, 500);
+
+                                        if (info.customerId) {
+                                            $('#CustomerId').val(info.customerId);
+                                            selectedCustomerId = info.customerId;
+
+                                            if (info.cars && info.cars.length > 0) {
+                                                updateCustomerCarDropdown(info.cars);
+                                            } else {
+                                                $('#customerCarDropdownContainer').hide();
+                                                showCarMessage('info', 'این مشتری هیچ خودرویی ثبت شده ندارد', true);
                                             }
                                         }
                                     }
@@ -755,6 +981,14 @@
                             $('#customerInfo').hide();
                             $('#CustomerId').val('');
                             lastCheckedNationalCode = '';
+                            carBelongsToCustomer = false;
+                            $('.info-box-car-error').remove();
+                            $('#customerCarDropdownContainer').hide();
+                            $('#carInput').val('');
+                            $('#carInfo').hide();
+                            lastCheckedCar = '';
+                            carHasDocument = false;
+                            $('#carInput').removeClass('is-valid is-invalid');
                         }
                     },
                     error: function() {
@@ -763,149 +997,28 @@
                 });
             }
 
-            // ===== CAR FUNCTIONS =====
-            function showCarMessage(type, message, autoHide = true) {
-                const $msgDiv = $('#carStatusMessage');
-                $msgDiv.removeClass().addClass(type === 'success' ? 'status-success' : (type === 'error' ? 'status-error' : 'status-info'));
-                $msgDiv.html(message).show();
-                if (autoHide && type !== 'error') {
-                    setTimeout(() => $msgDiv.fadeOut(300), 3000);
-                }
-            }
-
-            function hideCarMessage() {
-                $('#carStatusMessage').fadeOut(200);
-            }
-
-            function displayCarInfo(info) {
-                if (info && info.exists) {
-                    var carName = info.carName && info.carName.trim() !== '' ? info.carName : '—';
-                    var plate = info.licensePlate && info.licensePlate.trim() !== '' ? info.licensePlate : '—';
-                    $('#carNameDisplay').html(`<strong>نام خودرو:</strong> ${carName}`);
-                    $('#carPlateDisplay').html(`<strong>پلاک:</strong> ${plate}`);
-                    var visualPlateHtml = createVisualPlate(plate);
-                    $('#carPlateVisual').html(visualPlateHtml).show();
-                    $('#carInfo').fadeIn(200);
-                } else {
-                    $('#carInfo').hide();
-                }
-            }
-
-            function checkCar(chassisNumber, skipAutoFill = false) {
-                if (isAutoFilling) return;
-                if (lastCheckedCar === chassisNumber) return;
-                if (!chassisNumber || chassisNumber.trim() === '') {
-                    hideCarMessage();
-                    $('#carInfo').hide();
-                    $('#carInput').removeClass('is-valid is-invalid');
-                    lastCheckedCar = '';
-                    return;
-                }
-                showCarMessage('info', 'در حال بررسی شماره شاسی...', false);
-                $.ajax({
-                    url: '/Documents/CheckCarExists',
-                    type: 'GET',
-                    data: { chassisNumber: chassisNumber },
-                    success: function(response) {
-                        if (response.exists) {
-                            showCarMessage('success', '✓ شماره شاسی معتبر است');
-                            $('#carInput').removeClass('is-invalid').addClass('is-valid');
-                            lastCheckedCar = chassisNumber;
-                            $.ajax({
-                                url: '/Documents/GetCarInfo',
-                                type: 'GET',
-                                data: { chassisNumber: chassisNumber },
-                                success: function(info) {
-                                    if (info.exists) {
-                                        displayCarInfo(info);
-                                        if (!skipAutoFill && info.ownerNationalCode && info.ownerNationalCode !== '') {
-                                            var currentCustomer = $('#customerNationalCodeInput').val();
-                                            if (currentCustomer !== info.ownerNationalCode) {
-                                                isAutoFilling = true;
-                                                $('#customerNationalCodeInput').val(info.ownerNationalCode);
-                                                checkCustomer(info.ownerNationalCode);
-                                                setTimeout(() => { isAutoFilling = false; }, 500);
-                                            }
-                                        }
-                                    } else {
-                                        showCarMessage('error', '✗ اطلاعات خودرو یافت نشد');
-                                        $('#carInfo').hide();
-                                    }
-                                },
-                                error: function() {
-                                    showCarMessage('error', 'خطا در دریافت اطلاعات خودرو');
-                                }
-                            });
-                        } else {
-                            showCarMessage('error', '✗ شماره شاسی در سیستم ثبت نشده است');
-                            $('#carInput').removeClass('is-valid').addClass('is-invalid');
-                            $('#carInfo').hide();
-                            lastCheckedCar = '';
-                        }
-                    },
-                    error: function() {
-                        showCarMessage('error', 'خطا در ارتباط با سرور');
-                    }
-                });
-            }
-
             // ===== EVENT HANDLERS =====
             $('#customerNationalCodeInput').on('input', function() {
                 clearTimeout(customerTimer);
-                const val = $(this).val();
-                var nationalCode = val;
-                if (val && val.includes(' - ')) {
-                    nationalCode = val.split(' - ')[0].trim();
-                }
-                customerTimer = setTimeout(() => {
-                    if (lastCheckedNationalCode !== nationalCode) {
-                        checkCustomer(nationalCode);
+                var val = $(this).val();
+                customerTimer = setTimeout(function() {
+                    if (lastCheckedNationalCode !== val) {
+                        checkCustomer(val);
                     }
                 }, 300);
             });
 
             $('#customerNationalCodeInput').on('blur', function() {
                 clearTimeout(customerTimer);
-                const val = $(this).val();
-                var nationalCode = val;
-                if (val && val.includes(' - ')) {
-                    nationalCode = val.split(' - ')[0].trim();
-                }
-                if (nationalCode && lastCheckedNationalCode !== nationalCode) {
-                    checkCustomer(nationalCode);
-                }
-            });
-
-            $('#customerNationalCodeInput').on('change', function() {
                 var val = $(this).val();
-                if (val && val.includes(' - ')) {
-                    var nationalCode = val.split(' - ')[0].trim();
-                    $(this).val(nationalCode);
-                    checkCustomer(nationalCode);
-                }
-            });
-
-            $('#carInput').on('input', function() {
-                clearTimeout(carTimer);
-                const val = $(this).val();
-                carTimer = setTimeout(() => {
-                    if (lastCheckedCar !== val) {
-                        checkCar(val, false);
-                    }
-                }, 300);
-            });
-
-            $('#carInput').on('blur', function() {
-                clearTimeout(carTimer);
-                const val = $(this).val();
-                if (val && lastCheckedCar !== val) {
-                    checkCar(val, false);
+                if (val && lastCheckedNationalCode !== val) {
+                    checkCustomer(val);
                 }
             });
 
             // ===== FORM SUBMIT VALIDATION =====
             $('#documentForm').on('submit', function(e) {
-                let isValid = true;
+                var isValid = true;
                 var customerNationalCode = $('#customerNationalCodeInput').val();
                 var customerId = $('#CustomerId').val();
                 var carNumber = $('#carInput').val();
@@ -914,7 +1027,7 @@
                 var deliveryDate = $('#DocumentDeliveryDate_Persian').val();
                 var sendDate = $('#DocumentsSendDate_Persian').val();
 
-                // Only CustomerId is required
+                // اعتبارسنجی مشتری
                 if (!customerNationalCode || customerNationalCode.trim() === '') {
                     showCustomerMessage('error', '❌ کد ملی مشتری الزامی است', false);
                     isValid = false;
@@ -926,7 +1039,7 @@
                     isValid = false;
                 }
 
-                // Optional dates – skip validation if empty or '0000/00/00'
+                // اعتبارسنجی تاریخ‌ها
                 if (signingDate && signingDate !== '0000/00/00' && !isValidPersianDate(signingDate)) {
                     $('#DocumentSigningDateError').text('فرمت تاریخ تنظیم سند صحیح نیست. مثال: 1404/01/15');
                     isValid = false;
@@ -948,8 +1061,18 @@
                     $('#DocumentsSendDateError').text('');
                 }
 
-                if (carNumber && lastCheckedCar !== carNumber) {
-                    showCarMessage('error', '❌ لطفاً یک شماره شاسی معتبر وارد کنید', false);
+                // اعتبارسنجی خودرو - در Create همیشه باید خودرو انتخاب شود و سند نداشته باشد
+                if (!carNumber || carNumber.trim() === '') {
+                    showCarMessage('error', '❌ لطفاً یک خودرو از لیست انتخاب کنید', false);
+                    isValid = false;
+                } else if (lastCheckedCar !== carNumber) {
+                    showCarMessage('error', '❌ لطفاً یک خودرو از لیست انتخاب کنید', false);
+                    isValid = false;
+                } else if (!carBelongsToCustomer) {
+                    showCarMessage('error', '❌ این خودرو به مشتری انتخاب شده تعلق ندارد', false);
+                    isValid = false;
+                } else if (carHasDocument) {
+                    showCarMessage('error', '❌ برای این خودرو قبلاً سند ثبت شده است و قابل انتخاب نیست', false);
                     isValid = false;
                 }
 
@@ -958,9 +1081,6 @@
                     $('html, body').animate({
                         scrollTop: $('.status-error:first, .text-danger:first').offset().top - 100
                     }, 300);
-                    if (!customerId || customerId === '0' || customerId === '') {
-                        $('#customerNationalCodeInput').focus();
-                    }
                 }
             });
         });

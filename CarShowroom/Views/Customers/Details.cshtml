@@ -17,16 +17,18 @@
     public string ToPersianDateTime(DateTime? date)
     {
         if (!date.HasValue || date.Value == DateTime.MinValue || date.Value == DateTime.MaxValue)
-            return null;
+            return "—";
         try
         {
             var dt = date.Value;
             var pc = new System.Globalization.PersianCalendar();
-            return $"{pc.GetYear(dt)}/{pc.GetMonth(dt):D2}/{pc.GetDayOfMonth(dt):D2} - {dt.Hour:D2}:{dt.Minute:D2}";
+            var persianDate = $"{pc.GetYear(dt)}/{pc.GetMonth(dt):D2}/{pc.GetDayOfMonth(dt):D2}";
+            var time = dt.ToString("HH:mm");
+            return $"{persianDate} - {time}";
         }
         catch
         {
-            return null;
+            return "—";
         }
     }
 }
@@ -687,25 +689,7 @@
                             <span class="info-label">
                                 <i class="bi bi-calendar-event"></i> تاریخ خرید :
                             </span>
-                            <span class="info-value rtl">
-                                @{
-                                    var buyAtDisplay = "—";
-                                    if (Model.BuyAt.HasValue && Model.BuyAt.Value.Year > 1000)
-                                    {
-                                        try
-                                        {
-                                            var dt = Model.BuyAt.Value;
-                                            var pc = new System.Globalization.PersianCalendar();
-                                            buyAtDisplay = $"{pc.GetYear(dt)}/{pc.GetMonth(dt):D2}/{pc.GetDayOfMonth(dt):D2} - {dt.Hour:D2}:{dt.Minute:D2}";
-                                        }
-                                        catch
-                                        {
-                                            buyAtDisplay = "—";
-                                        }
-                                    }
-                                    <span>@buyAtDisplay</span>
-                                }
-                            </span>
+                            <span class="info-value rtl">@ToPersianDateTime(Model.BuyAt)</span>
                         </div>
                         @if (Model.Car != null)
                         {

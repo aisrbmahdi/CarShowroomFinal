@@ -5,11 +5,10 @@
     var pc = new System.Globalization.PersianCalendar();
     var today = DateTime.Now;
     string todayPersianDate = $"{pc.GetYear(today)}/{pc.GetMonth(today):D2}/{pc.GetDayOfMonth(today):D2}";
-    string currentTime = today.ToString("HH:mm:ss");
+    string currentTime = today.ToString("HH:mm");
 }
 
 <style>
-    /* Page Header */
     .page-header {
         background: linear-gradient(135deg, #28a745, #20c997);
         border-radius: 16px;
@@ -60,7 +59,6 @@
                 color: white;
             }
 
-    /* Form Card */
     .form-card {
         background: white;
         border-radius: 20px;
@@ -109,7 +107,8 @@
             color: #28a745;
         }
 
-    .form-control-modern, .form-select-modern {
+    .form-control-modern,
+    .form-select-modern {
         width: 100%;
         padding: 14px 18px;
         border: 1px solid #e0e0e0;
@@ -118,10 +117,19 @@
         transition: all 0.3s ease;
     }
 
-        .form-control-modern:focus, .form-select-modern:focus {
+        .form-control-modern:focus,
+        .form-select-modern:focus {
             border-color: #28a745;
-            box-shadow: 0 0 0 3px rgba(40,167,69,0.1);
+            box-shadow: 0 0 0 3px rgba(40, 167, 69, 0.1);
             outline: none;
+        }
+
+        .form-control-modern.is-valid {
+            border-color: #28a745 !important;
+        }
+
+        .form-control-modern.is-invalid {
+            border-color: #dc3545 !important;
         }
 
         .form-control-modern::placeholder,
@@ -157,8 +165,13 @@
             color: #856404;
         }
 
+        .info-box.assigned-to-this {
+            background: linear-gradient(135deg, #cce5ff, #b8d4ff);
+            color: #004085;
+        }
+
     .car-details-card {
-        background: #f8f9fa;
+        background: #f8fafc;
         border-radius: 12px;
         padding: 15px 20px;
         margin-top: 10px;
@@ -170,8 +183,9 @@
         .car-details-card .car-detail-item {
             display: flex;
             justify-content: space-between;
-            padding: 5px 0;
+            padding: 8px 0;
             border-bottom: 1px solid #e9ecef;
+            direction: rtl;
         }
 
             .car-details-card .car-detail-item:last-child {
@@ -181,10 +195,43 @@
             .car-details-card .car-detail-item .label {
                 font-weight: 600;
                 color: #495057;
+                font-size: 14px;
+                display: flex;
+                align-items: center;
+                gap: 6px;
             }
+
+                .car-details-card .car-detail-item .label i {
+                    color: #667eea;
+                    font-size: 15px;
+                    width: 20px;
+                }
 
             .car-details-card .car-detail-item .value {
                 color: #212529;
+                font-weight: 500;
+                font-size: 14px;
+                text-align: center;
+                direction: ltr;
+                flex: 1;
+            }
+
+                .car-details-card .car-detail-item .value.rtl {
+                    direction: rtl;
+                    text-align: center;
+                }
+
+        .car-details-card h6 {
+            color: #28a745;
+            margin-bottom: 12px;
+            border-bottom: 1px solid #e9ecef;
+            padding-bottom: 8px;
+            font-weight: 600;
+            font-size: 15px;
+        }
+
+            .car-details-card h6 i {
+                margin-left: 6px;
             }
 
     .btn-submit {
@@ -200,7 +247,7 @@
 
         .btn-submit:hover {
             transform: translateY(-2px);
-            box-shadow: 0 5px 15px rgba(40,167,69,0.4);
+            box-shadow: 0 5px 15px rgba(40, 167, 69, 0.4);
         }
 
     .btn-secondary-custom {
@@ -274,6 +321,64 @@
         font-size: 11px;
     }
 
+    .plate-display {
+        display: inline-block;
+        background: #fff;
+        border: 2px solid #333;
+        border-radius: 8px;
+        padding: 4px 8px;
+        font-family: 'Arial', sans-serif;
+        min-width: 180px;
+        direction: ltr;
+    }
+
+        .plate-display .plate-top {
+            display: flex;
+            justify-content: space-between;
+            font-size: 8px;
+            color: #666;
+            padding: 0 2px;
+        }
+
+        .plate-display .plate-main {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 3px;
+            font-size: 18px;
+            font-weight: bold;
+            padding: 2px 0;
+        }
+
+            .plate-display .plate-main .num {
+                background: #f0f0f0;
+                padding: 0 4px;
+                border-radius: 2px;
+                min-width: 20px;
+                text-align: center;
+            }
+
+            .plate-display .plate-main .letter {
+                font-size: 22px;
+                font-weight: bold;
+                color: #1a1a1a;
+                min-width: 20px;
+                text-align: center;
+            }
+
+            .plate-display .plate-main .iran-label {
+                font-size: 12px;
+                font-weight: bold;
+                color: #1a1a1a;
+                padding: 0 2px;
+            }
+
+        .plate-display .plate-bottom {
+            font-size: 4px;
+            color: transparent;
+            height: 2px;
+        }
+
     @@keyframes fadeInUp {
         from {
             opacity: 0;
@@ -286,7 +391,8 @@
         }
     }
 
-    .form-card, .page-header {
+    .form-card,
+    .page-header {
         animation: fadeInUp 0.4s ease-out;
     }
 
@@ -304,7 +410,8 @@
                 width: 100%;
             }
 
-        .btn-submit, .btn-secondary-custom {
+        .btn-submit,
+        .btn-secondary-custom {
             width: 100%;
             margin-bottom: 10px;
             text-align: center;
@@ -333,7 +440,8 @@
             font-size: 14px;
         }
 
-        .form-control-modern, .form-select-modern {
+        .form-control-modern,
+        .form-select-modern {
             font-size: 14px;
             padding: 12px 15px;
         }
@@ -348,7 +456,8 @@
             font-size: 13px;
         }
 
-        .form-control-modern, .form-select-modern {
+        .form-control-modern,
+        .form-select-modern {
             font-size: 13px;
             padding: 10px 12px;
         }
@@ -376,9 +485,7 @@
             <form asp-action="Create" method="post" id="customerForm">
                 <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
 
-                <!-- Row 1: National, FirstName, LastName, Phone, BuyAt -->
                 <div class="row">
-                    <!-- National Code -->
                     <div class="col-md-2">
                         <div class="form-group-modern">
                             <label asp-for="NationalCode" class="form-label-modern"><i class="bi bi-qr-code"></i> کد ملی</label>
@@ -387,7 +494,6 @@
                         </div>
                     </div>
 
-                    <!-- FirstName -->
                     <div class="col-md-2">
                         <div class="form-group-modern">
                             <label asp-for="FirstName" class="form-label-modern"><i class="bi bi-person"></i> نام</label>
@@ -396,7 +502,6 @@
                         </div>
                     </div>
 
-                    <!-- LastName -->
                     <div class="col-md-2">
                         <div class="form-group-modern">
                             <label asp-for="LastName" class="form-label-modern"><i class="bi bi-person"></i> نام خانوادگی</label>
@@ -405,7 +510,6 @@
                         </div>
                     </div>
 
-                    <!-- PhoneNumber -->
                     <div class="col-md-2">
                         <div class="form-group-modern">
                             <label asp-for="PhoneNumber" class="form-label-modern"><i class="bi bi-telephone"></i> شماره همراه</label>
@@ -414,7 +518,7 @@
                         </div>
                     </div>
 
-                    <!-- BuyAt - Persian Date + Time -->
+                    <!-- تاریخ خرید (بدون ثانیه) - مثل Documents -->
                     <div class="col-md-4">
                         <div class="form-group-modern">
                             <label class="form-label-modern"><i class="bi bi-calendar-check"></i> تاریخ خرید (شمسی)</label>
@@ -422,21 +526,17 @@
                                 <input type="text" id="BuyAt_Persian" name="BuyAt_Persian" class="form-control-modern date-part"
                                        placeholder="1405/01/15" autocomplete="off" value="@todayPersianDate" />
                                 <input type="time" id="BuyAt_Time" name="BuyAt_Time" class="form-control-modern time-part"
-                                       value="@currentTime" step="1" />
+                                       value="@currentTime" />
                             </div>
                             <div class="date-format-hint">
-                                <small>فرمت تاریخ: <span class="example-text">1405/01/15</span> و زمان: <span class="example-text">2:30</span></small>
+                                <small>فرمت تاریخ: <span class="example-text">1405/01/15</span> و زمان: <span class="example-text">14:30</span></small>
                             </div>
-                            <input type="hidden" id="BuyAt" name="BuyAt" value="" />
                             <span asp-validation-for="BuyAt" class="text-danger"></span>
                             <span class="text-danger" id="BuyAtError"></span>
                         </div>
                     </div>
-                </div>
 
-                <!-- Row 2: Address (smaller) and Car Chassis (smaller) -->
                 <div class="row">
-                    <!-- Address - reduced to col-md-4 -->
                     <div class="col-md-4">
                         <div class="form-group-modern">
                             <label asp-for="Address" class="form-label-modern"><i class="bi bi-geo-alt"></i> آدرس</label>
@@ -445,20 +545,34 @@
                         </div>
                     </div>
 
-                    <!-- Car Chassis - reduced to col-md-8 -->
-                    <div class="col-md-2">
+                    <div class="col-md-8">
                         <div class="form-group-modern">
                             <label class="form-label-modern"><i class="bi bi-car-front"></i> شماره شاسی خودرو (اختیاری)</label>
                             <input type="text" name="selectedCarChassisNumber" id="carInput" class="form-control-modern"
                                    placeholder="شماره شاسی خودرو را وارد کنید" autocomplete="off" />
                             <div id="carMessage" style="display: none; margin-top: 8px;"></div>
-                            <div id="carDetails" class="car-details-card">
-                                <h6 style="color: #28a745; margin-bottom: 10px;"><i class="bi bi-check-circle-fill"></i> اطلاعات خودرو</h6>
-                                <div class="car-detail-item"><span class="label">نام خودرو:</span><span class="value" id="displayCarName">-</span></div>
-                                <div class="car-detail-item"><span class="label">پلاک:</span><span class="value" id="displayLicensePlate">-</span></div>
-                                <div class="car-detail-item"><span class="label">رنگ:</span><span class="value" id="displayColor">-</span></div>
-                                <div class="car-detail-item"><span class="label">مدل:</span><span class="value" id="displayModel">-</span></div>
-                                <div class="car-detail-item"><span class="label">وضعیت:</span><span class="value" id="displayStatus">-</span></div>
+                            <div id="carDetails" class="car-details-card" style="display: none;">
+                                <h6><i class="bi bi-check-circle-fill"></i> اطلاعات خودرو</h6>
+                                <div class="car-detail-item">
+                                    <span class="label"><i class="bi bi-car-front"></i> نام خودرو:</span>
+                                    <span class="value" id="displayCarName">-</span>
+                                </div>
+                                <div class="car-detail-item">
+                                    <span class="label"><i class="bi bi-card-text"></i> پلاک:</span>
+                                    <span class="value" id="displayLicensePlate">-</span>
+                                </div>
+                                <div class="car-detail-item">
+                                    <span class="label"><i class="bi bi-palette"></i> رنگ:</span>
+                                    <span class="value" id="displayColor">-</span>
+                                </div>
+                                <div class="car-detail-item">
+                                    <span class="label"><i class="bi bi-calendar"></i> مدل:</span>
+                                    <span class="value" id="displayModel">-</span>
+                                </div>
+                                <div class="car-detail-item" style="border-bottom: none;">
+                                    <span class="label"><i class="bi bi-info-circle"></i> وضعیت:</span>
+                                    <span class="value" id="displayStatus">-</span>
+                                </div>
                             </div>
                             <div class="form-text-custom mt-2">شماره شاسی را وارد کنید تا اطلاعات خودرو به صورت خودکار نمایش داده شود</div>
                         </div>
@@ -480,9 +594,8 @@
     }
 
     <script>
-        // ===== PERSIAN DATE CONVERSION =====
         function isValidPersianDate(dateStr) {
-            if (!dateStr || dateStr.trim() === '') return true;
+            if (!dateStr || dateStr.trim() === '' || dateStr === '0000/00/00') return true;
             var regex = /^\d{4}\/\d{2}\/\d{2}$/;
             if (!regex.test(dateStr)) return false;
             var parts = dateStr.split('/');
@@ -496,6 +609,35 @@
             if (month > 6 && month <= 11 && day > 30) return false;
             if (month == 12 && day > 30) return false;
             return true;
+        }
+
+        function createVisualPlate(plateText) {
+            if (!plateText || plateText.trim() === '' || plateText === '-' || plateText === 'بدون پلاک') {
+                return '<span style="color: #6c757d;">بدون پلاک</span>';
+            }
+
+            var cleaned = plateText.replace(/\s+/g, ' ').trim();
+            var parts = cleaned.split(' ');
+
+            if (parts.length < 5) {
+                var match = cleaned.match(/^(\d{2})([آ-ی])(\d{3})ایران(\d{2})$/);
+                if (match) {
+                    parts = [match[1], match[2], match[3], 'ایران', match[4]];
+                } else {
+                    return '<span style="color: #6c757d;">' + cleaned + '</span>';
+                }
+            }
+
+            var part1 = parts[0] || '';
+            var letter = parts[1] || '';
+            var part2 = parts[2] || '';
+            var part3 = parts[4] || '';
+
+            return '<div class="plate-display">' +
+                '<div class="plate-top"><span class="iran-text">I.R. IRAN</span><span class="flag-icon">🇮🇷</span></div>' +
+                '<div class="plate-main"><span class="num">' + part1 + '</span><span class="letter">' + letter + '</span><span class="num">' + part2 + '</span><span class="iran-label">ایران</span><span class="num">' + part3 + '</span></div>' +
+                '<div class="plate-bottom"><span style="font-size: 4px; color: transparent;">.</span></div>' +
+            '</div>';
         }
 
         function setupDateAutoFormat(inputId) {
@@ -514,7 +656,14 @@
         $(document).ready(function() {
             setupDateAutoFormat('BuyAt_Persian');
 
-            // Car check logic (same as before)
+            var buyAtTimeInput = $('#BuyAt_Time');
+            if (!buyAtTimeInput.val()) {
+                var now = new Date();
+                var hours = now.getHours().toString().padStart(2, '0');
+                var minutes = now.getMinutes().toString().padStart(2, '0');
+                buyAtTimeInput.val(hours + ':' + minutes);
+            }
+
             var carInput = $('#carInput');
             var carMessage = $('#carMessage');
             var carDetails = $('#carDetails');
@@ -523,56 +672,75 @@
 
             function showMessage(text, type) {
                 carMessage.show();
-                carMessage.removeClass('info-box error warning');
+                carMessage.removeClass('info-box error warning assigned-to-this');
                 if (type === 'success') carMessage.addClass('info-box');
                 else if (type === 'error') carMessage.addClass('error');
                 else if (type === 'warning') carMessage.addClass('warning');
+                else if (type === 'assigned-to-this') carMessage.addClass('assigned-to-this');
                 carMessage.html(text);
             }
 
             function hideMessage() {
                 carMessage.hide();
-                carMessage.removeClass('info-box error warning');
+                carMessage.removeClass('info-box error warning assigned-to-this');
                 carMessage.html('');
             }
 
             function checkCar() {
                 var chassisNumber = carInput.val().trim();
                 if (!chassisNumber) {
-                    carInput.removeClass('valid invalid');
+                    carInput.removeClass('valid invalid is-valid is-invalid');
                     hideMessage();
                     carDetails.hide();
                     return;
                 }
-                carInput.addClass('valid');
+
                 $.ajax({
                     url: '@Url.Action("CheckCarExistence", "Customers")',
                     type: 'GET',
-                    data: { chassisNumber: chassisNumber },
+                    data: {
+                        chassisNumber: chassisNumber,
+                        currentCustomerId: null
+                    },
                     success: function(response) {
                         if (response.exists) {
-                            carInput.removeClass('invalid').addClass('valid');
-                            showMessage('✓ خودرو با این شماره شاسی ثبت شده است', 'success');
-                            $('#displayCarName').text(response.carName || '-');
-                            $('#displayLicensePlate').text(response.licensePlate || '-');
-                            $('#displayColor').text(response.color || '-');
-                            $('#displayModel').text(response.model || '-');
-                            var statusText = response.isAvailable ?
-                                '<span style="color: #28a745;">✓ موجود (اختصاص داده نشده)</span>' :
-                                '<span style="color: #dc3545;">✗ قبلاً به مشتری دیگری اختصاص داده شده است</span>';
+                            carInput.removeClass('invalid is-invalid').addClass('valid is-valid');
+
+                            var plateHtml = createVisualPlate(response.licensePlate || '-');
+                            var statusText = '';
+                            var messageText = '';
+                            var messageType = '';
+
+                            if (response.isAvailable) {
+                                statusText = '<span style="color: #28a745; font-weight: 600;">✓ موجود (اختصاص داده نشده)</span>';
+                                messageText = '✓ خودرو با این شماره شاسی در پارکینگ موجود است';
+                                messageType = 'success';
+                                carInput.addClass('is-valid').removeClass('is-invalid');
+                            } else {
+                                statusText = '<span style="color: #dc3545; font-weight: 600;">✗ قبلاً به مشتری دیگری (کد ملی: ' + response.ownerNationalCode + ') اختصاص داده شده است</span>';
+                                messageText = '⚠️ این خودرو قبلاً به مشتری دیگری (کد ملی: ' + response.ownerNationalCode + ') اختصاص داده شده است';
+                                messageType = 'error';
+                                carInput.addClass('is-invalid').removeClass('is-valid');
+                            }
+
+                            $('#displayCarName').html('<span style="font-weight: 600; color: #1e293b;">' + (response.carName || '-') + '</span>');
+                            $('#displayLicensePlate').html(plateHtml);
+                            $('#displayColor').html('<span style="font-weight: 600; color: #1e293b;">' + (response.color || '-') + '</span>');
+                            $('#displayModel').html('<span style="font-weight: 600; color: #1e293b;">' + (response.model || '-') + '</span>');
                             $('#displayStatus').html(statusText);
                             carDetails.show();
-                            if (!response.isAvailable) {
-                                showMessage('⚠️ این خودرو قبلاً به مشتری دیگری اختصاص داده شده است', 'error');
+
+                            if (messageText) {
+                                showMessage(messageText, messageType);
                             }
                         } else {
-                            carInput.removeClass('valid').addClass('invalid');
+                            carInput.removeClass('valid is-valid').addClass('invalid is-invalid');
                             showMessage('❌ شماره شاسی وارد شده در سیستم ثبت نشده است', 'error');
                             carDetails.hide();
                         }
                     },
                     error: function() {
-                        carInput.removeClass('valid invalid');
+                        carInput.removeClass('valid invalid is-valid is-invalid');
                         showMessage('❌ خطا در ارتباط با سرور', 'error');
                         carDetails.hide();
                     }
@@ -583,7 +751,7 @@
                 clearTimeout(typingTimer);
                 var value = $(this).val().trim();
                 if (!value) {
-                    carInput.removeClass('valid invalid');
+                    carInput.removeClass('valid invalid is-valid is-invalid');
                     hideMessage();
                     carDetails.hide();
                     return;
@@ -604,20 +772,18 @@
             carInput.on('blur', function() {
                 var value = $(this).val().trim();
                 if (!value) {
-                    carInput.removeClass('valid invalid');
+                    carInput.removeClass('valid invalid is-valid is-invalid');
                     hideMessage();
                     carDetails.hide();
                 }
             });
 
-            // ===== FORM SUBMIT - Convert Persian date + time to hidden field =====
             $('#customerForm').on('submit', function(e) {
                 var buyAtPersian = $('#BuyAt_Persian').val().trim();
                 var buyAtTime = $('#BuyAt_Time').val().trim();
                 var buyAtHidden = $('#BuyAt');
                 var buyAtError = $('#BuyAtError');
 
-                // Validate Persian date
                 if (buyAtPersian && !isValidPersianDate(buyAtPersian)) {
                     buyAtError.text('فرمت تاریخ خرید صحیح نیست. مثال: 1404/01/15');
                     e.preventDefault();
@@ -626,15 +792,18 @@
                     buyAtError.text('');
                 }
 
-                // Combine date and time
                 if (buyAtPersian) {
-                    if (!buyAtTime) buyAtTime = '00:00:00';
-                    buyAtHidden.val(buyAtPersian + ' ' + buyAtTime);
+                    if (!buyAtTime) {
+                        var now = new Date();
+                        buyAtTime = now.getHours().toString().padStart(2, '0') + ':' +
+                            now.getMinutes().toString().padStart(2, '0');
+                    }
+                    buyAtHidden.val(buyAtPersian + ' ' + buyAtTime + ':00');
+                    console.log('BuyAt Full DateTime:', buyAtHidden.val());
                 } else {
                     buyAtHidden.val('');
                 }
 
-                // Other validations (national code, phone)
                 var nationalCode = $('#NationalCode').val();
                 var phoneNumber = $('#PhoneNumber').val();
                 var chassisNumber = carInput.val().trim();
@@ -650,15 +819,15 @@
                     return false;
                 }
                 if (chassisNumber) {
-                    if (carInput.hasClass('invalid')) {
-                        e.preventDefault();
-                        alert('شماره شاسی وارد شده معتبر نیست');
-                        return false;
-                    }
                     var statusText = $('#displayStatus').html();
-                    if (statusText && statusText.includes('اختصاص داده شده')) {
+                    if (statusText && statusText.includes('مشتری دیگری اختصاص داده شده')) {
                         e.preventDefault();
                         alert('این خودرو قبلاً به مشتری دیگری اختصاص داده شده است');
+                        return false;
+                    }
+                    if (carInput.hasClass('is-invalid')) {
+                        e.preventDefault();
+                        alert('شماره شاسی وارد شده معتبر نیست');
                         return false;
                     }
                 }
