@@ -150,6 +150,12 @@
             opacity: 1;
         }
 
+        .form-select-modern:disabled {
+            background-color: #e9ecef;
+            opacity: 1;
+            cursor: not-allowed;
+        }
+
     .row {
         row-gap: 15px;
     }
@@ -425,6 +431,12 @@
             background: #fff5f5;
         }
 
+        .customer-type-hint.disabled-hint {
+            border-right-color: #6c757d;
+            background: #f8f9fa;
+            color: #6c757d;
+        }
+
     @@keyframes fadeInUp {
         from {
             opacity: 0;
@@ -440,6 +452,17 @@
     .form-card,
     .page-header {
         animation: fadeInUp 0.4s ease-out;
+    }
+
+    .type-disabled-note {
+        font-size: 11px;
+        color: #6c757d;
+        text-align: center;
+        margin-top: 4px;
+        padding: 4px 8px;
+        background: #f8f9fa;
+        border-radius: 6px;
+        border-right: 3px solid #6c757d;
     }
 
     @@media (max-width: 768px) {
@@ -533,6 +556,7 @@
 
                 <input type="hidden" asp-for="Id" />
                 <input type="hidden" asp-for="NationalCode" />
+                <input type="hidden" asp-for="Type" />
 
                 <div class="row">
                     <div class="col-md-2">
@@ -578,14 +602,18 @@
                     <div class="col-md-2">
                         <div class="form-group-modern">
                             <label asp-for="Type" class="form-label-modern"><i class="bi bi-person-badge"></i> نوع مشتری</label>
-                            <select asp-for="Type" class="form-select-modern" id="Type">
+                            <select asp-for="Type" class="form-select-modern" id="Type" disabled>
                                 <option value="@((int)CustomerType.Seller)">فروشنده</option>
                                 <option value="@((int)CustomerType.Buyer)">خریدار</option>
                             </select>
+                            <input type="hidden" asp-for="Type" />
                             <span asp-validation-for="Type" class="text-danger"></span>
-                            <div class="customer-type-hint seller-hint" id="typeHint">
+                            <div class="customer-type-hint disabled-hint" id="typeHint">
                                 <i class="bi bi-info-circle"></i>
-                                <span id="typeHintText">فروشنده فقط می‌تواند خودروهای بدون مالک را ثبت کند</span>
+                                <span id="typeHintText">⚠️ نوع مشتری قابل تغییر نیست</span>
+                            </div>
+                            <div class="type-disabled-note">
+                                <i class="bi bi-lock-fill"></i> برای تغییر نوع مشتری، مشتری جدید ثبت کنید
                             </div>
                         </div>
                     </div>
@@ -749,20 +777,6 @@
             carMessage.html('');
         }
 
-        function updateTypeHint() {
-            var type = parseInt($('#Type').val());
-            var hintDiv = $('#typeHint');
-            var hintText = $('#typeHintText');
-
-            if (type === 2) { // Buyer
-                hintDiv.removeClass('seller-hint').addClass('buyer-hint');
-                hintText.text('✅ خریدار می‌تواند خودرو را از فروشنده خریداری کند');
-            } else { // Seller
-                hintDiv.removeClass('buyer-hint').addClass('seller-hint');
-                hintText.text('⚠️ فروشنده فقط می‌تواند خودروهای بدون مالک را ثبت کند');
-            }
-        }
-
         function checkCar() {
             var carInput = $('#carInput');
             var chassisNumber = carInput.val().trim();
@@ -774,9 +788,9 @@
                 return;
             }
 
+            var currentCustomerId = @Model.Id;
             var customerType = parseInt($('#Type').val());
             var isBuyer = (customerType === 2);
-            var currentCustomerId = @Model.Id;
 
             $.ajax({
                 url: '@Url.Action("CheckCarExistence", "Customers")',
@@ -831,6 +845,13 @@
                             messageType = 'not-available';
                             isValid = false;
                         }
+                        // ===== وضعیت 5: کامل شده =====
+                        else if (response.statusType === 'complete') {
+                            statusText = '<span style="color: #dc3545; font-weight: 600;">✗ این خودرو قبلاً به فروشنده و خریدار متصل شده است</span>';
+                            messageText = '❌ این خودرو قبلاً به فروشنده و خریدار متصل شده است و قابل ثبت مجدد نیست';
+                            messageType = 'not-available';
+                            isValid = false;
+                        }
 
                         if (isValid) {
                             carInput.removeClass('is-invalid').addClass('is-valid');
@@ -866,19 +887,6 @@
         $(document).ready(function() {
             // تنظیم تاریخ
             setupDateAutoFormat('BuyAt_Persian');
-
-            // تنظیم hint اولیه
-            updateTypeHint();
-
-            // تغییر نوع مشتری
-            $('#Type').on('change', function() {
-                updateTypeHint();
-                var chassisNumber = $('#carInput').val().trim();
-                if (chassisNumber) {
-                    clearTimeout(window.typingTimer);
-                    window.typingTimer = setTimeout(checkCar, 300);
-                }
-            });
 
             // جستجوی خودرو
             var carInput = $('#carInput');
@@ -963,24 +971,6 @@
                 // اعتبارسنجی خودرو
                 var chassisNumber = carInput.val().trim();
                 if (chassisNumber) {
-                    var customerType = parseInt($('#Type').val());
-                    var isBuyer = (customerType === 2);
-                    var statusText = $('#displayStatus').html();
-
-                    // اگر خودرو به خریدار تعلق دارد (قابل فروش مجدد نیست)
-                    if (statusText && statusText.includes('قابل فروش مجدد نیست')) {
-                        e.preventDefault();
-                        alert('❌ این خودرو قبلاً به خریدار فروخته شده است و قابل فروش مجدد نیست');
-                        return false;
-                    }
-
-                    // اگر خودرو به فروشنده تعلق دارد و کاربر فروشنده است
-                    if (!isBuyer && statusText && statusText.includes('فروشنده')) {
-                        e.preventDefault();
-                        alert('❌ فروشنده نمی‌تواند خودرویی را ثبت کند که به فروشنده دیگری تعلق دارد');
-                        return false;
-                    }
-
                     // اگر خودرو معتبر نیست
                     if (carInput.hasClass('is-invalid')) {
                         e.preventDefault();

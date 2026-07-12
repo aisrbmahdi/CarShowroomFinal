@@ -24,6 +24,8 @@ namespace CarShowroom.Controllers
         {
             var customers = _context.Customers
                 .Include(c => c.Car)
+                .Include(c => c.CustomerCars)
+                    .ThenInclude(cc => cc.Car)
                 .AsQueryable();
 
             if (!string.IsNullOrEmpty(searchNationalCode))
@@ -46,6 +48,9 @@ namespace CarShowroom.Controllers
 
             var customer = await _context.Customers
                 .Include(c => c.Car)
+                .Include(c => c.CustomerCars)
+                    .ThenInclude(cc => cc.Car)
+                .Include(c => c.Documents)
                 .FirstOrDefaultAsync(m => m.Id == id);
 
             if (customer == null)
@@ -91,57 +96,119 @@ namespace CarShowroom.Controllers
 
             if (ModelState.IsValid)
             {
+                // ===== ابتدا مشتری را ذخیره می‌کنیم =====
+                _context.Add(customer);
+                await _context.SaveChangesAsync();
+
+                // ===== اگر خودرو انتخاب شده =====
                 if (!string.IsNullOrEmpty(selectedCarChassisNumber))
                 {
                     var existingCar = await _context.Cars
                         .Include(c => c.Customer)
+                        .Include(c => c.CustomerCars)
+                            .ThenInclude(cc => cc.Customer)
                         .FirstOrDefaultAsync(c => c.ChassisNumber == selectedCarChassisNumber);
 
                     if (existingCar != null)
                     {
-                        // ===== منطق انتقال خودرو =====
+                        // ===== بررسی روابط از هر دو منبع =====
+                        bool hasSeller = false;
+                        bool hasBuyer = false;
+
+                        // 1. بررسی در رابطه قدیمی (One-to-One)
+                        if (existingCar.Customer != null)
+                        {
+                            if (existingCar.Customer.Type == CustomerType.Seller)
+                                hasSeller = true;
+                            else if (existingCar.Customer.Type == CustomerType.Buyer)
+                                hasBuyer = true;
+                        }
+
+                        // 2. بررسی در رابطه جدید (Many-to-Many)
+                        if (existingCar.CustomerCars != null && existingCar.CustomerCars.Any())
+                        {
+                            foreach (var cc in existingCar.CustomerCars)
+                            {
+                                if (cc.RelationType == "Seller")
+                                    hasSeller = true;
+                                else if (cc.RelationType == "Buyer")
+                                    hasBuyer = true;
+                            }
+                        }
+
+                        // ===== منطق ثبت =====
 
                         // وضعیت 1: خودرو بدون مالک است
-                        if (existingCar.Customer == null)
+                        if (!hasSeller && !hasBuyer)
                         {
-                            // هر دو (فروشنده و خریدار) می‌توانند ثبت کنند
+                            // ===== استفاده از CustomerCars =====
+                            var customerCar = new CustomerCar
+                            {
+                                CustomerId = customer.Id,
+                                CarChassisNumber = selectedCarChassisNumber,
+                                RelationType = customer.Type == CustomerType.Buyer ? "Buyer" : "Seller",
+                                AssignedAt = DateTime.Now
+                            };
+                            _context.CustomerCars.Add(customerCar);
+
+                            // ===== پر کردن فیلدهای قدیمی برای سازگاری =====
                             customer.CarChassisNumber = selectedCarChassisNumber;
+                            existingCar.CustomerId = customer.Id;
                         }
-                        // وضعیت 2: خودرو به فروشنده تعلق دارد
-                        else if (existingCar.Customer.Type == CustomerType.Seller)
+                        // وضعیت 2: فقط فروشنده دارد
+                        else if (hasSeller && !hasBuyer)
                         {
-                            // فقط خریدار می‌تواند ثبت کند (انتقال مالکیت)
                             if (customer.Type == CustomerType.Buyer)
                             {
-                                // خودرو را از فروشنده جدا می‌کنیم (فروشنده حذف نمی‌شود)
-                                var previousOwner = existingCar.Customer;
-                                previousOwner.CarChassisNumber = null;
-                                _context.Entry(previousOwner).State = EntityState.Modified;
+                                // ===== استفاده از CustomerCars =====
+                                var customerCar = new CustomerCar
+                                {
+                                    CustomerId = customer.Id,
+                                    CarChassisNumber = selectedCarChassisNumber,
+                                    RelationType = "Buyer",
+                                    AssignedAt = DateTime.Now
+                                };
+                                _context.CustomerCars.Add(customerCar);
 
-                                // خودرو را به خریدار جدید متصل می‌کنیم
+                                // ===== به‌روزرسانی فیلدهای قدیمی =====
+                                var seller = existingCar.Customer ?? existingCar.CustomerCars
+                                    .FirstOrDefault(cc => cc.RelationType == "Seller")?.Customer;
+
+                                if (seller != null && seller.Id != customer.Id)
+                                {
+                                    seller.CarChassisNumber = null;
+                                    _context.Entry(seller).State = EntityState.Modified;
+                                }
+
                                 customer.CarChassisNumber = selectedCarChassisNumber;
+                                existingCar.CustomerId = customer.Id;
                             }
                             else
                             {
-                                ModelState.AddModelError("", "❌ این خودرو قبلاً توسط فروشنده دیگری ثبت شده است و فقط خریدار می‌تواند آن را خریداری کند");
-                                return View(customer);
+                                TempData["Error"] = "❌ این خودرو قبلاً توسط فروشنده ثبت شده است و فقط خریدار می‌تواند آن را خریداری کند";
+                                return RedirectToAction(nameof(Index));
                             }
                         }
-                        // وضعیت 3: خودرو به خریدار تعلق دارد (قبلاً فروخته شده)
-                        else if (existingCar.Customer.Type == CustomerType.Buyer)
+                        // وضعیت 3: هم فروشنده و هم خریدار دارند
+                        else if (hasSeller && hasBuyer)
                         {
-                            ModelState.AddModelError("", "❌ این خودرو قبلاً به خریدار فروخته شده است و قابل فروش مجدد نیست");
-                            return View(customer);
+                            TempData["Error"] = "❌ این خودرو قبلاً به فروشنده و خریدار متصل شده است و قابل ثبت مجدد نیست";
+                            return RedirectToAction(nameof(Index));
+                        }
+                        // وضعیت 4: فقط خریدار دارد
+                        else if (!hasSeller && hasBuyer)
+                        {
+                            TempData["Error"] = "❌ این خودرو قبلاً به خریدار فروخته شده است و قابل فروش مجدد نیست";
+                            return RedirectToAction(nameof(Index));
                         }
                     }
                     else
                     {
-                        ModelState.AddModelError("", "❌ شماره شاسی وارد شده در سیستم ثبت نشده است");
-                        return View(customer);
+                        TempData["Error"] = "❌ شماره شاسی وارد شده در سیستم ثبت نشده است";
+                        return RedirectToAction(nameof(Index));
                     }
                 }
 
-                _context.Add(customer);
                 await _context.SaveChangesAsync();
                 TempData["Success"] = "مشتری با موفقیت ثبت شد";
                 return RedirectToAction(nameof(Index));
@@ -158,12 +225,14 @@ namespace CarShowroom.Controllers
 
             var customer = await _context.Customers
                 .Include(c => c.Car)
+                .Include(c => c.CustomerCars)
+                    .ThenInclude(cc => cc.Car)
                 .FirstOrDefaultAsync(c => c.Id == id);
 
             if (customer == null)
                 return NotFound();
 
-            LoadAllCarsForEdit(customer.Id, customer.CarChassisNumber);
+            LoadAllCarsForEdit(customer.Id);
             return View(customer);
         }
 
@@ -199,12 +268,13 @@ namespace CarShowroom.Controllers
 
             if (!ModelState.IsValid)
             {
-                LoadAllCarsForEdit(id, selectedCarChassisNumber);
+                LoadAllCarsForEdit(id);
                 return View(customer);
             }
 
             var existingCustomer = await _context.Customers
                 .Include(c => c.Car)
+                .Include(c => c.CustomerCars)
                 .FirstOrDefaultAsync(c => c.Id == id);
 
             if (existingCustomer == null)
@@ -220,6 +290,7 @@ namespace CarShowroom.Controllers
             existingCustomer.BuyAt = buyAt;
             existingCustomer.Type = customer.Type;
 
+            // ===== مدیریت خودرو =====
             string oldChassis = existingCustomer.CarChassisNumber;
 
             if (string.IsNullOrWhiteSpace(selectedCarChassisNumber))
@@ -227,88 +298,209 @@ namespace CarShowroom.Controllers
                 // حذف خودرو از مشتری
                 if (!string.IsNullOrEmpty(oldChassis))
                 {
+                    // حذف از رابطه جدید
+                    var relationToRemove = existingCustomer.CustomerCars
+                        .FirstOrDefault(cc => cc.CarChassisNumber == oldChassis);
+
+                    if (relationToRemove != null)
+                    {
+                        _context.CustomerCars.Remove(relationToRemove);
+                    }
+
+                    // پاک کردن فیلدهای قدیمی
+                    existingCustomer.CarChassisNumber = null;
+
                     var oldCar = await _context.Cars
                         .FirstOrDefaultAsync(c => c.ChassisNumber == oldChassis);
                     if (oldCar != null)
                     {
-                        oldCar.Customer = null;
+                        oldCar.CustomerId = null;
                         _context.Entry(oldCar).State = EntityState.Modified;
                     }
                 }
-                existingCustomer.CarChassisNumber = null;
             }
             else
             {
                 var newCar = await _context.Cars
                     .Include(c => c.Customer)
+                    .Include(c => c.CustomerCars)
+                        .ThenInclude(cc => cc.Customer)
                     .FirstOrDefaultAsync(c => c.ChassisNumber == selectedCarChassisNumber);
 
                 if (newCar == null)
                 {
                     ModelState.AddModelError("", "❌ شماره شاسی وارد شده در سیستم ثبت نشده است");
-                    LoadAllCarsForEdit(id, selectedCarChassisNumber);
+                    LoadAllCarsForEdit(id);
                     return View(customer);
                 }
 
-                // ===== منطق جدید برای ویرایش =====
+                // ===== بررسی روابط از هر دو منبع =====
+                bool hasSeller = false;
+                bool hasBuyer = false;
+                bool isAssignedToThisCustomer = false;
+                int buyerCustomerId = 0;
+                int sellerCustomerId = 0;
+
+                // 1. بررسی در رابطه قدیمی (One-to-One)
+                if (newCar.Customer != null)
+                {
+                    if (newCar.Customer.Id == id)
+                        isAssignedToThisCustomer = true;
+
+                    if (newCar.Customer.Type == CustomerType.Seller)
+                    {
+                        hasSeller = true;
+                        sellerCustomerId = newCar.Customer.Id;
+                    }
+                    else if (newCar.Customer.Type == CustomerType.Buyer)
+                    {
+                        hasBuyer = true;
+                        buyerCustomerId = newCar.Customer.Id;
+                    }
+                }
+
+                // 2. بررسی در رابطه جدید (Many-to-Many)
+                if (newCar.CustomerCars != null && newCar.CustomerCars.Any())
+                {
+                    foreach (var cc in newCar.CustomerCars)
+                    {
+                        if (cc.CustomerId == id)
+                            isAssignedToThisCustomer = true;
+
+                        if (cc.RelationType == "Seller")
+                        {
+                            hasSeller = true;
+                            sellerCustomerId = cc.CustomerId;
+                        }
+                        else if (cc.RelationType == "Buyer")
+                        {
+                            hasBuyer = true;
+                            buyerCustomerId = cc.CustomerId;
+                        }
+                    }
+                }
+
+                // ===== منطق ویرایش (اصلاح شده) =====
                 bool canAssign = false;
                 string errorMessage = "";
 
-                // اگر خودرو به همین مشتری تعلق دارد
-                if (newCar.Customer != null && newCar.Customer.Id == id)
+                // وضعیت 1: خودرو به همین مشتری تعلق دارد
+                if (isAssignedToThisCustomer)
                 {
                     canAssign = true;
                 }
-                // اگر خودرو بدون مالک است
-                else if (newCar.Customer == null)
+                // وضعیت 2: خودرو بدون مالک است
+                else if (!hasSeller && !hasBuyer)
                 {
                     canAssign = true;
                 }
-                // اگر خودرو به فروشنده تعلق دارد
-                else if (newCar.Customer.Type == CustomerType.Seller)
+                // وضعیت 3: فقط فروشنده دارد
+                else if (hasSeller && !hasBuyer)
                 {
-                    // فقط خریدار می‌تواند آن را بگیرد (انتقال مالکیت)
+                    // فقط خریدار می‌تواند ثبت کند
                     if (customer.Type == CustomerType.Buyer)
                     {
-                        canAssign = true;
-
-                        // خودرو را از فروشنده جدا می‌کنیم (فروشنده حذف نمی‌شود)
-                        var previousOwner = newCar.Customer;
-                        previousOwner.CarChassisNumber = null;
-                        _context.Entry(previousOwner).State = EntityState.Modified;
+                        // بررسی اینکه آیا این خریدار قبلاً این خودرو را دارد
+                        if (buyerCustomerId == 0 || buyerCustomerId == id)
+                        {
+                            canAssign = true;
+                        }
+                        else
+                        {
+                            errorMessage = "❌ این خودرو قبلاً به خریدار دیگری فروخته شده است";
+                        }
                     }
                     else
                     {
-                        errorMessage = "❌ این خودرو قبلاً توسط فروشنده دیگری ثبت شده است و فقط خریدار می‌تواند آن را خریداری کند";
+                        errorMessage = "❌ این خودرو قبلاً توسط فروشنده ثبت شده است و فقط خریدار می‌تواند آن را خریداری کند";
                     }
                 }
-                // اگر خودرو به خریدار تعلق دارد (قبلاً فروخته شده)
-                else if (newCar.Customer.Type == CustomerType.Buyer)
+                // وضعیت 4: هم فروشنده و هم خریدار دارند (کامل شده)
+                else if (hasSeller && hasBuyer)
                 {
-                    errorMessage = "❌ این خودرو قبلاً به خریدار فروخته شده است و قابل فروش مجدد نیست";
+                    // اگر کاربر خودش است، اجازه بده
+                    if (isAssignedToThisCustomer)
+                    {
+                        canAssign = true;
+                    }
+                    else
+                    {
+                        errorMessage = "❌ این خودرو قبلاً به فروشنده و خریدار متصل شده است و قابل ثبت مجدد نیست";
+                    }
+                }
+                // وضعیت 5: فقط خریدار دارد
+                else if (!hasSeller && hasBuyer)
+                {
+                    // ===== مهم: اگر خودرو فقط خریدار دارد =====
+                    // اگر کاربر خودش است، اجازه بده
+                    if (customer.Id == buyerCustomerId)
+                    {
+                        canAssign = true;
+                    }
+                    else
+                    {
+                        errorMessage = "❌ این خودرو قبلاً به خریدار فروخته شده است و قابل فروش مجدد نیست";
+                    }
                 }
 
                 if (!canAssign)
                 {
                     ModelState.AddModelError("", errorMessage);
-                    LoadAllCarsForEdit(id, selectedCarChassisNumber);
+                    LoadAllCarsForEdit(id);
                     return View(customer);
                 }
+
+                // ===== بررسی: اگر کاربر فروشنده است و خودرو خریدار دارد، اجازه نده =====
+                if (customer.Type == CustomerType.Seller && hasBuyer && !isAssignedToThisCustomer)
+                {
+                    ModelState.AddModelError("", "❌ یک فروشنده نمی‌تواند خودرویی را ثبت کند که قبلاً به خریدار فروخته شده است");
+                    LoadAllCarsForEdit(id);
+                    return View(customer);
+                }
+
+                // ===== اجرای تغییرات =====
 
                 // اگر خودرو عوض شده و قبلاً خودروی دیگری داشت
                 if (!string.IsNullOrEmpty(oldChassis) && oldChassis != selectedCarChassisNumber)
                 {
+                    // حذف رابطه قبلی
+                    var oldRelation = existingCustomer.CustomerCars
+                        .FirstOrDefault(cc => cc.CarChassisNumber == oldChassis);
+
+                    if (oldRelation != null)
+                    {
+                        _context.CustomerCars.Remove(oldRelation);
+                    }
+
+                    // پاک کردن فیلد قدیمی
                     var oldCar = await _context.Cars
                         .FirstOrDefaultAsync(c => c.ChassisNumber == oldChassis);
                     if (oldCar != null)
                     {
-                        oldCar.Customer = null;
+                        oldCar.CustomerId = null;
                         _context.Entry(oldCar).State = EntityState.Modified;
                     }
                 }
 
+                // اضافه کردن رابطه جدید (اگر قبلاً وجود نداشته باشد)
+                var newRelation = existingCustomer.CustomerCars
+                    .FirstOrDefault(cc => cc.CarChassisNumber == selectedCarChassisNumber);
+
+                if (newRelation == null && !isAssignedToThisCustomer)
+                {
+                    var customerCar = new CustomerCar
+                    {
+                        CustomerId = id,
+                        CarChassisNumber = selectedCarChassisNumber,
+                        RelationType = customer.Type == CustomerType.Buyer ? "Buyer" : "Seller",
+                        AssignedAt = DateTime.Now
+                    };
+                    _context.CustomerCars.Add(customerCar);
+                }
+
+                // به‌روزرسانی فیلدهای قدیمی
                 existingCustomer.CarChassisNumber = selectedCarChassisNumber;
-                newCar.Customer = existingCustomer;
+                newCar.CustomerId = id;
                 _context.Entry(newCar).State = EntityState.Modified;
             }
 
@@ -325,6 +517,8 @@ namespace CarShowroom.Controllers
 
             var customer = await _context.Customers
                 .Include(c => c.Car)
+                .Include(c => c.CustomerCars)
+                    .ThenInclude(cc => cc.Car)
                 .Include(c => c.Documents)
                 .FirstOrDefaultAsync(m => m.Id == id);
 
@@ -347,7 +541,7 @@ namespace CarShowroom.Controllers
             {
                 var customer = await _context.Customers
                     .Include(c => c.Documents)
-                    .Include(c => c.Car)
+                    .Include(c => c.CustomerCars)
                     .FirstOrDefaultAsync(c => c.Id == id);
 
                 if (customer == null)
@@ -363,9 +557,13 @@ namespace CarShowroom.Controllers
                     return RedirectToAction(nameof(Delete), new { id = id });
                 }
 
-                if (customer.Car != null)
+                // حذف روابط CustomerCar
+                if (customer.CustomerCars != null && customer.CustomerCars.Any())
                 {
-                    customer.CarChassisNumber = null;
+                    foreach (var relation in customer.CustomerCars.ToList())
+                    {
+                        _context.CustomerCars.Remove(relation);
+                    }
                 }
 
                 _context.Customers.Remove(customer);
@@ -395,21 +593,40 @@ namespace CarShowroom.Controllers
 
             var customer = await _context.Customers
                 .Include(c => c.Car)
+                .Include(c => c.CustomerCars)
+                    .ThenInclude(cc => cc.Car)
                 .FirstOrDefaultAsync(c => c.NationalCode == nationalCode);
 
             if (customer == null)
                 return Json(new { exists = false });
 
-            var car = customer.Car;
+            var cars = new List<Car>();
+
+            // خودرو از رابطه قدیمی
+            if (customer.Car != null)
+                cars.Add(customer.Car);
+
+            // خودروها از رابطه جدید
+            if (customer.CustomerCars != null)
+            {
+                foreach (var cc in customer.CustomerCars)
+                {
+                    if (cc.Car != null && !cars.Any(c => c.ChassisNumber == cc.Car.ChassisNumber))
+                        cars.Add(cc.Car);
+                }
+            }
+
+            var firstCar = cars.FirstOrDefault();
 
             return Json(new
             {
                 exists = true,
                 fullName = $"{customer.FirstName} {customer.LastName}",
                 phoneNumber = customer.PhoneNumber,
-                carChassisNumber = car?.ChassisNumber,
-                carName = car?.Name,
-                carLicensePlate = car?.LicensePlate
+                carChassisNumber = firstCar?.ChassisNumber,
+                carName = firstCar?.Name,
+                carLicensePlate = firstCar?.LicensePlate,
+                carsCount = cars.Count
             });
         }
 
@@ -421,12 +638,16 @@ namespace CarShowroom.Controllers
 
             var car = await _context.Cars
                 .Include(c => c.Customer)
+                .Include(c => c.CustomerCars)
+                    .ThenInclude(cc => cc.Customer)
                 .FirstOrDefaultAsync(c => c.ChassisNumber == chassisNumber);
 
             if (car == null)
                 return Json(new { exists = false });
 
-            var owner = car.Customer;
+            var seller = car.CustomerCars?.FirstOrDefault(cc => cc.RelationType == "Seller")?.Customer
+                         ?? car.Customer;
+            var buyer = car.CustomerCars?.FirstOrDefault(cc => cc.RelationType == "Buyer")?.Customer;
 
             return Json(new
             {
@@ -435,8 +656,12 @@ namespace CarShowroom.Controllers
                 licensePlate = car.LicensePlate ?? "",
                 color = car.Color ?? "",
                 model = car.Model ?? "",
-                ownerNationalCode = owner?.NationalCode,
-                ownerName = owner != null ? $"{owner.FirstName} {owner.LastName}" : null
+                sellerNationalCode = seller?.NationalCode,
+                sellerName = seller != null ? $"{seller.FirstName} {seller.LastName}" : null,
+                buyerNationalCode = buyer?.NationalCode,
+                buyerName = buyer != null ? $"{buyer.FirstName} {buyer.LastName}" : null,
+                hasSeller = seller != null,
+                hasBuyer = buyer != null
             });
         }
 
@@ -450,51 +675,101 @@ namespace CarShowroom.Controllers
 
                 var car = await _context.Cars
                     .Include(c => c.Customer)
+                    .Include(c => c.CustomerCars)
+                        .ThenInclude(cc => cc.Customer)
                     .FirstOrDefaultAsync(c => c.ChassisNumber == chassisNumber);
 
                 if (car == null)
                     return Json(new { exists = false });
 
-                bool isAvailable = false;
+                // ===== بررسی روابط از هر دو منبع =====
+                bool hasSeller = false;
+                bool hasBuyer = false;
                 bool isAssignedToThisCustomer = false;
                 string ownerNationalCode = "";
                 string ownerName = "";
                 string ownerType = "";
                 string statusMessage = "";
-                string statusType = ""; // available, assigned, seller, buyer
+                string statusType = "";
 
-                if (car.Customer == null)
+                // 1. بررسی در رابطه قدیمی
+                if (car.Customer != null)
                 {
-                    // خودرو بدون مالک
-                    isAvailable = true;
+                    if (car.Customer.Type == CustomerType.Seller)
+                        hasSeller = true;
+                    else if (car.Customer.Type == CustomerType.Buyer)
+                        hasBuyer = true;
+
+                    if (currentCustomerId.HasValue && car.Customer.Id == currentCustomerId.Value)
+                    {
+                        isAssignedToThisCustomer = true;
+                        ownerNationalCode = car.Customer.NationalCode;
+                        ownerName = $"{car.Customer.FirstName} {car.Customer.LastName}";
+                        ownerType = car.Customer.Type == CustomerType.Buyer ? "خریدار" : "فروشنده";
+                    }
+                }
+
+                // 2. بررسی در رابطه جدید
+                if (car.CustomerCars != null && car.CustomerCars.Any())
+                {
+                    foreach (var cc in car.CustomerCars)
+                    {
+                        if (cc.RelationType == "Seller")
+                            hasSeller = true;
+                        else if (cc.RelationType == "Buyer")
+                            hasBuyer = true;
+
+                        if (currentCustomerId.HasValue && cc.CustomerId == currentCustomerId.Value)
+                        {
+                            isAssignedToThisCustomer = true;
+                            ownerNationalCode = cc.Customer?.NationalCode ?? "";
+                            ownerName = cc.Customer != null ? $"{cc.Customer.FirstName} {cc.Customer.LastName}" : "";
+                            ownerType = cc.RelationType == "Seller" ? "فروشنده" : "خریدار";
+                        }
+                    }
+                }
+
+                // ===== تعیین وضعیت =====
+                if (!hasSeller && !hasBuyer)
+                {
                     statusMessage = "✓ خودرو بدون مالک است - قابل ثبت برای فروشنده و خریدار";
                     statusType = "available";
                 }
-                else if (currentCustomerId.HasValue && car.Customer.Id == currentCustomerId.Value)
+                else if (isAssignedToThisCustomer)
                 {
-                    // خودرو به همین مشتری تعلق دارد
-                    isAssignedToThisCustomer = true;
-                    ownerNationalCode = car.Customer.NationalCode;
-                    ownerName = $"{car.Customer.FirstName} {car.Customer.LastName}";
-                    ownerType = car.Customer.Type == CustomerType.Buyer ? "خریدار" : "فروشنده";
                     statusMessage = $"✓ این خودرو به همین مشتری ({ownerName}) تعلق دارد";
                     statusType = "assigned";
                 }
-                else if (car.Customer.Type == CustomerType.Seller)
+                else if (hasSeller && !hasBuyer)
                 {
-                    // خودرو به فروشنده تعلق دارد
-                    ownerNationalCode = car.Customer.NationalCode;
-                    ownerName = $"{car.Customer.FirstName} {car.Customer.LastName}";
-                    ownerType = "فروشنده";
+                    var seller = car.CustomerCars?.FirstOrDefault(cc => cc.RelationType == "Seller")?.Customer
+                                 ?? car.Customer;
+
+                    if (seller != null)
+                    {
+                        ownerNationalCode = seller.NationalCode;
+                        ownerName = $"{seller.FirstName} {seller.LastName}";
+                        ownerType = "فروشنده";
+                    }
                     statusMessage = $"ℹ️ این خودرو به فروشنده ({ownerName}) تعلق دارد - فقط خریدار می‌تواند ثبت کند";
                     statusType = "seller";
                 }
-                else // Buyer
+                else if (hasSeller && hasBuyer)
                 {
-                    // خودرو به خریدار تعلق دارد (قبلاً فروخته شده)
-                    ownerNationalCode = car.Customer.NationalCode;
-                    ownerName = $"{car.Customer.FirstName} {car.Customer.LastName}";
-                    ownerType = "خریدار";
+                    statusMessage = $"❌ این خودرو قبلاً به فروشنده و خریدار متصل شده است و قابل ثبت مجدد نیست";
+                    statusType = "complete";
+                }
+                else if (!hasSeller && hasBuyer)
+                {
+                    var buyer = car.CustomerCars?.FirstOrDefault(cc => cc.RelationType == "Buyer")?.Customer
+                                ?? car.Customer;
+
+                    if (buyer != null)
+                    {
+                        ownerNationalCode = buyer.NationalCode;
+                        ownerName = $"{buyer.FirstName} {buyer.LastName}";
+                        ownerType = "خریدار";
+                    }
                     statusMessage = $"❌ این خودرو قبلاً به خریدار ({ownerName}) فروخته شده است و قابل فروش مجدد نیست";
                     statusType = "buyer";
                 }
@@ -506,13 +781,15 @@ namespace CarShowroom.Controllers
                     licensePlate = car.LicensePlate ?? "",
                     color = car.Color ?? "",
                     model = car.Model ?? "",
-                    isAvailable = isAvailable,
+                    isAvailable = !hasSeller && !hasBuyer,
                     isAssignedToThisCustomer = isAssignedToThisCustomer,
                     ownerNationalCode = ownerNationalCode,
                     ownerName = ownerName,
                     ownerType = ownerType,
                     statusMessage = statusMessage,
-                    statusType = statusType
+                    statusType = statusType,
+                    hasSeller = hasSeller,
+                    hasBuyer = hasBuyer
                 });
             }
             catch (Exception ex)
@@ -529,13 +806,55 @@ namespace CarShowroom.Controllers
 
             var car = await _context.Cars
                 .Include(c => c.Customer)
+                .Include(c => c.CustomerCars)
                 .FirstOrDefaultAsync(c => c.ChassisNumber == chassisNumber);
 
             if (car == null)
                 return Json(new { available = false, message = "شماره شاسی معتبر نیست" });
 
-            if (car.Customer != null && (!currentCustomerId.HasValue || car.Customer.Id != currentCustomerId.Value))
-                return Json(new { available = false, message = "این خودرو قبلاً به مشتری دیگری اختصاص داده شده است" });
+            bool hasSeller = false;
+            bool hasBuyer = false;
+            bool isAssigned = false;
+
+            if (car.Customer != null)
+            {
+                if (currentCustomerId.HasValue && car.Customer.Id == currentCustomerId.Value)
+                    isAssigned = true;
+
+                if (car.Customer.Type == CustomerType.Seller)
+                    hasSeller = true;
+                else if (car.Customer.Type == CustomerType.Buyer)
+                    hasBuyer = true;
+            }
+
+            if (car.CustomerCars != null && car.CustomerCars.Any())
+            {
+                foreach (var cc in car.CustomerCars)
+                {
+                    if (currentCustomerId.HasValue && cc.CustomerId == currentCustomerId.Value)
+                        isAssigned = true;
+
+                    if (cc.RelationType == "Seller")
+                        hasSeller = true;
+                    else if (cc.RelationType == "Buyer")
+                        hasBuyer = true;
+                }
+            }
+
+            if (isAssigned)
+                return Json(new { available = true, message = "خودرو به این مشتری تعلق دارد" });
+
+            if (!hasSeller && !hasBuyer)
+                return Json(new { available = true, message = "خودرو بدون مالک است" });
+
+            if (hasSeller && !hasBuyer)
+                return Json(new { available = true, message = "خودرو به فروشنده تعلق دارد - خریدار می‌تواند ثبت کند" });
+
+            if (hasSeller && hasBuyer)
+                return Json(new { available = false, message = "خودرو قبلاً به فروشنده و خریدار متصل شده است" });
+
+            if (!hasSeller && hasBuyer)
+                return Json(new { available = false, message = "خودرو قبلاً به خریدار فروخته شده است" });
 
             return Json(new { available = true, message = "" });
         }
@@ -545,24 +864,37 @@ namespace CarShowroom.Controllers
         private void LoadAllCarsForEdit(int customerId, string selectedChassisNumber = null)
         {
             var allCars = _context.Cars
-                .Include(c => c.Customer)
                 .Select(c => new
                 {
                     c.ChassisNumber,
                     DisplayText = $"{c.Name} - {c.ChassisNumber} - {(c.LicensePlate ?? "بدون پلاک")}",
-                    IsAssignedToThisCustomer = c.Customer != null && c.Customer.Id == customerId,
-                    IsAvailable = c.Customer == null
                 })
                 .ToList();
 
+            // دریافت روابط موجود برای مشتری
+            var customerRelations = _context.CustomerCars
+                .Where(cc => cc.CustomerId == customerId)
+                .Select(cc => cc.CarChassisNumber)
+                .ToList();
+
+            // همچنین بررسی فیلد قدیمی
+            var customer = _context.Customers.Find(customerId);
+            if (customer != null && !string.IsNullOrEmpty(customer.CarChassisNumber))
+            {
+                if (!customerRelations.Contains(customer.CarChassisNumber))
+                    customerRelations.Add(customer.CarChassisNumber);
+            }
+
+            var selected = selectedChassisNumber ?? customerRelations.FirstOrDefault();
+
             ViewBag.AllCars = new SelectList(
-                allCars
-                    .Where(c => c.IsAvailable || c.IsAssignedToThisCustomer)
-                    .Select(c => new { c.ChassisNumber, c.DisplayText }),
+                allCars.Select(c => new { c.ChassisNumber, c.DisplayText }),
                 "ChassisNumber",
                 "DisplayText",
-                selectedChassisNumber ?? allCars.FirstOrDefault(c => c.IsAssignedToThisCustomer)?.ChassisNumber
+                selected
             );
+
+            ViewBag.CurrentCarChassisNumber = selected;
         }
 
         private bool CustomerExists(int id)

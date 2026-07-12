@@ -13,6 +13,50 @@
         var pc = new System.Globalization.PersianCalendar();
         return $"{pc.GetYear(dt)}/{pc.GetMonth(dt):D2}/{pc.GetDayOfMonth(dt):D2}";
     }
+
+    // ===== متد دریافت خودروهای مشتری از CustomerCars =====
+    public List<Car> GetCustomerCars(Customer customer)
+    {
+        var cars = new List<Car>();
+
+        // خودرو از رابطه قدیمی (One-to-One) - برای داده‌های قبلی
+        if (customer.Car != null)
+            cars.Add(customer.Car);
+
+        // خودروها از رابطه جدید (Many-to-Many) - از جدول CustomerCars
+        if (customer.CustomerCars != null)
+        {
+            foreach (var cc in customer.CustomerCars)
+            {
+                if (cc.Car != null && !cars.Any(c => c.ChassisNumber == cc.Car.ChassisNumber))
+                    cars.Add(cc.Car);
+            }
+        }
+
+        return cars;
+    }
+
+    // ===== متد نمایش وضعیت خودرو =====
+    public string GetCarStatus(Car car, Customer customer)
+    {
+        // بررسی در رابطه جدید (CustomerCars)
+        if (customer.CustomerCars != null)
+        {
+            var relation = customer.CustomerCars.FirstOrDefault(cc => cc.CarChassisNumber == car.ChassisNumber);
+            if (relation != null)
+            {
+                return relation.RelationType == "Seller" ? "فروشنده" : "خریدار";
+            }
+        }
+
+        // بررسی در رابطه قدیمی (برای داده‌های قبلی)
+        if (customer.Car != null && customer.Car.ChassisNumber == car.ChassisNumber)
+        {
+            return customer.Type == CustomerType.Seller ? "فروشنده" : "خریدار";
+        }
+
+        return "نامشخص";
+    }
 }
 
 <style>
@@ -326,6 +370,7 @@
         font-weight: 600;
         font-size: 14px;
         min-width: 90px;
+        flex-shrink: 0;
     }
 
     .customer-detail-value {
@@ -334,7 +379,7 @@
         font-size: 15px;
     }
 
-        /* ===== شماره شاسی ===== */
+        /* ===== شماره شاسی - جعبه برجسته (مثل قبل) ===== */
         .customer-detail-value.chassis-box {
             font-weight: 900;
             font-size: 18px;
@@ -367,6 +412,55 @@
             color: #dc3545;
             font-weight: 700;
         }
+
+    /* ===== Badge خودرو ===== */
+    .badge-seller {
+        background: #dc3545;
+        color: white;
+        padding: 2px 10px;
+        border-radius: 12px;
+        font-size: 10px;
+        display: inline-block;
+    }
+
+    .badge-buyer {
+        background: #007bff;
+        color: white;
+        padding: 2px 10px;
+        border-radius: 12px;
+        font-size: 10px;
+        display: inline-block;
+    }
+
+    .car-item {
+        display: inline-block;
+        background: #f8fafc;
+        padding: 4px 12px;
+        border-radius: 6px;
+        width: 100%;
+        text-align: center;
+        font-size: 12px;
+        margin-bottom: 4px;
+        border-right: 3px solid #667eea;
+    }
+
+        .car-item:last-child {
+            margin-bottom: 0;
+        }
+
+    .car-chassis-box {
+        font-weight: 900;
+        font-size: 16px;
+        color: #1a1a2e;
+        background: #f0f3f8;
+        padding: 2px 12px;
+        border-radius: 6px;
+        border: 2px solid #d0d5dd;
+        font-family: 'Courier New', monospace;
+        letter-spacing: 1px;
+        display: inline-block;
+        direction: ltr;
+    }
 
     .customer-actions {
         padding: 15px 20px;
@@ -514,6 +608,11 @@
                 font-size: 15px;
                 padding: 4px 12px;
             }
+
+        .car-chassis-box {
+            font-size: 14px;
+            padding: 2px 10px;
+        }
     }
 
     @@media (max-width: 480px) {
@@ -574,6 +673,11 @@
                 font-size: 13px;
                 padding: 3px 10px;
             }
+
+        .car-chassis-box {
+            font-size: 12px;
+            padding: 2px 8px;
+        }
 
         .btn-action {
             font-size: 11px;
@@ -645,6 +749,9 @@
     <div class="row">
         @foreach (var item in Model)
         {
+            var customerCars = GetCustomerCars(item);
+            var carCount = customerCars.Count;
+
             <div class="col-md-4 col-lg-3">
                 <div class="customer-card">
                     <!-- بخش تصویر/آواتار -->
@@ -668,10 +775,10 @@
                             </span>
                         }
 
-                        @if (item.Car != null)
+                        @if (carCount > 0)
                         {
                             <span class="car-badge">
-                                <i class="bi bi-car-front"></i> @item.Car.Name
+                                <i class="bi bi-car-front"></i> @carCount خودرو
                             </span>
                         }
                     </div>
@@ -712,11 +819,36 @@
                             </span>
                         </div>
 
-                        @if (!string.IsNullOrEmpty(item.Car?.ChassisNumber))
+                        <!-- ===== نمایش شماره شاسی خودرو (مثل قبل) ===== -->
+                        @if (carCount > 0)
+                        {
+                            <div class="customer-detail" style="flex-direction: column; align-items: stretch; gap: 4px;">
+                                <span class="customer-detail-label" style="width: 100%;">
+                                    <i class="bi bi-car-front"></i> خودروها (@carCount):
+                                </span>
+                                <span class="customer-detail-value" style="width: 100%; display: flex; flex-direction: column; gap: 4px; align-items: stretch;">
+                                    @foreach (var car in customerCars)
+                                    {
+                                        var status = GetCarStatus(car, item);
+                                        <span class="car-item">
+                                            <span style="font-weight: 600;">@car.Name</span>
+                                            <!-- ===== شماره شاسی با جعبه برجسته (مثل قبل) ===== -->
+                                            <span class="car-chassis-box">@car.ChassisNumber</span>
+                                            <span class="@(status == "فروشنده" ? "badge-seller" : "badge-buyer")">
+                                                @status
+                                            </span>
+                                        </span>
+                                    }
+                                </span>
+                            </div>
+                        }
+                        else
                         {
                             <div class="customer-detail">
-                                <span class="customer-detail-label">شماره شاسی:</span>
-                                <span class="customer-detail-value chassis-box">@item.Car.ChassisNumber</span>
+                                <span class="customer-detail-label">
+                                    <i class="bi bi-car-front"></i> خودرو:
+                                </span>
+                                <span class="customer-detail-value" style="color: #94a3b8; font-style: italic;">بدون خودرو</span>
                             </div>
                         }
 

@@ -5,17 +5,14 @@ using System.ComponentModel.DataAnnotations.Schema;
 
 namespace CarShowroom.Models
 {
-
-
     public enum CustomerType
     {
-        [Display(Name = "خریدار")]
+        [Display(Name = "فروشنده")]
         Seller = 1,
 
-        [Display(Name = "فروشنده")]
+        [Display(Name = "خریدار")]
         Buyer = 2
     }
-
 
     public class Customer
     {
@@ -45,10 +42,9 @@ namespace CarShowroom.Models
         [Display(Name = "آدرس")]
         public string? Address { get; set; }
 
+        // ===== فیلدهای قدیمی (برای داده‌های قبلی - One-to-One) =====
+        [StringLength(50)]
         public string? CarChassisNumber { get; set; }
-
-        [Display(Name = "نوع مشتری")]
-        public CustomerType Type { get; set; } = CustomerType.Seller;
 
         public DateTime? CreateAt { get; set; } = DateTime.Now;
 
@@ -57,12 +53,67 @@ namespace CarShowroom.Models
         [Display(Name = "تاریخ خرید")]
         public DateTime? BuyAt { get; set; }
 
+        [Display(Name = "نوع مشتری")]
+        public CustomerType Type { get; set; } = CustomerType.Seller;
+
+        // ===== رابطه قدیمی One-to-One (برای داده‌های قبلی) =====
         [ForeignKey("CarChassisNumber")]
         public virtual Car? Car { get; set; }
+
+        // ===== رابطه جدید Many-to-Many =====
+        public virtual ICollection<CustomerCar> CustomerCars { get; set; } = new List<CustomerCar>();
 
         public virtual ICollection<Document>? Documents { get; set; }
 
         [NotMapped]
         public string FullName => $"{FirstName} {LastName}";
+
+        // ===== متدهای کمکی =====
+
+        /// <summary>
+        /// دریافت تمام خودروهای مرتبط با مشتری (از هر دو منبع)
+        /// </summary>
+        [NotMapped]
+        public List<Car> AllCars
+        {
+            get
+            {
+                var cars = new List<Car>();
+
+                // خودرو از رابطه قدیمی (One-to-One)
+                if (Car != null)
+                    cars.Add(Car);
+
+                // خودروها از رابطه جدید (Many-to-Many)
+                if (CustomerCars != null)
+                {
+                    foreach (var cc in CustomerCars)
+                    {
+                        if (cc.Car != null && !cars.Any(c => c.ChassisNumber == cc.Car.ChassisNumber))
+                            cars.Add(cc.Car);
+                    }
+                }
+
+                return cars;
+            }
+        }
+
+        /// <summary>
+        /// بررسی اینکه آیا مشتری این خودرو را دارد (از هر دو منبع)
+        /// </summary>
+        public bool HasCar(string chassisNumber)
+        {
+            // بررسی در رابطه قدیمی
+            if (CarChassisNumber == chassisNumber)
+                return true;
+
+            // بررسی در رابطه جدید
+            if (CustomerCars != null)
+            {
+                return CustomerCars.Any(cc => cc.CarChassisNumber == chassisNumber);
+            }
+
+            return false;
+        }
     }
 }

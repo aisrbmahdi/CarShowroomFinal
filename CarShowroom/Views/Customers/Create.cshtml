@@ -654,6 +654,10 @@
     }
 
     <script>
+        // ===== متغیرهای سراسری =====
+        var currentCarStatus = '';
+        var currentStatusType = '';
+
         // ===== توابع کمکی =====
         function isValidPersianDate(dateStr) {
             if (!dateStr || dateStr.trim() === '' || dateStr === '0000/00/00') return true;
@@ -757,6 +761,8 @@
                 carInput.removeClass('valid invalid is-valid is-invalid');
                 hideMessage();
                 $('#carDetails').hide();
+                currentCarStatus = '';
+                currentStatusType = '';
                 return;
             }
 
@@ -772,6 +778,10 @@
                 },
                 success: function(response) {
                     if (response.exists) {
+                        // ===== ذخیره وضعیت خودرو =====
+                        currentCarStatus = response.statusMessage || '';
+                        currentStatusType = response.statusType || '';
+
                         var plateHtml = createVisualPlate(response.licensePlate || '-');
                         var statusText = '';
                         var messageText = '';
@@ -788,13 +798,11 @@
                         // ===== وضعیت 2: خودرو به فروشنده تعلق دارد =====
                         else if (response.statusType === 'seller') {
                             if (isBuyer) {
-                                // ✅ خریدار می‌تواند بخرد
                                 statusText = '<span style="color: #007bff; font-weight: 600;">ℹ️ این خودرو به فروشنده (' + response.ownerName + ') تعلق دارد - خریدار مجاز به خرید است</span>';
                                 messageText = 'ℹ️ این خودرو به فروشنده (' + response.ownerName + ') تعلق دارد و خریدار می‌تواند آن را خریداری کند';
                                 messageType = 'buyer-allowed';
                                 isValid = true;
                             } else {
-                                // ❌ فروشنده نمی‌تواند ثبت کند
                                 statusText = '<span style="color: #dc3545; font-weight: 600;">✗ این خودرو به فروشنده (' + response.ownerName + ') تعلق دارد - فروشنده نمی‌تواند ثبت کند</span>';
                                 messageText = '❌ این خودرو به فروشنده (' + response.ownerName + ') تعلق دارد و فقط خریدار می‌تواند آن را خریداری کند';
                                 messageType = 'error';
@@ -803,18 +811,17 @@
                         }
                         // ===== وضعیت 3: خودرو به خریدار تعلق دارد (قبلاً فروخته شده) =====
                         else if (response.statusType === 'buyer') {
-                            // ❌ هیچ کس نمی‌تواند ثبت کند (قابل فروش مجدد نیست)
                             statusText = '<span style="color: #dc3545; font-weight: 600;">✗ این خودرو قبلاً به خریدار (' + response.ownerName + ') فروخته شده است و قابل فروش مجدد نیست</span>';
                             messageText = '❌ این خودرو قبلاً به خریدار (' + response.ownerName + ') فروخته شده است و قابل فروش مجدد نیست';
                             messageType = 'not-available';
                             isValid = false;
                         }
-                        // ===== وضعیت 4: خودرو به همین مشتری تعلق دارد (فقط برای Edit) =====
-                        else if (response.statusType === 'assigned') {
-                            statusText = '<span style="color: #004085; font-weight: 600;">✓ این خودرو به همین مشتری تعلق دارد</span>';
-                            messageText = '✓ این خودرو به همین مشتری تعلق دارد';
-                            messageType = 'assigned-to-this';
-                            isValid = true;
+                        // ===== وضعیت 4: کامل شده (فروشنده و خریدار) =====
+                        else if (response.statusType === 'complete') {
+                            statusText = '<span style="color: #dc3545; font-weight: 600;">✗ این خودرو قبلاً به فروشنده و خریدار متصل شده است</span>';
+                            messageText = '❌ این خودرو قبلاً به فروشنده و خریدار متصل شده است و قابل ثبت مجدد نیست';
+                            messageType = 'not-available';
+                            isValid = false;
                         }
 
                         if (isValid) {
@@ -837,12 +844,16 @@
                         carInput.removeClass('valid is-valid').addClass('invalid is-invalid');
                         showMessage('❌ شماره شاسی وارد شده در سیستم ثبت نشده است', 'error');
                         $('#carDetails').hide();
+                        currentCarStatus = '';
+                        currentStatusType = '';
                     }
                 },
                 error: function() {
                     carInput.removeClass('valid invalid is-valid is-invalid');
                     showMessage('❌ خطا در ارتباط با سرور', 'error');
                     $('#carDetails').hide();
+                    currentCarStatus = '';
+                    currentStatusType = '';
                 }
             });
         }
@@ -885,6 +896,8 @@
                     carInput.removeClass('valid invalid is-valid is-invalid');
                     hideMessage();
                     $('#carDetails').hide();
+                    currentCarStatus = '';
+                    currentStatusType = '';
                     return;
                 }
                 typingTimer = setTimeout(checkCar, doneTypingInterval);
@@ -906,15 +919,18 @@
                     carInput.removeClass('valid invalid is-valid is-invalid');
                     hideMessage();
                     $('#carDetails').hide();
+                    currentCarStatus = '';
+                    currentStatusType = '';
                 }
             });
 
-            // ===== اعتبارسنجی فرم =====
+            // ===== اعتبارسنجی فرم با استفاده از currentStatusType =====
             $('#customerForm').on('submit', function(e) {
                 var buyAtPersian = $('#BuyAt_Persian').val().trim();
                 var buyAtTime = $('#BuyAt_Time').val().trim();
                 var buyAtError = $('#BuyAtError');
 
+                // اعتبارسنجی تاریخ
                 if (buyAtPersian && !isValidPersianDate(buyAtPersian)) {
                     buyAtError.text('فرمت تاریخ خرید صحیح نیست. مثال: 1404/01/15');
                     e.preventDefault();
@@ -939,31 +955,37 @@
                     return false;
                 }
 
-                // اعتبارسنجی خودرو
+                // ===== اعتبارسنجی خودرو با استفاده از currentStatusType =====
                 var chassisNumber = carInput.val().trim();
                 if (chassisNumber) {
                     var customerType = parseInt($('#Type').val());
                     var isBuyer = (customerType === 2);
-                    var statusType = $('#displayStatus').html();
 
                     // اگر خودرو به خریدار تعلق دارد (قابل فروش مجدد نیست)
-                    if (statusType && statusType.includes('قابل فروش مجدد نیست')) {
+                    if (currentStatusType === 'buyer' || currentStatusType === 'complete') {
                         e.preventDefault();
                         alert('❌ این خودرو قبلاً به خریدار فروخته شده است و قابل فروش مجدد نیست');
                         return false;
                     }
 
                     // اگر خودرو به فروشنده تعلق دارد و کاربر فروشنده است
-                    if (!isBuyer && statusType && statusType.includes('فروشنده')) {
+                    if (!isBuyer && currentStatusType === 'seller') {
                         e.preventDefault();
                         alert('❌ فروشنده نمی‌تواند خودرویی را ثبت کند که به فروشنده دیگری تعلق دارد');
                         return false;
                     }
 
-                    // اگر خودرو معتبر نیست
-                    if (carInput.hasClass('is-invalid')) {
+                    // اگر خودرو معتبر نیست (دقیقاً مطمئن شوید که وجود دارد و وضعیت آن مشخص است)
+                    if (carInput.hasClass('is-invalid') && currentStatusType !== 'seller' && currentStatusType !== 'buyer' && currentStatusType !== 'complete') {
                         e.preventDefault();
                         alert('❌ شماره شاسی وارد شده معتبر نیست');
+                        return false;
+                    }
+
+                    // اگر خودرو موجود نیست (شماره شاسی در سیستم ثبت نشده)
+                    if (!currentStatusType && carInput.hasClass('is-invalid')) {
+                        e.preventDefault();
+                        alert('❌ شماره شاسی وارد شده در سیستم ثبت نشده است');
                         return false;
                     }
                 }

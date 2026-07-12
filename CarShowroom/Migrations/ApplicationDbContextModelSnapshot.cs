@@ -167,6 +167,10 @@ namespace CarShowroom.Migrations
 
                     b.HasIndex("CarPositionId");
 
+                    b.HasIndex("CustomerId")
+                        .IsUnique()
+                        .HasFilter("[CustomerId] IS NOT NULL");
+
                     b.ToTable("Cars");
                 });
 
@@ -199,13 +203,13 @@ namespace CarShowroom.Migrations
                         new
                         {
                             Id = 1,
-                            CreateAt = new DateTime(2026, 7, 11, 22, 56, 10, 1, DateTimeKind.Local).AddTicks(5858),
+                            CreateAt = new DateTime(2026, 7, 12, 1, 15, 30, 433, DateTimeKind.Local).AddTicks(4846),
                             Name = "پارکینگ"
                         },
                         new
                         {
                             Id = 2,
-                            CreateAt = new DateTime(2026, 7, 11, 22, 56, 10, 1, DateTimeKind.Local).AddTicks(5901),
+                            CreateAt = new DateTime(2026, 7, 12, 1, 15, 30, 433, DateTimeKind.Local).AddTicks(4889),
                             Name = "خروج از پارکینگ"
                         });
                 });
@@ -226,6 +230,7 @@ namespace CarShowroom.Migrations
                         .HasColumnType("datetime2");
 
                     b.Property<string>("CarChassisNumber")
+                        .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
 
                     b.Property<DateTime?>("CreateAt")
@@ -263,11 +268,41 @@ namespace CarShowroom.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("CarChassisNumber")
-                        .IsUnique()
-                        .HasFilter("[CarChassisNumber] IS NOT NULL");
-
                     b.ToTable("Customers");
+                });
+
+            modelBuilder.Entity("CarShowroom.Models.CustomerCar", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime?>("AssignedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CarChassisNumber")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<int>("CustomerId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("RelationType")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CarChassisNumber");
+
+                    b.HasIndex("CustomerId", "CarChassisNumber", "RelationType")
+                        .IsUnique();
+
+                    b.ToTable("CustomerCars");
                 });
 
             modelBuilder.Entity("CarShowroom.Models.Document", b =>
@@ -387,13 +422,13 @@ namespace CarShowroom.Migrations
                         new
                         {
                             Id = 1,
-                            CreateAt = new DateTime(2026, 7, 11, 22, 56, 10, 1, DateTimeKind.Local).AddTicks(6009),
+                            CreateAt = new DateTime(2026, 7, 12, 1, 15, 30, 433, DateTimeKind.Local).AddTicks(4992),
                             Name = "وکالت رسمی"
                         },
                         new
                         {
                             Id = 2,
-                            CreateAt = new DateTime(2026, 7, 11, 22, 56, 10, 1, DateTimeKind.Local).AddTicks(6011),
+                            CreateAt = new DateTime(2026, 7, 12, 1, 15, 30, 433, DateTimeKind.Local).AddTicks(4995),
                             Name = "وکالت قطعی"
                         });
                 });
@@ -543,19 +578,35 @@ namespace CarShowroom.Migrations
                         .HasForeignKey("CarPositionId")
                         .OnDelete(DeleteBehavior.SetNull);
 
+                    b.HasOne("CarShowroom.Models.Customer", "Customer")
+                        .WithOne("Car")
+                        .HasForeignKey("CarShowroom.Models.Car", "CustomerId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.Navigation("Agent");
 
                     b.Navigation("CarPosition");
+
+                    b.Navigation("Customer");
                 });
 
-            modelBuilder.Entity("CarShowroom.Models.Customer", b =>
+            modelBuilder.Entity("CarShowroom.Models.CustomerCar", b =>
                 {
                     b.HasOne("CarShowroom.Models.Car", "Car")
-                        .WithOne("Customer")
-                        .HasForeignKey("CarShowroom.Models.Customer", "CarChassisNumber")
-                        .OnDelete(DeleteBehavior.SetNull);
+                        .WithMany("CustomerCars")
+                        .HasForeignKey("CarChassisNumber")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CarShowroom.Models.Customer", "Customer")
+                        .WithMany("CustomerCars")
+                        .HasForeignKey("CustomerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
 
                     b.Navigation("Car");
+
+                    b.Navigation("Customer");
                 });
 
             modelBuilder.Entity("CarShowroom.Models.Document", b =>
@@ -636,11 +687,15 @@ namespace CarShowroom.Migrations
 
             modelBuilder.Entity("CarShowroom.Models.Car", b =>
                 {
-                    b.Navigation("Customer");
+                    b.Navigation("CustomerCars");
                 });
 
             modelBuilder.Entity("CarShowroom.Models.Customer", b =>
                 {
+                    b.Navigation("Car");
+
+                    b.Navigation("CustomerCars");
+
                     b.Navigation("Documents");
                 });
 #pragma warning restore 612, 618

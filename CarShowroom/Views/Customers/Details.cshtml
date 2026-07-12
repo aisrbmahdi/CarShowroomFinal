@@ -50,6 +50,50 @@
         }
         return null;
     }
+
+    // ===== متد دریافت خودروهای مشتری از CustomerCars =====
+    public List<Car> GetCustomerCars(Customer customer)
+    {
+        var cars = new List<Car>();
+
+        // خودرو از رابطه قدیمی (One-to-One) - برای داده‌های قبلی
+        if (customer.Car != null)
+            cars.Add(customer.Car);
+
+        // خودروها از رابطه جدید (Many-to-Many) - از جدول CustomerCars
+        if (customer.CustomerCars != null)
+        {
+            foreach (var cc in customer.CustomerCars)
+            {
+                if (cc.Car != null && !cars.Any(c => c.ChassisNumber == cc.Car.ChassisNumber))
+                    cars.Add(cc.Car);
+            }
+        }
+
+        return cars;
+    }
+
+    // ===== متد نمایش وضعیت خودرو =====
+    public string GetCarStatus(Car car, Customer customer)
+    {
+        // بررسی در رابطه جدید (CustomerCars)
+        if (customer.CustomerCars != null)
+        {
+            var relation = customer.CustomerCars.FirstOrDefault(cc => cc.CarChassisNumber == car.ChassisNumber);
+            if (relation != null)
+            {
+                return relation.RelationType == "Seller" ? "فروشنده" : "خریدار";
+            }
+        }
+
+        // بررسی در رابطه قدیمی (برای داده‌های قبلی)
+        if (customer.Car != null && customer.Car.ChassisNumber == car.ChassisNumber)
+        {
+            return customer.Type == CustomerType.Seller ? "فروشنده" : "خریدار";
+        }
+
+        return "نامشخص";
+    }
 }
 
 <style>
@@ -295,6 +339,21 @@
         .info-value.type-seller {
             color: #dc3545;
             font-weight: 700;
+        }
+
+        /* ===== شماره شاسی ===== */
+        .info-value.chassis-box {
+            font-weight: 900;
+            font-size: 16px;
+            color: #1a1a2e;
+            background: #f0f3f8;
+            padding: 4px 14px;
+            border-radius: 6px;
+            border: 2px solid #d0d5dd;
+            font-family: 'Courier New', monospace;
+            letter-spacing: 1px;
+            display: inline-block;
+            direction: ltr;
         }
 
     /* Badge Styles */
@@ -670,10 +729,15 @@
                     </span>
                 }
 
-                @if (Model.Car != null)
+                @{
+                    var allCars = GetCustomerCars(Model);
+                    var carCount = allCars.Count;
+                }
+
+                @if (carCount > 0)
                 {
                     <span class="customer-badge">
-                        <i class="bi bi-car-front"></i> دارای خودرو: @Model.Car.Name
+                        <i class="bi bi-car-front"></i> دارای @carCount خودرو
                     </span>
                 }
                 else
@@ -783,15 +847,6 @@
                             </span>
                             <span class="info-value rtl">@ToPersianDateTime(Model.BuyAt)</span>
                         </div>
-                        @if (Model.Car != null)
-                        {
-                            <div class="info-row">
-                                <span class="info-label">
-                                    <i class="bi bi-grid-3x3-gap-fill"></i> شماره شاسی :
-                                </span>
-                                <span class="info-value">@Model.Car.ChassisNumber</span>
-                            </div>
-                        }
                         <div class="info-row">
                             <span class="info-label">
                                 <i class="bi bi-clock"></i> تاریخ ثبت :
@@ -801,70 +856,85 @@
                     </div>
                 </div>
 
-                <!-- Car Information Card (if exists) -->
+                <!-- ===== Cars Information Card (نمایش از CustomerCars) ===== -->
                 <div class="info-card" style="grid-column: span 1;">
                     <div class="card-header-pro">
                         <i class="bi bi-car-front"></i>
-                        <h4>اطلاعات خودرو</h4>
+                        <h4>خودروهای مشتری (@carCount)</h4>
                     </div>
                     <div class="card-body-pro">
-                        @if (Model.Car != null)
+                        @if (carCount > 0)
                         {
-                            var plateParts = ParseLicensePlate(Model.Car.LicensePlate);
-                            <div class="info-row">
-                                <span class="info-label">
-                                    <i class="bi bi-car-front"></i> نام خودرو :
-                                </span>
-                                <span class="info-value rtl">@Model.Car.Name</span>
-                            </div>
-                            <div class="info-row">
-                                <span class="info-label">
-                                    <i class="bi bi-card-text"></i> پلاک :
-                                </span>
-                                <span class="info-value">
-                                    @if (plateParts != null)
-                                    {
-                                        <div class="plate-display">
-                                            <div class="plate-top">
-                                                <span class="iran-text">I.R. IRAN</span>
-                                                <span class="flag-icon">🇮🇷</span>
-                                            </div>
-                                            <div class="plate-main">
-                                                <span class="num">@plateParts.Part1</span>
-                                                <span class="letter">@plateParts.Letter</span>
-                                                <span class="num">@plateParts.Part2</span>
-                                                <span class="iran-label">@plateParts.Iran</span>
-                                                <span class="num">@plateParts.Part3</span>
-                                            </div>
-                                            <div class="plate-bottom">
-                                                <span style="font-size: 4px; color: transparent;">.</span>
-                                            </div>
-                                        </div>
-                                    }
-                                    else
-                                    {
-                                        <span class="empty-value">—</span>
-                                    }
-                                </span>
-                            </div>
-                            <div class="info-row">
-                                <span class="info-label">
-                                    <i class="bi bi-palette"></i> رنگ :
-                                </span>
-                                <span class="info-value rtl">@(string.IsNullOrEmpty(Model.Car.Color) ? "—" : Model.Car.Color)</span>
-                            </div>
-                            <div class="info-row">
-                                <span class="info-label">
-                                    <i class="bi bi-calendar"></i> مدل :
-                                </span>
-                                <span class="info-value rtl">@(string.IsNullOrEmpty(Model.Car.Model) ? "—" : Model.Car.Model)</span>
-                            </div>
-                            <div class="info-row">
-                                <span class="info-label">
-                                    <i class="bi bi-grid-3x3-gap-fill"></i> شماره شاسی :
-                                </span>
-                                <span class="info-value">@Model.Car.ChassisNumber</span>
-                            </div>
+                            foreach (var car in allCars)
+                            {
+                                var status = GetCarStatus(car, Model);
+                                var plateParts = ParseLicensePlate(car.LicensePlate);
+
+                                <div style="border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px; margin-bottom: 12px; background: white;">
+                                    <div class="info-row" style="border-bottom: none; padding-bottom: 4px;">
+                                        <span class="info-label" style="min-width: 80px; font-size: 13px;">
+                                            <i class="bi bi-car-front"></i> نام خودرو :
+                                        </span>
+                                        <span class="info-value rtl" style="font-size: 15px; font-weight: 700;">@car.Name</span>
+                                    </div>
+
+                                    <div class="info-row" style="border-bottom: none; padding-bottom: 4px;">
+                                        <span class="info-label" style="min-width: 80px; font-size: 13px;">
+                                            <i class="bi bi-grid-3x3-gap-fill"></i> شماره شاسی :
+                                        </span>
+                                        <span class="info-value chassis-box">@car.ChassisNumber</span>
+                                    </div>
+
+                                    <div class="info-row" style="border-bottom: none; padding-bottom: 4px;">
+                                        <span class="info-label" style="min-width: 80px; font-size: 13px;">
+                                            <i class="bi bi-card-text"></i> پلاک :
+                                        </span>
+                                        <span class="info-value">
+                                            @if (plateParts != null)
+                                            {
+                                                <div class="plate-display" style="min-width: 140px; max-width: 200px;">
+                                                    <div class="plate-top">
+                                                        <span class="iran-text">I.R. IRAN</span>
+                                                        <span class="flag-icon">🇮🇷</span>
+                                                    </div>
+                                                    <div class="plate-main">
+                                                        <span class="num">@plateParts.Part1</span>
+                                                        <span class="letter">@plateParts.Letter</span>
+                                                        <span class="num">@plateParts.Part2</span>
+                                                        <span class="iran-label">@plateParts.Iran</span>
+                                                        <span class="num">@plateParts.Part3</span>
+                                                    </div>
+                                                    <div class="plate-bottom">
+                                                        <span style="font-size: 4px; color: transparent;">.</span>
+                                                    </div>
+                                                </div>
+                                            }
+                                            else
+                                            {
+                                                <span class="empty-value">—</span>
+                                            }
+                                        </span>
+                                    </div>
+
+                                    <div class="info-row" style="border-bottom: none; padding-bottom: 0;">
+                                        <span class="info-label" style="min-width: 80px; font-size: 13px;">
+                                            <i class="bi bi-info-circle"></i> وضعیت :
+                                        </span>
+                                        <span class="info-value" style="font-size: 14px;">
+                                            <span class="@(status == "فروشنده" ? "badge-seller" : "badge-buyer")" style="
+                                                        padding: 2px 12px;
+                                                        border-radius: 12px;
+                                                        font-size: 12px;
+                                                        font-weight: 600;
+                                                        display: inline-block;
+                                                        @(status == "فروشنده" ? "background: #dc3545; color: white;" : "background: #007bff; color: white;")
+                                                    ">
+                                                @status
+                                            </span>
+                                        </span>
+                                    </div>
+                                </div>
+                            }
                         }
                         else
                         {

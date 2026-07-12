@@ -17,105 +17,110 @@ namespace CarShowroom.Data
         public DbSet<Agent> Agents { get; set; }
         public DbSet<CarPosition> CarPositions { get; set; }
         public DbSet<PowerOfAttorneyType> PowerOfAttorneyTypes { get; set; }
-
         public DbSet<Note> Notes { get; set; }
-
+        public DbSet<CustomerCar> CustomerCars { get; set; }
 
         protected override void OnModelCreating(ModelBuilder builder)
         {
             base.OnModelCreating(builder);
 
-            // ==================== CAR CONFIGURATION ====================
+            // ============================================================
+            //  رابطه جدید Many-to-Many (CustomerCar)
+            // ============================================================
+            builder.Entity<CustomerCar>()
+                .HasKey(cc => cc.Id);
 
-            // Car → Agent (Many-to-One)
+            builder.Entity<CustomerCar>()
+                .HasOne(cc => cc.Customer)
+                .WithMany(c => c.CustomerCars)
+                .HasForeignKey(cc => cc.CustomerId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            builder.Entity<CustomerCar>()
+                .HasOne(cc => cc.Car)
+                .WithMany(c => c.CustomerCars)
+                .HasForeignKey(cc => cc.CarChassisNumber)
+                .HasPrincipalKey(c => c.ChassisNumber)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            // ایندکس برای جلوگیری از تکراری شدن
+            builder.Entity<CustomerCar>()
+                .HasIndex(cc => new { cc.CustomerId, cc.CarChassisNumber, cc.RelationType })
+                .IsUnique();
+
+            // ============================================================
+            //  رابطه قدیمی One-to-One (برای داده‌های قبلی)
+            // ============================================================
+            builder.Entity<Car>()
+                .HasOne(c => c.Customer)
+                .WithOne(c => c.Car)
+                .HasForeignKey<Car>(c => c.CustomerId)
+                .OnDelete(DeleteBehavior.SetNull);
+
+            // ============================================================
+            //  سایر تنظیمات
+            // ============================================================
+
+            // Car → Agent
             builder.Entity<Car>()
                 .HasOne(c => c.Agent)
-                .WithMany()  // Agent doesn't have a collection of Cars
+                .WithMany()
                 .HasForeignKey(c => c.AgentId)
                 .OnDelete(DeleteBehavior.SetNull);
 
-            // Car → CarPosition (Many-to-One)
+            // Car → CarPosition
             builder.Entity<Car>()
                 .HasOne(c => c.CarPosition)
-                .WithMany()  // CarPosition doesn't have a collection of Cars
+                .WithMany()
                 .HasForeignKey(c => c.CarPositionId)
                 .OnDelete(DeleteBehavior.SetNull);
 
-            // Car → Customer (One-to-One)
-            // Each Car can be owned by at most one Customer
-            // Each Customer can own at most one Car
-            builder.Entity<Car>()
-                .HasOne(c => c.Customer)
-                .WithOne(c => c.Car)  // Customer has one Car
-                .HasForeignKey<Customer>(c => c.CarChassisNumber)  // Foreign key is on Customer
-                .HasPrincipalKey<Car>(c => c.ChassisNumber)  // Primary key is on Car
-                .OnDelete(DeleteBehavior.SetNull);  // If Car is deleted, set Customer.CarChassisNumber to null
+            //// Customer - NationalCode unique
+            //builder.Entity<Customer>()
+            //    .HasIndex(c => c.NationalCode)
+            //    .IsUnique();
 
-            // ==================== CUSTOMER CONFIGURATION ====================
-
-            // REMOVE OR COMMENT OUT THIS BLOCK:
-            // Customer has a unique NationalCode
-            // builder.Entity<Customer>()
-            //     .HasIndex(c => c.NationalCode)
-            //     .IsUnique();
-
-            // Keep this one - it's for the CarChassisNumber foreign key
-            builder.Entity<Customer>()
-                .HasIndex(c => c.CarChassisNumber)
-                .IsUnique()
-                .HasFilter("[CarChassisNumber] IS NOT NULL");  // Only enforce uniqueness for non-null values
-
-            // ==================== DOCUMENT CONFIGURATION ====================
-
-            // Document → Customer (Many-to-One)
+            // Document configurations
             builder.Entity<Document>()
                 .HasOne(d => d.Customer)
-                .WithMany(c => c.Documents)  // Customer has many Documents
+                .WithMany(c => c.Documents)
                 .HasForeignKey(d => d.CustomerId)
-                .OnDelete(DeleteBehavior.Restrict);  // Prevent deletion of Customer if Documents exist
+                .OnDelete(DeleteBehavior.Restrict);
 
-            // Document → Car (Many-to-One)
             builder.Entity<Document>()
                 .HasOne(d => d.Car)
-                .WithMany()  // Car doesn't have a collection of Documents
+                .WithMany()
                 .HasForeignKey(d => d.CarChassisNumber)
                 .HasPrincipalKey(c => c.ChassisNumber)
-                .OnDelete(DeleteBehavior.Restrict);  // Prevent deletion of Car if Documents exist
+                .OnDelete(DeleteBehavior.Restrict);
 
-            // Document → PowerOfAttorneyType (Many-to-One)
             builder.Entity<Document>()
                 .HasOne(d => d.PowerOfAttorneyType)
-                .WithMany()  // PowerOfAttorneyType doesn't have a collection of Documents
+                .WithMany()
                 .HasForeignKey(d => d.PowerOfAttorneyTypeId)
-                .OnDelete(DeleteBehavior.Restrict);  // Prevent deletion of PowerOfAttorneyType if Documents exist
+                .OnDelete(DeleteBehavior.Restrict);
 
-            // ==================== AGENT CONFIGURATION ====================
-            // Agent has unique Name (optional)
+            // Agent
             builder.Entity<Agent>()
                 .HasIndex(a => a.Name)
                 .IsUnique();
 
-            // ==================== CAR POSITION CONFIGURATION ====================
-            // CarPosition has unique Name (optional)
+            // CarPosition
             builder.Entity<CarPosition>()
                 .HasIndex(cp => cp.Name)
                 .IsUnique();
 
-            // ==================== POWER OF ATTORNEY TYPE CONFIGURATION ====================
-            // PowerOfAttorneyType has unique Name (optional)
+            // PowerOfAttorneyType
             builder.Entity<PowerOfAttorneyType>()
                 .HasIndex(p => p.Name)
                 .IsUnique();
 
-            // ==================== SEED DATA (Optional) ====================
-
-            // Seed default CarPositions if they don't exist
+            // Seed Data
             builder.Entity<CarPosition>().HasData(
                 new CarPosition { Id = 1, Name = "پارکینگ" },
                 new CarPosition { Id = 2, Name = "خروج از پارکینگ" }
             );
 
-            // Seed default PowerOfAttorneyTypes if they don't exist
             builder.Entity<PowerOfAttorneyType>().HasData(
                 new PowerOfAttorneyType { Id = 1, Name = "وکالت رسمی" },
                 new PowerOfAttorneyType { Id = 2, Name = "وکالت قطعی" }
