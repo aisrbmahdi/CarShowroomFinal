@@ -13,18 +13,10 @@
         var pc = new System.Globalization.PersianCalendar();
         return $"{pc.GetYear(dt)}/{pc.GetMonth(dt):D2}/{pc.GetDayOfMonth(dt):D2}";
     }
-
-    public string GetCustomerImage(string name)
-    {
-        // تصویر پیش‌فرض برای مشتریان
-        return "/images/default-avatar.png";
-    }
 }
 
 <style>
-    /* ===== همان استایل‌های خودروها با تغییرات جزئی ===== */
-
-    /* Smaller Page Header */
+    /* ===== استایل‌های اصلی ===== */
     .page-header {
         background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
         border-radius: 16px;
@@ -246,6 +238,33 @@
             border: 1px solid rgba(255,255,255,0.1);
         }
 
+        /* ===== Badge نوع مشتری ===== */
+        .customer-image .type-badge {
+            position: absolute;
+            bottom: 10px;
+            right: 10px;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 600;
+            z-index: 2;
+            backdrop-filter: blur(4px);
+            border: 1px solid rgba(255,255,255,0.2);
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .customer-image .buyer-badge {
+            background: rgba(0, 123, 255, 0.85);
+            color: white;
+        }
+
+        .customer-image .seller-badge {
+            background: rgba(220, 53, 69, 0.85);
+            color: white;
+        }
+
         .customer-image .car-badge {
             position: absolute;
             bottom: 10px;
@@ -315,7 +334,7 @@
         font-size: 15px;
     }
 
-        /* ===== شماره شاسی - جعبه برجسته (مثل خودروها) ===== */
+        /* ===== شماره شاسی ===== */
         .customer-detail-value.chassis-box {
             font-weight: 900;
             font-size: 18px;
@@ -330,12 +349,23 @@
             direction: ltr;
         }
 
-        /* ===== شماره همراه و تلفن ثابت ===== */
+        /* ===== شماره همراه و تلفن ===== */
         .customer-detail-value.phone-value {
             direction: ltr;
             font-family: 'Courier New', monospace;
             font-weight: 600;
             font-size: 15px;
+        }
+
+        /* ===== نوع مشتری ===== */
+        .customer-detail-value.type-buyer {
+            color: #007bff;
+            font-weight: 700;
+        }
+
+        .customer-detail-value.type-seller {
+            color: #dc3545;
+            font-weight: 700;
         }
 
     .customer-actions {
@@ -554,23 +584,23 @@
 </style>
 
 <div class="container-fluid">
-    <!-- نمایش پیام‌های TempData -->
+    <!-- نمایش پیام‌ها -->
     @if (TempData["Success"] != null)
     {
         <div class="alert alert-success alert-dismissible fade show" role="alert">
-            @TempData["Success"]
+            <i class="bi bi-check-circle-fill me-2"></i> @TempData["Success"]
             <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
         </div>
     }
     @if (TempData["Error"] != null)
     {
         <div class="alert alert-danger alert-dismissible fade show" role="alert">
-            @TempData["Error"]
+            <i class="bi bi-exclamation-triangle-fill me-2"></i> @TempData["Error"]
             <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
         </div>
     }
 
-    <!-- Page Header -->
+    <!-- Header -->
     <div class="page-header">
         <div class="header-left">
             <div class="header-icon">
@@ -623,6 +653,21 @@
                         <span class="customer-badge">
                             <i class="bi bi-person-badge"></i> @item.NationalCode
                         </span>
+
+                        <!-- ===== Badge نوع مشتری ===== -->
+                        @if (item.Type == CustomerType.Buyer)
+                        {
+                            <span class="type-badge buyer-badge">
+                                <i class="bi bi-check-circle"></i> خریدار
+                            </span>
+                        }
+                        else
+                        {
+                            <span class="type-badge seller-badge">
+                                <i class="bi bi-x-circle"></i> فروشنده
+                            </span>
+                        }
+
                         @if (item.Car != null)
                         {
                             <span class="car-badge">
@@ -646,6 +691,25 @@
                         <div class="customer-detail">
                             <span class="customer-detail-label">تلفن ثابت:</span>
                             <span class="customer-detail-value phone-value">@(string.IsNullOrEmpty(item.LandlinePhone) ? "—" : item.LandlinePhone)</span>
+                        </div>
+
+                        <!-- ===== نمایش نوع مشتری ===== -->
+                        <div class="customer-detail">
+                            <span class="customer-detail-label">نوع مشتری:</span>
+                            <span class="customer-detail-value">
+                                @if (item.Type == CustomerType.Buyer)
+                                {
+                                    <span class="type-buyer">
+                                        <i class="bi bi-check-circle-fill"></i> خریدار
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="type-seller">
+                                        <i class="bi bi-x-circle-fill"></i> فروشنده
+                                    </span>
+                                }
+                            </span>
                         </div>
 
                         @if (!string.IsNullOrEmpty(item.Car?.ChassisNumber))

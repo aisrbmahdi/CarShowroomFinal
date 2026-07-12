@@ -60,16 +60,16 @@ namespace CarShowroom.Controllers
             return View();
         }
 
-        // POST: Customers/Create - مثل DocumentsController
+        // POST: Customers/Create
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create(
-            [Bind("NationalCode,FirstName,LastName,PhoneNumber,LandlinePhone,Address")] Customer customer,
+            [Bind("NationalCode,FirstName,LastName,PhoneNumber,LandlinePhone,Address,Type")] Customer customer,
             string selectedCarChassisNumber,
             string BuyAt_Persian,
             string BuyAt_Time)
         {
-            // ===== تبدیل تاریخ مثل DocumentsController =====
+            // ===== تبدیل تاریخ =====
             if (!string.IsNullOrWhiteSpace(BuyAt_Persian) && BuyAt_Persian != "0000/00/00")
             {
                 string timeValue = string.IsNullOrEmpty(BuyAt_Time) ? "00:00:00" : BuyAt_Time;
@@ -89,7 +89,6 @@ namespace CarShowroom.Controllers
                 customer.BuyAt = null;
             }
 
-            // ===== بقیه اعتبارسنجی‌ها =====
             if (ModelState.IsValid)
             {
                 if (!string.IsNullOrEmpty(selectedCarChassisNumber))
@@ -100,19 +99,44 @@ namespace CarShowroom.Controllers
 
                     if (existingCar != null)
                     {
+                        // ===== منطق انتقال خودرو =====
+
+                        // وضعیت 1: خودرو بدون مالک است
                         if (existingCar.Customer == null)
                         {
+                            // هر دو (فروشنده و خریدار) می‌توانند ثبت کنند
                             customer.CarChassisNumber = selectedCarChassisNumber;
                         }
-                        else
+                        // وضعیت 2: خودرو به فروشنده تعلق دارد
+                        else if (existingCar.Customer.Type == CustomerType.Seller)
                         {
-                            ModelState.AddModelError("", "این خودرو قبلاً به مشتری دیگری اختصاص داده شده است");
+                            // فقط خریدار می‌تواند ثبت کند (انتقال مالکیت)
+                            if (customer.Type == CustomerType.Buyer)
+                            {
+                                // خودرو را از فروشنده جدا می‌کنیم (فروشنده حذف نمی‌شود)
+                                var previousOwner = existingCar.Customer;
+                                previousOwner.CarChassisNumber = null;
+                                _context.Entry(previousOwner).State = EntityState.Modified;
+
+                                // خودرو را به خریدار جدید متصل می‌کنیم
+                                customer.CarChassisNumber = selectedCarChassisNumber;
+                            }
+                            else
+                            {
+                                ModelState.AddModelError("", "❌ این خودرو قبلاً توسط فروشنده دیگری ثبت شده است و فقط خریدار می‌تواند آن را خریداری کند");
+                                return View(customer);
+                            }
+                        }
+                        // وضعیت 3: خودرو به خریدار تعلق دارد (قبلاً فروخته شده)
+                        else if (existingCar.Customer.Type == CustomerType.Buyer)
+                        {
+                            ModelState.AddModelError("", "❌ این خودرو قبلاً به خریدار فروخته شده است و قابل فروش مجدد نیست");
                             return View(customer);
                         }
                     }
                     else
                     {
-                        ModelState.AddModelError("", "شماره شاسی وارد شده در سیستم ثبت نشده است");
+                        ModelState.AddModelError("", "❌ شماره شاسی وارد شده در سیستم ثبت نشده است");
                         return View(customer);
                     }
                 }
@@ -143,12 +167,12 @@ namespace CarShowroom.Controllers
             return View(customer);
         }
 
-        // POST: Customers/Edit/5 - مثل DocumentsController
+        // POST: Customers/Edit/5
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Edit(
             int id,
-            [Bind("Id,NationalCode,FirstName,LastName,PhoneNumber,LandlinePhone,Address")] Customer customer,
+            [Bind("Id,NationalCode,FirstName,LastName,PhoneNumber,LandlinePhone,Address,Type")] Customer customer,
             string selectedCarChassisNumber,
             string BuyAt_Persian,
             string BuyAt_Time)
@@ -156,7 +180,7 @@ namespace CarShowroom.Controllers
             if (id != customer.Id)
                 return NotFound();
 
-            // ===== تبدیل تاریخ مثل DocumentsController =====
+            // ===== تبدیل تاریخ =====
             DateTime? buyAt = null;
             if (!string.IsNullOrWhiteSpace(BuyAt_Persian) && BuyAt_Persian != "0000/00/00")
             {
@@ -186,6 +210,7 @@ namespace CarShowroom.Controllers
             if (existingCustomer == null)
                 return NotFound();
 
+            // به‌روزرسانی اطلاعات مشتری
             existingCustomer.NationalCode = customer.NationalCode;
             existingCustomer.FirstName = customer.FirstName;
             existingCustomer.LastName = customer.LastName;
@@ -193,11 +218,13 @@ namespace CarShowroom.Controllers
             existingCustomer.LandlinePhone = customer.LandlinePhone;
             existingCustomer.Address = customer.Address;
             existingCustomer.BuyAt = buyAt;
+            existingCustomer.Type = customer.Type;
 
             string oldChassis = existingCustomer.CarChassisNumber;
 
             if (string.IsNullOrWhiteSpace(selectedCarChassisNumber))
             {
+                // حذف خودرو از مشتری
                 if (!string.IsNullOrEmpty(oldChassis))
                 {
                     var oldCar = await _context.Cars
@@ -218,18 +245,57 @@ namespace CarShowroom.Controllers
 
                 if (newCar == null)
                 {
-                    ModelState.AddModelError("", "شماره شاسی وارد شده در سیستم ثبت نشده است");
+                    ModelState.AddModelError("", "❌ شماره شاسی وارد شده در سیستم ثبت نشده است");
                     LoadAllCarsForEdit(id, selectedCarChassisNumber);
                     return View(customer);
                 }
 
-                if (newCar.Customer != null && newCar.Customer.Id != id)
+                // ===== منطق جدید برای ویرایش =====
+                bool canAssign = false;
+                string errorMessage = "";
+
+                // اگر خودرو به همین مشتری تعلق دارد
+                if (newCar.Customer != null && newCar.Customer.Id == id)
                 {
-                    ModelState.AddModelError("", "این خودرو قبلاً به مشتری دیگری اختصاص داده شده است");
+                    canAssign = true;
+                }
+                // اگر خودرو بدون مالک است
+                else if (newCar.Customer == null)
+                {
+                    canAssign = true;
+                }
+                // اگر خودرو به فروشنده تعلق دارد
+                else if (newCar.Customer.Type == CustomerType.Seller)
+                {
+                    // فقط خریدار می‌تواند آن را بگیرد (انتقال مالکیت)
+                    if (customer.Type == CustomerType.Buyer)
+                    {
+                        canAssign = true;
+
+                        // خودرو را از فروشنده جدا می‌کنیم (فروشنده حذف نمی‌شود)
+                        var previousOwner = newCar.Customer;
+                        previousOwner.CarChassisNumber = null;
+                        _context.Entry(previousOwner).State = EntityState.Modified;
+                    }
+                    else
+                    {
+                        errorMessage = "❌ این خودرو قبلاً توسط فروشنده دیگری ثبت شده است و فقط خریدار می‌تواند آن را خریداری کند";
+                    }
+                }
+                // اگر خودرو به خریدار تعلق دارد (قبلاً فروخته شده)
+                else if (newCar.Customer.Type == CustomerType.Buyer)
+                {
+                    errorMessage = "❌ این خودرو قبلاً به خریدار فروخته شده است و قابل فروش مجدد نیست";
+                }
+
+                if (!canAssign)
+                {
+                    ModelState.AddModelError("", errorMessage);
                     LoadAllCarsForEdit(id, selectedCarChassisNumber);
                     return View(customer);
                 }
 
+                // اگر خودرو عوض شده و قبلاً خودروی دیگری داشت
                 if (!string.IsNullOrEmpty(oldChassis) && oldChassis != selectedCarChassisNumber)
                 {
                     var oldCar = await _context.Cars
@@ -393,25 +459,44 @@ namespace CarShowroom.Controllers
                 bool isAssignedToThisCustomer = false;
                 string ownerNationalCode = "";
                 string ownerName = "";
+                string ownerType = "";
+                string statusMessage = "";
+                string statusType = ""; // available, assigned, seller, buyer
 
                 if (car.Customer == null)
                 {
+                    // خودرو بدون مالک
                     isAvailable = true;
-                    isAssignedToThisCustomer = false;
+                    statusMessage = "✓ خودرو بدون مالک است - قابل ثبت برای فروشنده و خریدار";
+                    statusType = "available";
                 }
                 else if (currentCustomerId.HasValue && car.Customer.Id == currentCustomerId.Value)
                 {
-                    isAvailable = false;
+                    // خودرو به همین مشتری تعلق دارد
                     isAssignedToThisCustomer = true;
                     ownerNationalCode = car.Customer.NationalCode;
                     ownerName = $"{car.Customer.FirstName} {car.Customer.LastName}";
+                    ownerType = car.Customer.Type == CustomerType.Buyer ? "خریدار" : "فروشنده";
+                    statusMessage = $"✓ این خودرو به همین مشتری ({ownerName}) تعلق دارد";
+                    statusType = "assigned";
                 }
-                else
+                else if (car.Customer.Type == CustomerType.Seller)
                 {
-                    isAvailable = false;
-                    isAssignedToThisCustomer = false;
+                    // خودرو به فروشنده تعلق دارد
                     ownerNationalCode = car.Customer.NationalCode;
                     ownerName = $"{car.Customer.FirstName} {car.Customer.LastName}";
+                    ownerType = "فروشنده";
+                    statusMessage = $"ℹ️ این خودرو به فروشنده ({ownerName}) تعلق دارد - فقط خریدار می‌تواند ثبت کند";
+                    statusType = "seller";
+                }
+                else // Buyer
+                {
+                    // خودرو به خریدار تعلق دارد (قبلاً فروخته شده)
+                    ownerNationalCode = car.Customer.NationalCode;
+                    ownerName = $"{car.Customer.FirstName} {car.Customer.LastName}";
+                    ownerType = "خریدار";
+                    statusMessage = $"❌ این خودرو قبلاً به خریدار ({ownerName}) فروخته شده است و قابل فروش مجدد نیست";
+                    statusType = "buyer";
                 }
 
                 return Json(new
@@ -424,7 +509,10 @@ namespace CarShowroom.Controllers
                     isAvailable = isAvailable,
                     isAssignedToThisCustomer = isAssignedToThisCustomer,
                     ownerNationalCode = ownerNationalCode,
-                    ownerName = ownerName
+                    ownerName = ownerName,
+                    ownerType = ownerType,
+                    statusMessage = statusMessage,
+                    statusType = statusType
                 });
             }
             catch (Exception ex)

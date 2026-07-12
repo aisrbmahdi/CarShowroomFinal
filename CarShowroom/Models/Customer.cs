@@ -5,6 +5,18 @@ using System.ComponentModel.DataAnnotations.Schema;
 
 namespace CarShowroom.Models
 {
+
+
+    public enum CustomerType
+    {
+        [Display(Name = "خریدار")]
+        Seller = 1,
+
+        [Display(Name = "فروشنده")]
+        Buyer = 2
+    }
+
+
     public class Customer
     {
         [Key]
@@ -34,6 +46,9 @@ namespace CarShowroom.Models
         public string? Address { get; set; }
 
         public string? CarChassisNumber { get; set; }
+
+        [Display(Name = "نوع مشتری")]
+        public CustomerType Type { get; set; } = CustomerType.Seller;
 
         public DateTime? CreateAt { get; set; } = DateTime.Now;
 

@@ -31,6 +31,25 @@
             return "—";
         }
     }
+
+    public dynamic? ParseLicensePlate(string? plate)
+    {
+        if (string.IsNullOrEmpty(plate)) return null;
+
+        var parts = plate.Split(' ');
+        if (parts.Length >= 5)
+        {
+            return new
+            {
+                Part1 = parts[0],      // 52
+                Letter = parts[1],      // د
+                Part2 = parts[2],      // 689
+                Iran = "ایران",         // ایران
+                Part3 = parts[4]       // 68
+            };
+        }
+        return null;
+    }
 }
 
 <style>
@@ -146,6 +165,26 @@
                 background: #6c757d;
             }
 
+        .details-card-header .type-badge {
+            padding: 5px 16px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 500;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+            .details-card-header .type-badge.buyer-badge {
+                background: #007bff;
+                color: white;
+            }
+
+            .details-card-header .type-badge.seller-badge {
+                background: #dc3545;
+                color: white;
+            }
+
     .details-card-body {
         padding: 30px;
     }
@@ -153,7 +192,7 @@
     /* Info Grid */
     .info-grid {
         display: grid;
-        grid-template-columns: repeat(2, 1fr);
+        grid-template-columns: repeat(3, 1fr);
         gap: 24px;
     }
 
@@ -245,6 +284,17 @@
             color: #94a3b8;
             font-weight: 400;
             font-style: italic;
+        }
+
+        /* ===== نوع مشتری ===== */
+        .info-value.type-buyer {
+            color: #007bff;
+            font-weight: 700;
+        }
+
+        .info-value.type-seller {
+            color: #dc3545;
+            font-weight: 700;
         }
 
     /* Badge Styles */
@@ -451,6 +501,12 @@
     }
 
     /* Responsive */
+    @@media (max-width: 992px) {
+        .info-grid {
+            grid-template-columns: repeat(2, 1fr);
+        }
+    }
+
     @@media (max-width: 768px) {
         .info-grid {
             grid-template-columns: 1fr;
@@ -599,18 +655,34 @@
             <h3>
                 <i class="bi bi-info-circle"></i> اطلاعات مشتری
             </h3>
-            @if (Model.Car != null)
-            {
-                <span class="customer-badge">
-                    <i class="bi bi-car-front"></i> دارای خودرو: @Model.Car.Name
-                </span>
-            }
-            else
-            {
-                <span class="customer-badge no-car">
-                    <i class="bi bi-car-front"></i> بدون خودرو
-                </span>
-            }
+            <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+                <!-- ===== Badge نوع مشتری ===== -->
+                @if (Model.Type == CustomerType.Buyer)
+                {
+                    <span class="type-badge buyer-badge">
+                        <i class="bi bi-check-circle"></i> خریدار
+                    </span>
+                }
+                else
+                {
+                    <span class="type-badge seller-badge">
+                        <i class="bi bi-x-circle"></i> فروشنده
+                    </span>
+                }
+
+                @if (Model.Car != null)
+                {
+                    <span class="customer-badge">
+                        <i class="bi bi-car-front"></i> دارای خودرو: @Model.Car.Name
+                    </span>
+                }
+                else
+                {
+                    <span class="customer-badge no-car">
+                        <i class="bi bi-car-front"></i> بدون خودرو
+                    </span>
+                }
+            </div>
         </div>
         <div class="details-card-body">
 
@@ -678,13 +750,33 @@
                     </div>
                 </div>
 
-                <!-- Purchase Information Card -->
+                <!-- Customer Type & Purchase Information Card -->
                 <div class="info-card">
                     <div class="card-header-pro">
-                        <i class="bi bi-calendar-check"></i>
-                        <h4>تاریخ خرید</h4>
+                        <i class="bi bi-person-badge"></i>
+                        <h4>نوع مشتری و تاریخ خرید</h4>
                     </div>
                     <div class="card-body-pro">
+                        <!-- ===== نمایش نوع مشتری ===== -->
+                        <div class="info-row">
+                            <span class="info-label">
+                                <i class="bi bi-person-badge"></i> نوع مشتری :
+                            </span>
+                            <span class="info-value">
+                                @if (Model.Type == CustomerType.Buyer)
+                                {
+                                    <span class="type-buyer">
+                                        <i class="bi bi-check-circle-fill"></i> خریدار
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="type-seller">
+                                        <i class="bi bi-x-circle-fill"></i> فروشنده
+                                    </span>
+                                }
+                            </span>
+                        </div>
                         <div class="info-row">
                             <span class="info-label">
                                 <i class="bi bi-calendar-event"></i> تاریخ خرید :
@@ -700,11 +792,17 @@
                                 <span class="info-value">@Model.Car.ChassisNumber</span>
                             </div>
                         }
+                        <div class="info-row">
+                            <span class="info-label">
+                                <i class="bi bi-clock"></i> تاریخ ثبت :
+                            </span>
+                            <span class="info-value rtl">@ToPersianDateTime(Model.CreateAt)</span>
+                        </div>
                     </div>
                 </div>
 
                 <!-- Car Information Card (if exists) -->
-                <div class="info-card">
+                <div class="info-card" style="grid-column: span 1;">
                     <div class="card-header-pro">
                         <i class="bi bi-car-front"></i>
                         <h4>اطلاعات خودرو</h4>
@@ -712,6 +810,7 @@
                     <div class="card-body-pro">
                         @if (Model.Car != null)
                         {
+                            var plateParts = ParseLicensePlate(Model.Car.LicensePlate);
                             <div class="info-row">
                                 <span class="info-label">
                                     <i class="bi bi-car-front"></i> نام خودرو :
@@ -723,36 +822,24 @@
                                     <i class="bi bi-card-text"></i> پلاک :
                                 </span>
                                 <span class="info-value">
-                                    @if (!string.IsNullOrEmpty(Model.Car.LicensePlate))
+                                    @if (plateParts != null)
                                     {
-                                        var parts = Model.Car.LicensePlate.Split(' ');
-                                        if (parts.Length >= 5)
-                                        {
-                                            var part1 = parts[0] ?? "";
-                                            var letter = parts[1] ?? "";
-                                            var part2 = parts[2] ?? "";
-                                            var part3 = parts[4] ?? "";
-                                            <div class="plate-display">
-                                                <div class="plate-top">
-                                                    <span class="iran-text">I.R. IRAN</span>
-                                                    <span class="flag-icon">🇮🇷</span>
-                                                </div>
-                                                <div class="plate-main">
-                                                    <span class="num">@part1</span>
-                                                    <span class="letter">@letter</span>
-                                                    <span class="num">@part2</span>
-                                                    <span class="iran-label">ایران</span>
-                                                    <span class="num">@part3</span>
-                                                </div>
-                                                <div class="plate-bottom">
-                                                    <span style="font-size: 4px; color: transparent;">.</span>
-                                                </div>
+                                        <div class="plate-display">
+                                            <div class="plate-top">
+                                                <span class="iran-text">I.R. IRAN</span>
+                                                <span class="flag-icon">🇮🇷</span>
                                             </div>
-                                        }
-                                        else
-                                        {
-                                            <span>@Model.Car.LicensePlate</span>
-                                        }
+                                            <div class="plate-main">
+                                                <span class="num">@plateParts.Part1</span>
+                                                <span class="letter">@plateParts.Letter</span>
+                                                <span class="num">@plateParts.Part2</span>
+                                                <span class="iran-label">@plateParts.Iran</span>
+                                                <span class="num">@plateParts.Part3</span>
+                                            </div>
+                                            <div class="plate-bottom">
+                                                <span style="font-size: 4px; color: transparent;">.</span>
+                                            </div>
+                                        </div>
                                     }
                                     else
                                     {
@@ -771,6 +858,12 @@
                                     <i class="bi bi-calendar"></i> مدل :
                                 </span>
                                 <span class="info-value rtl">@(string.IsNullOrEmpty(Model.Car.Model) ? "—" : Model.Car.Model)</span>
+                            </div>
+                            <div class="info-row">
+                                <span class="info-label">
+                                    <i class="bi bi-grid-3x3-gap-fill"></i> شماره شاسی :
+                                </span>
+                                <span class="info-value">@Model.Car.ChassisNumber</span>
                             </div>
                         }
                         else

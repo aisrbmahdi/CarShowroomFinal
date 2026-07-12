@@ -170,6 +170,16 @@
             color: #004085;
         }
 
+        .info-box.buyer-allowed {
+            background: linear-gradient(135deg, #d1ecf1, #bee5eb);
+            color: #0c5460;
+        }
+
+        .info-box.not-available {
+            background: linear-gradient(135deg, #f8d7da, #f5c6cb);
+            color: #721c24;
+        }
+
     .car-details-card {
         background: #f8fafc;
         border-radius: 12px;
@@ -379,6 +389,31 @@
             height: 2px;
         }
 
+    .customer-type-hint {
+        font-size: 12px;
+        color: #6c757d;
+        margin-top: 5px;
+        text-align: center;
+        padding: 8px;
+        background: #f8f9fa;
+        border-radius: 8px;
+        border-right: 3px solid #28a745;
+    }
+
+        .customer-type-hint i {
+            margin-left: 5px;
+        }
+
+        .customer-type-hint.buyer-hint {
+            border-right-color: #007bff;
+            background: #f0f7ff;
+        }
+
+        .customer-type-hint.seller-hint {
+            border-right-color: #dc3545;
+            background: #fff5f5;
+        }
+
     @@keyframes fadeInUp {
         from {
             opacity: 0;
@@ -518,10 +553,34 @@
                         </div>
                     </div>
 
-                    <!-- تاریخ خرید (بدون ثانیه) - مثل Documents -->
+                    <div class="col-md-2">
+                        <div class="form-group-modern">
+                            <label asp-for="LandlinePhone" class="form-label-modern"><i class="bi bi-telephone-fill"></i> تلفن ثابت</label>
+                            <input asp-for="LandlinePhone" class="form-control-modern" placeholder="مثال: 02112345678" maxlength="11" />
+                            <span asp-validation-for="LandlinePhone" class="text-danger"></span>
+                        </div>
+                    </div>
+
+                    <div class="col-md-2">
+                        <div class="form-group-modern">
+                            <label asp-for="Type" class="form-label-modern"><i class="bi bi-person-badge"></i> نوع مشتری</label>
+                            <select asp-for="Type" class="form-select-modern" id="Type">
+                                <option value="@((int)CustomerType.Seller)">فروشنده</option>
+                                <option value="@((int)CustomerType.Buyer)">خریدار</option>
+                            </select>
+                            <span asp-validation-for="Type" class="text-danger"></span>
+                            <div class="customer-type-hint seller-hint" id="typeHint">
+                                <i class="bi bi-info-circle"></i>
+                                <span id="typeHintText">فروشنده فقط می‌تواند خودروهای بدون مالک را ثبت کند</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row">
                     <div class="col-md-4">
                         <div class="form-group-modern">
-                            <label class="form-label-modern"><i class="bi bi-calendar-check"></i> تاریخ خرید (شمسی)</label>
+                            <label asp-for="BuyAt" class="form-label-modern"><i class="bi bi-calendar-check"></i> تاریخ خرید (شمسی)</label>
                             <div class="datetime-input-group">
                                 <input type="text" id="BuyAt_Persian" name="BuyAt_Persian" class="form-control-modern date-part"
                                        placeholder="1405/01/15" autocomplete="off" value="@todayPersianDate" />
@@ -536,16 +595,17 @@
                         </div>
                     </div>
 
-                <div class="row">
-                    <div class="col-md-4">
+                    <div class="col-md-8">
                         <div class="form-group-modern">
                             <label asp-for="Address" class="form-label-modern"><i class="bi bi-geo-alt"></i> آدرس</label>
                             <textarea asp-for="Address" class="form-control-modern" rows="2" placeholder="آدرس کامل مشتری ..."></textarea>
                             <span asp-validation-for="Address" class="text-danger"></span>
                         </div>
                     </div>
+                </div>
 
-                    <div class="col-md-8">
+                <div class="row">
+                    <div class="col-md-12">
                         <div class="form-group-modern">
                             <label class="form-label-modern"><i class="bi bi-car-front"></i> شماره شاسی خودرو (اختیاری)</label>
                             <input type="text" name="selectedCarChassisNumber" id="carInput" class="form-control-modern"
@@ -579,7 +639,7 @@
                     </div>
                 </div>
 
-                <div class="form-group-modern mt-4">
+                <div class="form-group-modern mt-4 text-center">
                     <button type="submit" class="btn-submit"><i class="bi bi-check-circle"></i> ثبت مشتری</button>
                     <a asp-action="Index" class="btn-secondary-custom"><i class="bi bi-arrow-right"></i> بازگشت به لیست</a>
                 </div>
@@ -594,6 +654,7 @@
     }
 
     <script>
+        // ===== توابع کمکی =====
         function isValidPersianDate(dateStr) {
             if (!dateStr || dateStr.trim() === '' || dateStr === '0000/00/00') return true;
             var regex = /^\d{4}\/\d{2}\/\d{2}$/;
@@ -653,7 +714,142 @@
             });
         }
 
+        // ===== توابع اصلی =====
+        function showMessage(text, type) {
+            var carMessage = $('#carMessage');
+            carMessage.show();
+            carMessage.removeClass('info-box error warning assigned-to-this buyer-allowed not-available');
+            if (type === 'success') carMessage.addClass('info-box');
+            else if (type === 'error') carMessage.addClass('error');
+            else if (type === 'warning') carMessage.addClass('warning');
+            else if (type === 'assigned-to-this') carMessage.addClass('assigned-to-this');
+            else if (type === 'buyer-allowed') carMessage.addClass('buyer-allowed');
+            else if (type === 'not-available') carMessage.addClass('not-available');
+            carMessage.html(text);
+        }
+
+        function hideMessage() {
+            var carMessage = $('#carMessage');
+            carMessage.hide();
+            carMessage.removeClass('info-box error warning assigned-to-this buyer-allowed not-available');
+            carMessage.html('');
+        }
+
+        function updateTypeHint() {
+            var type = parseInt($('#Type').val());
+            var hintDiv = $('#typeHint');
+            var hintText = $('#typeHintText');
+
+            if (type === 2) { // Buyer
+                hintDiv.removeClass('seller-hint').addClass('buyer-hint');
+                hintText.text('✅ خریدار می‌تواند خودرو را از فروشنده خریداری کند');
+            } else { // Seller
+                hintDiv.removeClass('buyer-hint').addClass('seller-hint');
+                hintText.text('⚠️ فروشنده فقط می‌تواند خودروهای بدون مالک را ثبت کند');
+            }
+        }
+
+        function checkCar() {
+            var carInput = $('#carInput');
+            var chassisNumber = carInput.val().trim();
+
+            if (!chassisNumber) {
+                carInput.removeClass('valid invalid is-valid is-invalid');
+                hideMessage();
+                $('#carDetails').hide();
+                return;
+            }
+
+            var customerType = parseInt($('#Type').val());
+            var isBuyer = (customerType === 2);
+
+            $.ajax({
+                url: '@Url.Action("CheckCarExistence", "Customers")',
+                type: 'GET',
+                data: {
+                    chassisNumber: chassisNumber,
+                    currentCustomerId: null
+                },
+                success: function(response) {
+                    if (response.exists) {
+                        var plateHtml = createVisualPlate(response.licensePlate || '-');
+                        var statusText = '';
+                        var messageText = '';
+                        var messageType = '';
+                        var isValid = false;
+
+                        // ===== وضعیت 1: خودرو بدون مالک است =====
+                        if (response.statusType === 'available') {
+                            statusText = '<span style="color: #28a745; font-weight: 600;">✓ موجود (اختصاص داده نشده)</span>';
+                            messageText = '✓ خودرو با این شماره شاسی در پارکینگ موجود است';
+                            messageType = 'success';
+                            isValid = true;
+                        }
+                        // ===== وضعیت 2: خودرو به فروشنده تعلق دارد =====
+                        else if (response.statusType === 'seller') {
+                            if (isBuyer) {
+                                // ✅ خریدار می‌تواند بخرد
+                                statusText = '<span style="color: #007bff; font-weight: 600;">ℹ️ این خودرو به فروشنده (' + response.ownerName + ') تعلق دارد - خریدار مجاز به خرید است</span>';
+                                messageText = 'ℹ️ این خودرو به فروشنده (' + response.ownerName + ') تعلق دارد و خریدار می‌تواند آن را خریداری کند';
+                                messageType = 'buyer-allowed';
+                                isValid = true;
+                            } else {
+                                // ❌ فروشنده نمی‌تواند ثبت کند
+                                statusText = '<span style="color: #dc3545; font-weight: 600;">✗ این خودرو به فروشنده (' + response.ownerName + ') تعلق دارد - فروشنده نمی‌تواند ثبت کند</span>';
+                                messageText = '❌ این خودرو به فروشنده (' + response.ownerName + ') تعلق دارد و فقط خریدار می‌تواند آن را خریداری کند';
+                                messageType = 'error';
+                                isValid = false;
+                            }
+                        }
+                        // ===== وضعیت 3: خودرو به خریدار تعلق دارد (قبلاً فروخته شده) =====
+                        else if (response.statusType === 'buyer') {
+                            // ❌ هیچ کس نمی‌تواند ثبت کند (قابل فروش مجدد نیست)
+                            statusText = '<span style="color: #dc3545; font-weight: 600;">✗ این خودرو قبلاً به خریدار (' + response.ownerName + ') فروخته شده است و قابل فروش مجدد نیست</span>';
+                            messageText = '❌ این خودرو قبلاً به خریدار (' + response.ownerName + ') فروخته شده است و قابل فروش مجدد نیست';
+                            messageType = 'not-available';
+                            isValid = false;
+                        }
+                        // ===== وضعیت 4: خودرو به همین مشتری تعلق دارد (فقط برای Edit) =====
+                        else if (response.statusType === 'assigned') {
+                            statusText = '<span style="color: #004085; font-weight: 600;">✓ این خودرو به همین مشتری تعلق دارد</span>';
+                            messageText = '✓ این خودرو به همین مشتری تعلق دارد';
+                            messageType = 'assigned-to-this';
+                            isValid = true;
+                        }
+
+                        if (isValid) {
+                            carInput.removeClass('is-invalid').addClass('is-valid');
+                        } else {
+                            carInput.removeClass('is-valid').addClass('is-invalid');
+                        }
+
+                        $('#displayCarName').html('<span style="font-weight: 600; color: #1e293b;">' + (response.carName || '-') + '</span>');
+                        $('#displayLicensePlate').html(plateHtml);
+                        $('#displayColor').html('<span style="font-weight: 600; color: #1e293b;">' + (response.color || '-') + '</span>');
+                        $('#displayModel').html('<span style="font-weight: 600; color: #1e293b;">' + (response.model || '-') + '</span>');
+                        $('#displayStatus').html(statusText);
+                        $('#carDetails').show();
+
+                        if (messageText) {
+                            showMessage(messageText, messageType);
+                        }
+                    } else {
+                        carInput.removeClass('valid is-valid').addClass('invalid is-invalid');
+                        showMessage('❌ شماره شاسی وارد شده در سیستم ثبت نشده است', 'error');
+                        $('#carDetails').hide();
+                    }
+                },
+                error: function() {
+                    carInput.removeClass('valid invalid is-valid is-invalid');
+                    showMessage('❌ خطا در ارتباط با سرور', 'error');
+                    $('#carDetails').hide();
+                }
+            });
+        }
+
+        // ===== رویدادها =====
         $(document).ready(function() {
+            // تنظیم تاریخ
             setupDateAutoFormat('BuyAt_Persian');
 
             var buyAtTimeInput = $('#BuyAt_Time');
@@ -664,88 +860,23 @@
                 buyAtTimeInput.val(hours + ':' + minutes);
             }
 
+            // تنظیم hint اولیه
+            updateTypeHint();
+
+            // تغییر نوع مشتری
+            $('#Type').on('change', function() {
+                updateTypeHint();
+                var chassisNumber = $('#carInput').val().trim();
+                if (chassisNumber) {
+                    clearTimeout(window.typingTimer);
+                    window.typingTimer = setTimeout(checkCar, 300);
+                }
+            });
+
+            // جستجوی خودرو
             var carInput = $('#carInput');
-            var carMessage = $('#carMessage');
-            var carDetails = $('#carDetails');
             var typingTimer;
             var doneTypingInterval = 500;
-
-            function showMessage(text, type) {
-                carMessage.show();
-                carMessage.removeClass('info-box error warning assigned-to-this');
-                if (type === 'success') carMessage.addClass('info-box');
-                else if (type === 'error') carMessage.addClass('error');
-                else if (type === 'warning') carMessage.addClass('warning');
-                else if (type === 'assigned-to-this') carMessage.addClass('assigned-to-this');
-                carMessage.html(text);
-            }
-
-            function hideMessage() {
-                carMessage.hide();
-                carMessage.removeClass('info-box error warning assigned-to-this');
-                carMessage.html('');
-            }
-
-            function checkCar() {
-                var chassisNumber = carInput.val().trim();
-                if (!chassisNumber) {
-                    carInput.removeClass('valid invalid is-valid is-invalid');
-                    hideMessage();
-                    carDetails.hide();
-                    return;
-                }
-
-                $.ajax({
-                    url: '@Url.Action("CheckCarExistence", "Customers")',
-                    type: 'GET',
-                    data: {
-                        chassisNumber: chassisNumber,
-                        currentCustomerId: null
-                    },
-                    success: function(response) {
-                        if (response.exists) {
-                            carInput.removeClass('invalid is-invalid').addClass('valid is-valid');
-
-                            var plateHtml = createVisualPlate(response.licensePlate || '-');
-                            var statusText = '';
-                            var messageText = '';
-                            var messageType = '';
-
-                            if (response.isAvailable) {
-                                statusText = '<span style="color: #28a745; font-weight: 600;">✓ موجود (اختصاص داده نشده)</span>';
-                                messageText = '✓ خودرو با این شماره شاسی در پارکینگ موجود است';
-                                messageType = 'success';
-                                carInput.addClass('is-valid').removeClass('is-invalid');
-                            } else {
-                                statusText = '<span style="color: #dc3545; font-weight: 600;">✗ قبلاً به مشتری دیگری (کد ملی: ' + response.ownerNationalCode + ') اختصاص داده شده است</span>';
-                                messageText = '⚠️ این خودرو قبلاً به مشتری دیگری (کد ملی: ' + response.ownerNationalCode + ') اختصاص داده شده است';
-                                messageType = 'error';
-                                carInput.addClass('is-invalid').removeClass('is-valid');
-                            }
-
-                            $('#displayCarName').html('<span style="font-weight: 600; color: #1e293b;">' + (response.carName || '-') + '</span>');
-                            $('#displayLicensePlate').html(plateHtml);
-                            $('#displayColor').html('<span style="font-weight: 600; color: #1e293b;">' + (response.color || '-') + '</span>');
-                            $('#displayModel').html('<span style="font-weight: 600; color: #1e293b;">' + (response.model || '-') + '</span>');
-                            $('#displayStatus').html(statusText);
-                            carDetails.show();
-
-                            if (messageText) {
-                                showMessage(messageText, messageType);
-                            }
-                        } else {
-                            carInput.removeClass('valid is-valid').addClass('invalid is-invalid');
-                            showMessage('❌ شماره شاسی وارد شده در سیستم ثبت نشده است', 'error');
-                            carDetails.hide();
-                        }
-                    },
-                    error: function() {
-                        carInput.removeClass('valid invalid is-valid is-invalid');
-                        showMessage('❌ خطا در ارتباط با سرور', 'error');
-                        carDetails.hide();
-                    }
-                });
-            }
 
             carInput.on('input', function() {
                 clearTimeout(typingTimer);
@@ -753,7 +884,7 @@
                 if (!value) {
                     carInput.removeClass('valid invalid is-valid is-invalid');
                     hideMessage();
-                    carDetails.hide();
+                    $('#carDetails').hide();
                     return;
                 }
                 typingTimer = setTimeout(checkCar, doneTypingInterval);
@@ -774,14 +905,14 @@
                 if (!value) {
                     carInput.removeClass('valid invalid is-valid is-invalid');
                     hideMessage();
-                    carDetails.hide();
+                    $('#carDetails').hide();
                 }
             });
 
+            // ===== اعتبارسنجی فرم =====
             $('#customerForm').on('submit', function(e) {
                 var buyAtPersian = $('#BuyAt_Persian').val().trim();
                 var buyAtTime = $('#BuyAt_Time').val().trim();
-                var buyAtHidden = $('#BuyAt');
                 var buyAtError = $('#BuyAtError');
 
                 if (buyAtPersian && !isValidPersianDate(buyAtPersian)) {
@@ -792,45 +923,51 @@
                     buyAtError.text('');
                 }
 
-                if (buyAtPersian) {
-                    if (!buyAtTime) {
-                        var now = new Date();
-                        buyAtTime = now.getHours().toString().padStart(2, '0') + ':' +
-                            now.getMinutes().toString().padStart(2, '0');
-                    }
-                    buyAtHidden.val(buyAtPersian + ' ' + buyAtTime + ':00');
-                    console.log('BuyAt Full DateTime:', buyAtHidden.val());
-                } else {
-                    buyAtHidden.val('');
-                }
-
+                // اعتبارسنجی کد ملی
                 var nationalCode = $('#NationalCode').val();
-                var phoneNumber = $('#PhoneNumber').val();
-                var chassisNumber = carInput.val().trim();
-
                 if (nationalCode && !/^\d{10}$/.test(nationalCode)) {
                     e.preventDefault();
                     alert('کد ملی باید 10 رقم باشد');
                     return false;
                 }
+
+                // اعتبارسنجی شماره همراه
+                var phoneNumber = $('#PhoneNumber').val();
                 if (phoneNumber && !/^09\d{9}$/.test(phoneNumber)) {
                     e.preventDefault();
                     alert('شماره همراه باید با 09 شروع شود و 11 رقم باشد');
                     return false;
                 }
+
+                // اعتبارسنجی خودرو
+                var chassisNumber = carInput.val().trim();
                 if (chassisNumber) {
-                    var statusText = $('#displayStatus').html();
-                    if (statusText && statusText.includes('مشتری دیگری اختصاص داده شده')) {
+                    var customerType = parseInt($('#Type').val());
+                    var isBuyer = (customerType === 2);
+                    var statusType = $('#displayStatus').html();
+
+                    // اگر خودرو به خریدار تعلق دارد (قابل فروش مجدد نیست)
+                    if (statusType && statusType.includes('قابل فروش مجدد نیست')) {
                         e.preventDefault();
-                        alert('این خودرو قبلاً به مشتری دیگری اختصاص داده شده است');
+                        alert('❌ این خودرو قبلاً به خریدار فروخته شده است و قابل فروش مجدد نیست');
                         return false;
                     }
+
+                    // اگر خودرو به فروشنده تعلق دارد و کاربر فروشنده است
+                    if (!isBuyer && statusType && statusType.includes('فروشنده')) {
+                        e.preventDefault();
+                        alert('❌ فروشنده نمی‌تواند خودرویی را ثبت کند که به فروشنده دیگری تعلق دارد');
+                        return false;
+                    }
+
+                    // اگر خودرو معتبر نیست
                     if (carInput.hasClass('is-invalid')) {
                         e.preventDefault();
-                        alert('شماره شاسی وارد شده معتبر نیست');
+                        alert('❌ شماره شاسی وارد شده معتبر نیست');
                         return false;
                     }
                 }
+
                 return true;
             });
         });

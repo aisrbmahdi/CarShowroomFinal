@@ -199,13 +199,13 @@ namespace CarShowroom.Migrations
                         new
                         {
                             Id = 1,
-                            CreateAt = new DateTime(2026, 7, 9, 2, 57, 5, 747, DateTimeKind.Local).AddTicks(9524),
+                            CreateAt = new DateTime(2026, 7, 11, 22, 56, 10, 1, DateTimeKind.Local).AddTicks(5858),
                             Name = "پارکینگ"
                         },
                         new
                         {
                             Id = 2,
-                            CreateAt = new DateTime(2026, 7, 9, 2, 57, 5, 747, DateTimeKind.Local).AddTicks(9570),
+                            CreateAt = new DateTime(2026, 7, 11, 22, 56, 10, 1, DateTimeKind.Local).AddTicks(5901),
                             Name = "خروج از پارکینگ"
                         });
                 });
@@ -254,6 +254,9 @@ namespace CarShowroom.Migrations
                         .IsRequired()
                         .HasMaxLength(11)
                         .HasColumnType("nvarchar(11)");
+
+                    b.Property<int>("Type")
+                        .HasColumnType("int");
 
                     b.Property<DateTime?>("UpdateAt")
                         .HasColumnType("datetime2");
@@ -384,13 +387,13 @@ namespace CarShowroom.Migrations
                         new
                         {
                             Id = 1,
-                            CreateAt = new DateTime(2026, 7, 9, 2, 57, 5, 747, DateTimeKind.Local).AddTicks(9680),
+                            CreateAt = new DateTime(2026, 7, 11, 22, 56, 10, 1, DateTimeKind.Local).AddTicks(6009),
                             Name = "وکالت رسمی"
                         },
                         new
                         {
                             Id = 2,
-                            CreateAt = new DateTime(2026, 7, 9, 2, 57, 5, 747, DateTimeKind.Local).AddTicks(9683),
+                            CreateAt = new DateTime(2026, 7, 11, 22, 56, 10, 1, DateTimeKind.Local).AddTicks(6011),
                             Name = "وکالت قطعی"
                         });
                 });
