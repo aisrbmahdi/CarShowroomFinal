@@ -49,7 +49,7 @@ namespace CarShowroom.Controllers
                     .Where(c => c.CarPositionId == 1);
             }
 
-            return View(await cars.ToListAsync());
+            return View(await cars.OrderByDescending(c => c.CreateAt).ToListAsync());
         }
 
         // GET: Cars/Details/5
@@ -283,14 +283,14 @@ namespace CarShowroom.Controllers
         private void LoadDropdowns(int? selectedAgentId = null, int? selectedCarPositionId = null)
         {
             ViewBag.AgentId = new SelectList(
-                _context.Agents.OrderBy(a => a.Name),
+                _context.Agents.OrderByDescending(a => a.CreateAt),
                 "Id",
                 "Name",
                 selectedAgentId
             );
 
             ViewBag.CarPositionId = new SelectList(
-                _context.CarPositions.OrderBy(cp => cp.Name),
+                _context.CarPositions.OrderByDescending(cp => cp.CreateAt),
                 "Id",
                 "Name",
                 selectedCarPositionId

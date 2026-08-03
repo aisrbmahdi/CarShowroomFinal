@@ -65,7 +65,7 @@ namespace CarShowroom.Controllers
             // else: all notes
 
             var notes = await query
-                .OrderByDescending(n => n.DueDateTime)
+                .OrderByDescending(n => n.CreatedAt)
                 .ToListAsync();
 
             ViewBag.Future = future;

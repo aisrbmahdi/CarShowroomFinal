@@ -37,7 +37,7 @@ namespace CarShowroom.Controllers
             ViewData["CurrentNationalCodeFilter"] = searchNationalCode;
             ViewData["CurrentNameFilter"] = searchName;
 
-            return View(await customers.ToListAsync());
+            return View(await customers.OrderByDescending(c => c.CreateAt).ToListAsync());
         }
 
         // GET: Customers/Details/5
@@ -864,6 +864,7 @@ namespace CarShowroom.Controllers
         private void LoadAllCarsForEdit(int customerId, string selectedChassisNumber = null)
         {
             var allCars = _context.Cars
+                .OrderByDescending(c => c.CreateAt)
                 .Select(c => new
                 {
                     c.ChassisNumber,

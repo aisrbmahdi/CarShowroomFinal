@@ -98,9 +98,8 @@ namespace CarShowroom.Controllers
                 query = query.Where(d => d.CarChassisNumber != null && d.CarChassisNumber.Contains(searchCar));
             }
 
-            // ✅ FIX: Use DateTime.MinValue as fallback for null signing dates
             var result = await query
-                .OrderByDescending(d => d.DocumentSigningDate ?? DateTime.MinValue)
+                .OrderByDescending(d => d.CreateAt)
                 .ToListAsync();
 
             ViewBag.FromDate = fromDate;
@@ -170,9 +169,8 @@ namespace CarShowroom.Controllers
                 query = query.Where(d => d.CarChassisNumber != null && d.CarChassisNumber.Contains(searchCar));
             }
 
-            // ✅ FIX: Use DateTime.MinValue as fallback for null signing dates
             var documents = await query
-                .OrderByDescending(d => d.DocumentSigningDate ?? DateTime.MinValue)
+                .OrderByDescending(d => d.CreateAt)
                 .ToListAsync();
 
             using (var package = new ExcelPackage())
@@ -284,7 +282,7 @@ namespace CarShowroom.Controllers
             }
 
             var result = await query
-                .OrderByDescending(c => c.EntryDate)
+                .OrderByDescending(c => c.CreateAt)
                 .ToListAsync();
 
             ViewBag.FromDate = fromDate;
@@ -332,7 +330,7 @@ namespace CarShowroom.Controllers
                 query = query.Where(c => c.Name.Contains(searchName));
             }
 
-            var cars = await query.OrderByDescending(c => c.EntryDate).ToListAsync();
+            var cars = await query.OrderByDescending(c => c.CreateAt).ToListAsync();
 
             using (var package = new ExcelPackage())
             {
@@ -405,7 +403,7 @@ namespace CarShowroom.Controllers
             if (!string.IsNullOrEmpty(searchName))
                 query = query.Where(c => c.FirstName.Contains(searchName) || c.LastName.Contains(searchName));
 
-            var result = await query.OrderBy(c => c.LastName).ToListAsync();
+            var result = await query.OrderByDescending(c => c.CreateAt).ToListAsync();
 
             ViewBag.SearchNationalCode = searchNationalCode;
             ViewBag.SearchName = searchName;
@@ -426,7 +424,7 @@ namespace CarShowroom.Controllers
             if (!string.IsNullOrEmpty(searchName))
                 query = query.Where(c => c.FirstName.Contains(searchName) || c.LastName.Contains(searchName));
 
-            var customers = await query.OrderBy(c => c.LastName).ToListAsync();
+            var customers = await query.OrderByDescending(c => c.CreateAt).ToListAsync();
 
             using (var package = new ExcelPackage())
             {
@@ -511,7 +509,7 @@ namespace CarShowroom.Controllers
                 query = query.Where(c => c.Name.Contains(searchName));
 
             var result = await query
-                .OrderByDescending(c => c.EntryDate)
+                .OrderByDescending(c => c.CreateAt)
                 .ToListAsync();
 
             ViewBag.FromDate = fromDate;
@@ -551,7 +549,7 @@ namespace CarShowroom.Controllers
             if (!string.IsNullOrEmpty(searchName))
                 query = query.Where(c => c.Name.Contains(searchName));
 
-            var cars = await query.OrderByDescending(c => c.EntryDate).ToListAsync();
+            var cars = await query.OrderByDescending(c => c.CreateAt).ToListAsync();
 
             using (var package = new ExcelPackage())
             {

@@ -42,7 +42,7 @@ namespace CarShowroom.Controllers
             }
 
             var documents = await query
-                .OrderByDescending(d => d.Id)
+                .OrderByDescending(d => d.CreateAt)
                 .ToListAsync();
 
             return View(documents);
@@ -525,6 +525,7 @@ namespace CarShowroom.Controllers
                 // Get car information for all chassis numbers
                 var cars = await _context.Cars
                     .Where(c => chassisNumbers.Contains(c.ChassisNumber))
+                    .OrderByDescending(c => c.CreateAt)
                     .Select(c => new
                     {
                         chassisNumber = c.ChassisNumber,
@@ -536,7 +537,6 @@ namespace CarShowroom.Controllers
                             .Any(d => d.CarChassisNumber == c.ChassisNumber &&
                                       d.CustomerId == customers.First().Id)
                     })
-                    .OrderBy(c => c.chassisNumber)
                     .ToListAsync();
 
                 return Json(new { cars = cars });
@@ -577,14 +577,13 @@ namespace CarShowroom.Controllers
 
         private void LoadDropdowns(Document? document = null)
         {
-            var carsList = _context.Cars.ToList();
+            var carsList = _context.Cars.OrderByDescending(c => c.CreateAt).ToList();
             var cars = carsList
                 .Select(c => new
                 {
                     c.ChassisNumber,
                     DisplayText = $"{c.ChassisNumber} - {c.Name} - {(c.LicensePlate ?? "بدون پلاک")}"
                 })
-                .OrderBy(c => c.DisplayText)
                 .ToList();
 
             ViewBag.CarChassisNumber = new SelectList(
@@ -594,14 +593,13 @@ namespace CarShowroom.Controllers
                 document?.CarChassisNumber
             );
 
-            var customersList = _context.Customers.ToList();
+            var customersList = _context.Customers.OrderByDescending(c => c.CreateAt).ToList();
             var customers = customersList
                 .Select(c => new
                 {
                     c.Id,
                     DisplayText = $"{c.NationalCode} - {c.FirstName} {c.LastName}"
                 })
-                .OrderBy(c => c.DisplayText)
                 .ToList();
 
             ViewBag.CustomerId = new SelectList(
@@ -612,7 +610,7 @@ namespace CarShowroom.Controllers
             );
 
             ViewBag.PowerOfAttorneyTypeId = new SelectList(
-                _context.PowerOfAttorneyTypes.OrderBy(p => p.Name).ToList(),
+                _context.PowerOfAttorneyTypes.OrderByDescending(p => p.CreateAt).ToList(),
                 "Id",
                 "Name",
                 document?.PowerOfAttorneyTypeId

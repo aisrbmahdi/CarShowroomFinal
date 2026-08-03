@@ -39,7 +39,7 @@ namespace CarShowroom.Controllers
             var today = DateTime.Today;
             var todayNotes = await _context.Notes
     .Where(n => n.DueDateTime.Date == today && !n.IsCompleted)
-    .OrderByDescending(n => n.DueDateTime)
+    .OrderByDescending(n => n.CreatedAt)
     .ToListAsync();
 
             ViewBag.Notes = todayNotes;   // This fills the notes section in the dashboard
