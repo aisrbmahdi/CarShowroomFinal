@@ -1,4 +1,4 @@
-﻿@model IEnumerable<CarShowroom.Models.Document>
+﻿@model PaginatedList<CarShowroom.Models.Document>
 
 @{
     ViewData["Title"] = "گزارش مدارک";
@@ -453,6 +453,7 @@
                 </tbody>
             </table>
         </div>
+        @await Html.PartialAsync("_Pagination", Model)
     }
     else
     {

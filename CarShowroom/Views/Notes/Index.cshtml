@@ -1,4 +1,4 @@
-﻿@model IEnumerable<CarShowroom.Models.Note>
+﻿@model PaginatedList<CarShowroom.Models.Note>
 
 @{
     ViewData["Title"] = ViewBag.Future == true ? "یادداشت‌های آینده" :
@@ -470,7 +470,7 @@
                 var persianDue = GetPersianDateTime(item.DueDateTime);
                 var cardClass = item.IsCompleted ? "completed" : (isOverdue ? "overdue" : (isSoon ? "due-soon" : ""));
 
-                <div class="col-md-6 col-lg-4">
+                <div class="col-12 col-sm-6 col-md-6 col-lg-4">
                     <div class="note-card @cardClass">
                         <div class="note-body">
                             <div class="note-title">
@@ -540,4 +540,9 @@
             </div>
         }
     </div>
+
+    @if (Model.Any())
+    {
+        @await Html.PartialAsync("_Pagination", Model)
+    }
 </div>

@@ -1,5 +1,6 @@
 ﻿using CarShowroom.Data;
 using CarShowroom.Models;
+using CarShowroom.Helpers;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using System;
@@ -48,7 +49,7 @@ namespace CarShowroom.Controllers
         }
 
         // Index with three filters: all, future, past
-        public async Task<IActionResult> Index(bool future = false, bool past = false)
+        public async Task<IActionResult> Index(bool future = false, bool past = false, int page = 1)
         {
             var query = _context.Notes.AsQueryable();
 
@@ -64,13 +65,11 @@ namespace CarShowroom.Controllers
             }
             // else: all notes
 
-            var notes = await query
-                .OrderByDescending(n => n.CreatedAt)
-                .ToListAsync();
+            query = query.OrderByDescending(n => n.CreatedAt);
 
             ViewBag.Future = future;
             ViewBag.Past = past;
-            return View(notes);
+            return View(await PaginatedList<Note>.CreateAsync(query, page, 12));
         }
 
         // Delete all past notes (DueDateTime < today)

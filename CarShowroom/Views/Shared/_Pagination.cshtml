@@ -1,0 +1,105 @@
+@{
+    int pageIndex = (int)Model.PageIndex;
+    int totalPages = (int)Model.TotalPages;
+    int totalCount = (int)Model.TotalCount;
+    int startItem = (int)Model.StartItem;
+    int endItem = (int)Model.EndItem;
+    bool hasPrevious = (bool)Model.HasPreviousPage;
+    bool hasNext = (bool)Model.HasNextPage;
+
+    string? controller = ViewContext.RouteData.Values["controller"]?.ToString();
+    string? action = ViewContext.RouteData.Values["action"]?.ToString();
+
+    var baseRoutes = Context.Request.Query
+        .Where(q => !string.Equals(q.Key, "page", StringComparison.OrdinalIgnoreCase))
+        .ToDictionary(q => q.Key, q => (object?)(q.Value.ToString() ?? string.Empty));
+
+    string PageUrl(int page)
+    {
+        var routes = new Dictionary<string, object?>(baseRoutes) { ["page"] = page };
+        return Url.Action(action, controller, routes) ?? "#";
+    }
+
+    int windowStart = Math.Max(1, pageIndex - 2);
+    int windowEnd = Math.Min(totalPages, pageIndex + 2);
+}
+
+@if (totalCount > 0 && totalPages > 1)
+{
+    <nav class="pagination-nav" aria-label="صفحه‌بندی">
+        <div class="pagination-info">
+            نمایش @startItem تا @endItem از @totalCount مورد
+        </div>
+        <ul class="pagination justify-content-center flex-wrap mb-0">
+            <li class="page-item @(hasPrevious ? "" : "disabled")">
+                @if (hasPrevious)
+                {
+                    <a class="page-link" href="@PageUrl(pageIndex - 1)" aria-label="قبلی">
+                        <i class="bi bi-chevron-right"></i> قبلی
+                    </a>
+                }
+                else
+                {
+                    <span class="page-link"><i class="bi bi-chevron-right"></i> قبلی</span>
+                }
+            </li>
+
+            @if (windowStart > 1)
+            {
+                <li class="page-item">
+                    <a class="page-link" href="@PageUrl(1)">1</a>
+                </li>
+                @if (windowStart > 2)
+                {
+                    <li class="page-item disabled"><span class="page-link">…</span></li>
+                }
+            }
+
+            @for (int i = windowStart; i <= windowEnd; i++)
+            {
+                <li class="page-item @(i == pageIndex ? "active" : "")">
+                    @if (i == pageIndex)
+                    {
+                        <span class="page-link">@i</span>
+                    }
+                    else
+                    {
+                        <a class="page-link" href="@PageUrl(i)">@i</a>
+                    }
+                </li>
+            }
+
+            @if (windowEnd < totalPages)
+            {
+                if (windowEnd < totalPages - 1)
+                {
+                    <li class="page-item disabled"><span class="page-link">…</span></li>
+                }
+                <li class="page-item">
+                    <a class="page-link" href="@PageUrl(totalPages)">@totalPages</a>
+                </li>
+            }
+
+            <li class="page-item @(hasNext ? "" : "disabled")">
+                @if (hasNext)
+                {
+                    <a class="page-link" href="@PageUrl(pageIndex + 1)" aria-label="بعدی">
+                        بعدی <i class="bi bi-chevron-left"></i>
+                    </a>
+                }
+                else
+                {
+                    <span class="page-link">بعدی <i class="bi bi-chevron-left"></i></span>
+                }
+            </li>
+        </ul>
+    </nav>
+}
+else if (totalCount > 0)
+{
+    <div class="pagination-nav">
+        <div class="pagination-info text-center w-100">
+            @totalCount مورد
+        </div>
+    </div>
+}

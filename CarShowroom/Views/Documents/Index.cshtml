@@ -1,4 +1,4 @@
-﻿@model IEnumerable<CarShowroom.Models.Document>
+﻿@model PaginatedList<CarShowroom.Models.Document>
 
 @{
     ViewData["Title"] = "لیست مدارک";
@@ -661,7 +661,7 @@
     <div class="row">
         @foreach (var item in Model)
         {
-            <div class="col-md-4 col-lg-3">
+            <div class="col-12 col-sm-6 col-md-4 col-lg-3">
                 <div class="document-card">
                     <!-- بخش هدر (مشابه customer-image) -->
                     <div class="document-header">
@@ -743,6 +743,8 @@
             </div>
         }
     </div>
+
+    @await Html.PartialAsync("_Pagination", Model)
 
     <!-- حالت خالی -->
     @if (!Model.Any())

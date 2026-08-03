@@ -22,10 +22,11 @@ namespace CarShowroom.Controllers
         }
 
         [Authorize]
-        public async Task<IActionResult> Index(string searchString)
+        public async Task<IActionResult> Index(string searchString, int page = 1)
         {
             var parkedCars = await _context.Cars.CountAsync(c => c.CarPositionId == 1);
             ViewBag.parkedCars = parkedCars;
+            ViewData["CurrentFilter"] = searchString;
 
             IQueryable<Car> cars;
 
@@ -49,7 +50,8 @@ namespace CarShowroom.Controllers
                     .Where(c => c.CarPositionId == 1);
             }
 
-            return View(await cars.OrderByDescending(c => c.CreateAt).ToListAsync());
+            cars = cars.OrderByDescending(c => c.CreateAt);
+            return View(await PaginatedList<Car>.CreateAsync(cars, page, 12));
         }
 
         // GET: Cars/Details/5

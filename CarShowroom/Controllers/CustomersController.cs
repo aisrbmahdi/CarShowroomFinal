@@ -20,7 +20,7 @@ namespace CarShowroom.Controllers
         }
 
         // GET: Customers
-        public async Task<IActionResult> Index(string searchNationalCode, string searchName)
+        public async Task<IActionResult> Index(string searchNationalCode, string searchName, int page = 1)
         {
             var customers = _context.Customers
                 .Include(c => c.Car)
@@ -37,7 +37,8 @@ namespace CarShowroom.Controllers
             ViewData["CurrentNationalCodeFilter"] = searchNationalCode;
             ViewData["CurrentNameFilter"] = searchName;
 
-            return View(await customers.OrderByDescending(c => c.CreateAt).ToListAsync());
+            customers = customers.OrderByDescending(c => c.CreateAt);
+            return View(await PaginatedList<Customer>.CreateAsync(customers, page, 12));
         }
 
         // GET: Customers/Details/5

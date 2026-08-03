@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using CarShowroom.Data;
 using CarShowroom.Models;
+using CarShowroom.Helpers;
 using System;
 using System.Linq;
 using System.Threading.Tasks;
@@ -38,7 +39,7 @@ namespace CarShowroom.Controllers
 
         // ==================== گزارش مدارک (با تاریخ شمسی) ====================
         [HttpGet]
-        public async Task<IActionResult> SalesReport(string fromDate, string toDate, string searchCustomer, string searchCar)
+        public async Task<IActionResult> SalesReport(string fromDate, string toDate, string searchCustomer, string searchCar, int page = 1)
         {
             _logger.LogInformation("===== SALES REPORT ACTION CALLED =====");
 
@@ -98,15 +99,14 @@ namespace CarShowroom.Controllers
                 query = query.Where(d => d.CarChassisNumber != null && d.CarChassisNumber.Contains(searchCar));
             }
 
-            var result = await query
-                .OrderByDescending(d => d.CreateAt)
-                .ToListAsync();
+            var result = await PaginatedList<Document>.CreateAsync(
+                query.OrderByDescending(d => d.CreateAt), page, 20);
 
             ViewBag.FromDate = fromDate;
             ViewBag.ToDate = toDate;
             ViewBag.SearchCustomer = searchCustomer;
             ViewBag.SearchCar = searchCar;
-            ViewBag.RecordCount = result.Count;
+            ViewBag.RecordCount = result.TotalCount;
             return View(result);
         }
 
@@ -245,7 +245,7 @@ namespace CarShowroom.Controllers
 
         // ==================== گزارش خودروهای وارد شده ====================
         [HttpGet]
-        public async Task<IActionResult> CarsReport(string fromDate, string toDate, string searchChassis, string searchName)
+        public async Task<IActionResult> CarsReport(string fromDate, string toDate, string searchChassis, string searchName, int page = 1)
         {
             var query = _context.Cars
                 .Include(c => c.Agent)
@@ -281,15 +281,14 @@ namespace CarShowroom.Controllers
                 query = query.Where(c => c.Name.Contains(searchName));
             }
 
-            var result = await query
-                .OrderByDescending(c => c.CreateAt)
-                .ToListAsync();
+            var result = await PaginatedList<Car>.CreateAsync(
+                query.OrderByDescending(c => c.CreateAt), page, 20);
 
             ViewBag.FromDate = fromDate;
             ViewBag.ToDate = toDate;
             ViewBag.SearchChassis = searchChassis;
             ViewBag.SearchName = searchName;
-            ViewBag.RecordCount = result.Count;
+            ViewBag.RecordCount = result.TotalCount;
 
             return View(result);
         }
@@ -391,7 +390,7 @@ namespace CarShowroom.Controllers
 
         // ==================== گزارش مشتریان ====================
         [HttpGet]
-        public async Task<IActionResult> CustomersReport(string searchNationalCode, string searchName)
+        public async Task<IActionResult> CustomersReport(string searchNationalCode, string searchName, int page = 1)
         {
             var query = _context.Customers
                 .Include(c => c.Car)
@@ -403,11 +402,12 @@ namespace CarShowroom.Controllers
             if (!string.IsNullOrEmpty(searchName))
                 query = query.Where(c => c.FirstName.Contains(searchName) || c.LastName.Contains(searchName));
 
-            var result = await query.OrderByDescending(c => c.CreateAt).ToListAsync();
+            var result = await PaginatedList<Customer>.CreateAsync(
+                query.OrderByDescending(c => c.CreateAt), page, 20);
 
             ViewBag.SearchNationalCode = searchNationalCode;
             ViewBag.SearchName = searchName;
-            ViewBag.RecordCount = result.Count;
+            ViewBag.RecordCount = result.TotalCount;
             return View(result);
         }
 
@@ -481,7 +481,7 @@ namespace CarShowroom.Controllers
 
         // ==================== گزارش خودروهای فروخته شده ====================
         [HttpGet]
-        public async Task<IActionResult> SoldCarsReport(string fromDate, string toDate, string searchChassis, string searchName)
+        public async Task<IActionResult> SoldCarsReport(string fromDate, string toDate, string searchChassis, string searchName, int page = 1)
         {
             var query = _context.Cars
                 .Include(c => c.Agent)
@@ -508,15 +508,14 @@ namespace CarShowroom.Controllers
             if (!string.IsNullOrEmpty(searchName))
                 query = query.Where(c => c.Name.Contains(searchName));
 
-            var result = await query
-                .OrderByDescending(c => c.CreateAt)
-                .ToListAsync();
+            var result = await PaginatedList<Car>.CreateAsync(
+                query.OrderByDescending(c => c.CreateAt), page, 20);
 
             ViewBag.FromDate = fromDate;
             ViewBag.ToDate = toDate;
             ViewBag.SearchChassis = searchChassis;
             ViewBag.SearchName = searchName;
-            ViewBag.RecordCount = result.Count;
+            ViewBag.RecordCount = result.TotalCount;
 
             return View(result);
         }

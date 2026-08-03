@@ -21,7 +21,7 @@ namespace CarShowroom.Controllers
         }
 
         // GET: Documents
-        public async Task<IActionResult> Index(string searchNationalCode, string searchChassisNumber)
+        public async Task<IActionResult> Index(string searchNationalCode, string searchChassisNumber, int page = 1)
         {
             var query = _context.Documents
                 .Include(d => d.Car)
@@ -41,11 +41,8 @@ namespace CarShowroom.Controllers
                 ViewData["CurrentChassisFilter"] = searchChassisNumber;
             }
 
-            var documents = await query
-                .OrderByDescending(d => d.CreateAt)
-                .ToListAsync();
-
-            return View(documents);
+            query = query.OrderByDescending(d => d.CreateAt);
+            return View(await PaginatedList<Document>.CreateAsync(query, page, 12));
         }
 
         // GET: Documents/Details/5

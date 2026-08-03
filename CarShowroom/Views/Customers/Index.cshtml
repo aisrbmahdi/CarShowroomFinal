@@ -1,4 +1,4 @@
-﻿@model IEnumerable<CarShowroom.Models.Customer>
+﻿@model PaginatedList<CarShowroom.Models.Customer>
 
 @{
     ViewData["Title"] = "لیست مشتریان";
@@ -752,7 +752,7 @@
             var customerCars = GetCustomerCars(item);
             var carCount = customerCars.Count;
 
-            <div class="col-md-4 col-lg-3">
+            <div class="col-12 col-sm-6 col-md-4 col-lg-3">
                 <div class="customer-card">
                     <!-- بخش تصویر/آواتار -->
                     <div class="customer-image">
@@ -882,6 +882,8 @@
             </div>
         }
     </div>
+
+    @await Html.PartialAsync("_Pagination", Model)
 
     <!-- حالت خالی -->
     @if (!Model.Any())
