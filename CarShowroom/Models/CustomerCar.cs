@@ -21,9 +21,9 @@ namespace CarShowroom.Models
 
         // Navigation properties
         [ForeignKey("CustomerId")]
-        public virtual Customer Customer { get; set; }
+        public virtual Customer Customer { get; set; } = null!;
 
         [ForeignKey("CarChassisNumber")]
-        public virtual Car Car { get; set; }
+        public virtual Car Car { get; set; } = null!;
     }
 }

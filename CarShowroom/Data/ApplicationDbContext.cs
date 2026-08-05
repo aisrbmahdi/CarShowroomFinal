@@ -75,10 +75,12 @@ namespace CarShowroom.Data
                 .HasForeignKey(c => c.CarPositionId)
                 .OnDelete(DeleteBehavior.SetNull);
 
-            //// Customer - NationalCode unique
-            //builder.Entity<Customer>()
-            //    .HasIndex(c => c.NationalCode)
-            //    .IsUnique();
+            //// Customer - NationalCode non-unique index for faster lookups
+            builder.Entity<Customer>()
+                .HasIndex(c => c.NationalCode);
+
+            builder.Entity<Car>()
+                .HasIndex(c => c.SoldAt);
 
             // Document configurations
             builder.Entity<Document>()

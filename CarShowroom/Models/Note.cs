@@ -9,10 +9,10 @@ namespace CarShowroom.Models
 
         [Required(ErrorMessage = "عنوان یادداشت الزامی است")]
         [Display(Name = "عنوان")]
-        public string Title { get; set; }
+        public string Title { get; set; } = string.Empty;
 
         [Display(Name = "متن یادداشت")]
-        public string Content { get; set; }
+        public string Content { get; set; } = string.Empty;
 
         [Required(ErrorMessage = "تاریخ و زمان سررسید الزامی است")]
         [Display(Name = "تاریخ و زمان سررسید")]

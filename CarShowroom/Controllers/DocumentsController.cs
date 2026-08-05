@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
@@ -11,6 +12,7 @@ using CarShowroom.Helpers;
 
 namespace CarShowroom.Controllers
 {
+    [Authorize]
     public class DocumentsController : Controller
     {
         private readonly ApplicationDbContext _context;
@@ -64,6 +66,7 @@ namespace CarShowroom.Controllers
         }
 
         // GET: Documents/Create
+        [Authorize(Roles = AppRoles.CanManageData)]
         public IActionResult Create()
         {
             LoadDropdowns();
@@ -73,6 +76,7 @@ namespace CarShowroom.Controllers
         // POST: Documents/Create
         [HttpPost]
         [ValidateAntiForgeryToken]
+        [Authorize(Roles = AppRoles.CanManageData)]
         public async Task<IActionResult> Create(Document document,
                                                 string DocumentSigningDate_Persian,
                                                 string DocumentSigningDate_Time,
@@ -119,12 +123,10 @@ namespace CarShowroom.Controllers
 
                     if (customer != null)
                     {
-                        // بررسی اینکه آیا این خودرو به این مشتری تعلق دارد
-                        var customerCar = await _context.Customers
-                            .FirstOrDefaultAsync(c => c.NationalCode == customer.NationalCode &&
-                                                      c.CarChassisNumber == document.CarChassisNumber);
+                        var ownsCar = await CustomerCarHelper.CustomerOwnsCarAsync(
+                            _context, document.CustomerId, document.CarChassisNumber);
 
-                        if (customerCar == null)
+                        if (!ownsCar)
                         {
                             ModelState.AddModelError("CarChassisNumber", "این خودرو به مشتری انتخاب شده تعلق ندارد");
                         }
@@ -175,6 +177,7 @@ namespace CarShowroom.Controllers
         }
 
         // GET: Documents/Edit/5
+        [Authorize(Roles = AppRoles.CanManageData)]
         public async Task<IActionResult> Edit(int? id)
         {
             if (id == null)
@@ -196,6 +199,7 @@ namespace CarShowroom.Controllers
         // POST: Documents/Edit/5
         [HttpPost]
         [ValidateAntiForgeryToken]
+        [Authorize(Roles = AppRoles.CanManageData)]
         public async Task<IActionResult> Edit(int id, Document document,
                                               string DocumentSigningDate_Persian,
                                               string DocumentSigningDate_Time,
@@ -254,11 +258,10 @@ namespace CarShowroom.Controllers
 
                     if (customer != null)
                     {
-                        var customerCar = await _context.Customers
-                            .FirstOrDefaultAsync(c => c.NationalCode == customer.NationalCode &&
-                                                      c.CarChassisNumber == existingDocument.CarChassisNumber);
+                        var ownsCar = await CustomerCarHelper.CustomerOwnsCarAsync(
+                            _context, existingDocument.CustomerId, existingDocument.CarChassisNumber);
 
-                        if (customerCar == null)
+                        if (!ownsCar)
                         {
                             ModelState.AddModelError("CarChassisNumber", "این خودرو به مشتری انتخاب شده تعلق ندارد");
                         }
@@ -311,6 +314,7 @@ namespace CarShowroom.Controllers
         }
 
         // GET: Documents/Delete/5
+        [Authorize(Roles = AppRoles.CanManageData)]
         public async Task<IActionResult> Delete(int? id)
         {
             if (id == null)
@@ -331,6 +335,7 @@ namespace CarShowroom.Controllers
         // POST: Documents/Delete/5
         [HttpPost, ActionName("Delete")]
         [ValidateAntiForgeryToken]
+        [Authorize(Roles = AppRoles.CanManageData)]
         public async Task<IActionResult> DeleteConfirmed(int id)
         {
             var document = await _context.Documents.FindAsync(id);
@@ -382,12 +387,9 @@ namespace CarShowroom.Controllers
             // Get the first customer
             var customer = customers.FirstOrDefault();
 
-            // Get all car chassis numbers for this customer (from all customers with same national code)
-            var chassisNumbers = customers
-                .Where(c => !string.IsNullOrEmpty(c.CarChassisNumber))
-                .Select(c => c.CarChassisNumber)
-                .Distinct()
-                .ToList();
+            // Get all car chassis numbers for this national code (CustomerCar + legacy)
+            var chassisNumbers = await CustomerCarHelper.GetChassisNumbersForNationalCodeAsync(
+                _context, nationalCode);
 
             // Get car information for all cars
             var carsList = new List<object>();
@@ -455,9 +457,14 @@ namespace CarShowroom.Controllers
             if (car == null)
                 return Json(new { exists = false });
 
-            // Find all customers who own this car
+            // Find all customers who own this car (CustomerCar + legacy)
+            var ownerIdsFromRelations = await _context.CustomerCars
+                .Where(cc => cc.CarChassisNumber == chassisNumber)
+                .Select(cc => cc.CustomerId)
+                .ToListAsync();
+
             var owners = await _context.Customers
-                .Where(c => c.CarChassisNumber == chassisNumber)
+                .Where(c => c.CarChassisNumber == chassisNumber || ownerIdsFromRelations.Contains(c.Id))
                 .ToListAsync();
 
             bool hasDocument = false;
@@ -509,15 +516,14 @@ namespace CarShowroom.Controllers
                 if (customers == null || customers.Count == 0)
                     return Json(new { cars = new List<object>() });
 
-                // Get all chassis numbers from these customers
-                var chassisNumbers = customers
-                    .Where(c => !string.IsNullOrEmpty(c.CarChassisNumber))
-                    .Select(c => c.CarChassisNumber)
-                    .Distinct()
-                    .ToList();
+                // Get all chassis numbers from CustomerCar + legacy
+                var chassisNumbers = await CustomerCarHelper.GetChassisNumbersForNationalCodeAsync(
+                    _context, nationalCode);
 
                 if (chassisNumbers.Count == 0)
                     return Json(new { cars = new List<object>() });
+
+                var primaryCustomerId = customers.First().Id;
 
                 // Get car information for all chassis numbers
                 var cars = await _context.Cars
@@ -532,15 +538,15 @@ namespace CarShowroom.Controllers
                         model = c.Model ?? "",
                         hasDocument = _context.Documents
                             .Any(d => d.CarChassisNumber == c.ChassisNumber &&
-                                      d.CustomerId == customers.First().Id)
+                                      d.CustomerId == primaryCustomerId)
                     })
                     .ToListAsync();
 
                 return Json(new { cars = cars });
             }
-            catch (Exception ex)
+            catch
             {
-                return Json(new { cars = new List<object>(), error = ex.Message });
+                return Json(new { cars = new List<object>() });
             }
         }
 
@@ -550,12 +556,10 @@ namespace CarShowroom.Controllers
             if (string.IsNullOrEmpty(chassisNumber) || string.IsNullOrEmpty(nationalCode))
                 return Json(new { belongs = false });
 
-            // Check if any customer with this national code owns this car
-            var customer = await _context.Customers
-                .FirstOrDefaultAsync(c => c.NationalCode == nationalCode &&
-                                          c.CarChassisNumber == chassisNumber);
+            var belongs = await CustomerCarHelper.NationalCodeOwnsCarAsync(
+                _context, nationalCode, chassisNumber);
 
-            return Json(new { belongs = customer != null });
+            return Json(new { belongs });
         }
 
         [HttpGet]

@@ -454,19 +454,21 @@
                 color: white;
             }
 
-    /* ===== واکنش‌گرایی (مشابه مشتریان) ===== */
+    /* ===== واکنش‌گرایی ===== */
     @@media (max-width: 768px) {
         .search-form {
-            justify-content: center;
+            justify-content: stretch;
+            flex-direction: column;
+            width: 100%;
         }
 
         .search-input-wrapper {
             width: 100%;
-            max-width: 220px;
+            max-width: 100%;
         }
 
         .page-header {
-            padding: 12px 20px;
+            padding: 12px 16px;
         }
 
             .page-header h2 {
@@ -474,17 +476,35 @@
             }
 
             .page-header p {
-                font-size: 11px;
+                font-size: 12px;
             }
 
             .page-header .btn-back-header {
-                font-size: 11px;
-                padding: 5px 12px;
+                font-size: 14px;
+                padding: 10px 14px;
+                min-height: 44px;
             }
 
         .search-actions {
             flex-wrap: wrap;
-            justify-content: center;
+            justify-content: stretch;
+            gap: 8px;
+            width: 100%;
+        }
+
+        .btn-search,
+        .btn-show-all,
+        .btn-create {
+            font-size: 14px;
+            padding: 10px 12px;
+            height: 44px;
+            min-height: 44px;
+        }
+
+        .search-input-wrapper input {
+            font-size: 16px;
+            height: 44px;
+            padding: 10px 14px;
         }
 
         .document-header {
@@ -520,26 +540,28 @@
 
     @@media (max-width: 480px) {
         .search-input-wrapper {
-            max-width: 160px;
+            max-width: 100%;
         }
 
         .btn-search,
         .btn-show-all,
         .btn-create {
-            font-size: 10px;
-            padding: 4px 10px;
-            height: 28px;
+            font-size: 14px;
+            padding: 10px 12px;
+            height: 44px;
+            min-height: 44px;
         }
 
         .search-input-wrapper input {
-            font-size: 10px;
-            height: 28px;
-            padding: 3px 8px;
+            font-size: 16px;
+            height: 44px;
+            padding: 10px 14px;
         }
 
         .page-header .btn-back-header {
-            font-size: 10px;
-            padding: 4px 10px;
+            font-size: 13px;
+            padding: 10px 12px;
+            min-height: 44px;
         }
 
         .document-header {
@@ -552,24 +574,27 @@
 
         .document-title {
             font-size: 14px;
-            flex-direction: column;
-            align-items: flex-start;
+            flex-wrap: wrap;
+            align-items: center;
             gap: 4px;
         }
 
         .document-detail {
-            flex-direction: column;
-            align-items: flex-start;
-            gap: 2px;
+            flex-direction: row;
+            align-items: center;
+            gap: 6px;
         }
 
         .document-detail-label {
-            min-width: auto;
+            min-width: 70px;
+            flex-shrink: 0;
             font-size: 11px;
         }
 
         .document-detail-value {
-            font-size: 13px;
+            font-size: 12px;
+            flex: 1;
+            text-align: left;
         }
 
             .document-detail-value.chassis-box {
@@ -581,10 +606,18 @@
                 font-size: 13px;
             }
 
+        .document-actions {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+
         .btn-action {
-            font-size: 11px;
-            padding: 6px;
-            min-width: 60px;
+            font-size: 12px;
+            padding: 10px 8px;
+            min-width: 0;
+            min-height: 44px;
+            width: 100%;
         }
 
         .doc-badge, .doc-type-badge {
@@ -618,6 +651,9 @@
 
     <!-- Page Header -->
     <div class="page-header">
+        <a asp-controller="Home" asp-action="Index" class="btn-back-header">
+            <i class="bi bi-arrow-right"></i> بازگشت
+        </a>
         <div class="header-left">
             <div class="header-icon">
                 <i class="bi bi-file-text"></i>
@@ -627,9 +663,6 @@
                 <p>مدیریت اسناد و مدارک</p>
             </div>
         </div>
-        <a asp-controller="Home" asp-action="Index" class="btn-back-header">
-            <i class="bi bi-arrow-right"></i> بازگشت
-        </a>
     </div>
 
     <!-- Search Box -->
@@ -650,9 +683,12 @@
                 <a asp-action="Index" class="btn-show-all">
                     <i class="bi bi-x-circle"></i> نمایش همه
                 </a>
-                <a asp-action="Create" class="btn-create">
-                    <i class="bi bi-plus-circle"></i> سند جدید
-                </a>
+                @if (User.IsInRole("Admin") || User.IsInRole("Manager"))
+                {
+                    <a asp-action="Create" class="btn-create">
+                        <i class="bi bi-plus-circle"></i> سند جدید
+                    </a>
+                }
             </div>
         </form>
     </div>
@@ -662,7 +698,7 @@
         @foreach (var item in Model)
         {
             <div class="col-12 col-sm-6 col-md-4 col-lg-3">
-                <div class="document-card">
+                <div class="document-card tap-card" data-details-url="@Url.Action("Details", new { id = item.Id })">
                     <!-- بخش هدر (مشابه customer-image) -->
                     <div class="document-header">
                         <i class="bi @GetDocumentIcon("file") header-icon-large"></i>
@@ -683,13 +719,13 @@
 
                         <div class="document-detail">
                             <span class="document-detail-label">کد ملی:</span>
-                            <span class="document-detail-value ltr">@(item.Customer?.NationalCode ?? "—")</span>
+                            <span class="document-detail-value ltr copyable" data-copy="@(item.Customer?.NationalCode ?? "")" title="برای کپی ضربه بزنید">@(item.Customer?.NationalCode ?? "—")</span>
                         </div>
 
                         <!-- ===== شماره شاسی در جعبه برجسته ===== -->
                         <div class="document-detail">
                             <span class="document-detail-label">شماره شاسی:</span>
-                            <span class="document-detail-value chassis-box">
+                            <span class="document-detail-value chassis-box copyable" data-copy="@(item.CarChassisNumber ?? "")" title="برای کپی ضربه بزنید">
                                 @(item.CarChassisNumber ?? "—")
                             </span>
                         </div>
@@ -699,7 +735,7 @@
                             <span class="document-detail-value">@ToPersianDate(item.DocumentSigningDate)</span>
                         </div>
 
-                        <div class="document-detail">
+                        <div class="document-detail list-secondary">
                             <span class="document-detail-label">تاریخ تحویل:</span>
                             <span class="document-detail-value">
                                 @if (item.DocumentDeliveryDate.HasValue && item.DocumentDeliveryDate.Value != DateTime.MinValue)
@@ -713,14 +749,14 @@
                             </span>
                         </div>
 
-                        <div class="document-detail">
+                        <div class="document-detail list-secondary">
                             <span class="document-detail-label">تحویل گیرنده:</span>
                             <span class="document-detail-value">@(string.IsNullOrEmpty(item.RecipientName) ? "—" : item.RecipientName)</span>
                         </div>
 
                         @if (!string.IsNullOrEmpty(item.Description))
                         {
-                            <div class="description-box">
+                            <div class="description-box list-secondary">
                                 <i class="bi bi-chat-text"></i>
                                 <span>@(item.Description.Length > 70 ? item.Description.Substring(0, 70) + "..." : item.Description)</span>
                             </div>
@@ -729,15 +765,24 @@
 
                     <!-- دکمه‌های عملیات (مشابه customer-actions) -->
                     <div class="document-actions">
-                        <a asp-action="Edit" asp-route-id="@item.Id" class="btn-action btn-edit-doc">
-                            <i class="bi bi-pencil"></i> ویرایش
-                        </a>
                         <a asp-action="Details" asp-route-id="@item.Id" class="btn-action btn-details-doc">
-                            <i class="bi bi-eye"></i> جزئیات
+                            <i class="bi bi-eye"></i>
+                            <span class="label-full">جزئیات</span>
+                            <span class="label-short">جزئیات</span>
                         </a>
-                        <a asp-action="Delete" asp-route-id="@item.Id" class="btn-action btn-delete-doc">
-                            <i class="bi bi-trash"></i> حذف
-                        </a>
+                        @if (User.IsInRole("Admin") || User.IsInRole("Manager"))
+                        {
+                            <a asp-action="Edit" asp-route-id="@item.Id" class="btn-action btn-edit-doc">
+                                <i class="bi bi-pencil"></i>
+                                <span class="label-full">ویرایش</span>
+                                <span class="label-short">ویرایش</span>
+                            </a>
+                            <a asp-action="Delete" asp-route-id="@item.Id" class="btn-action btn-delete-doc">
+                                <i class="bi bi-trash"></i>
+                                <span class="label-full">حذف</span>
+                                <span class="label-short">حذف</span>
+                            </a>
+                        }
                     </div>
                 </div>
             </div>
@@ -753,9 +798,19 @@
             <i class="bi bi-inbox"></i>
             <h4>هیچ سندی یافت نشد</h4>
             <p>برای ثبت سند جدید، روی دکمه "سند جدید" کلیک کنید.</p>
-            <a asp-action="Create" class="btn-filter">
-                <i class="bi bi-plus-circle"></i> سند جدید
-            </a>
+            @if (User.IsInRole("Admin") || User.IsInRole("Manager"))
+            {
+                <a asp-action="Create" class="btn-filter">
+                    <i class="bi bi-plus-circle"></i> سند جدید
+                </a>
+            }
         </div>
     }
 </div>
+
+@if (User.IsInRole("Admin") || User.IsInRole("Manager"))
+{
+    <a asp-action="Create" class="mobile-fab" title="سند جدید" aria-label="سند جدید">
+        <i class="bi bi-plus-lg"></i>
+    </a>
+}

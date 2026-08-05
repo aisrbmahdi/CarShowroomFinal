@@ -1,6 +1,7 @@
 ﻿using CarShowroom.Data;
 using CarShowroom.Models;
 using CarShowroom.Helpers;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
@@ -10,6 +11,7 @@ using System.Threading.Tasks;
 
 namespace CarShowroom.Controllers
 {
+    [Authorize]
     public class CustomersController : Controller
     {
         private readonly ApplicationDbContext _context;
@@ -61,6 +63,7 @@ namespace CarShowroom.Controllers
         }
 
         // GET: Customers/Create
+        [Authorize(Roles = AppRoles.CanManageData)]
         public IActionResult Create()
         {
             return View();
@@ -69,6 +72,7 @@ namespace CarShowroom.Controllers
         // POST: Customers/Create
         [HttpPost]
         [ValidateAntiForgeryToken]
+        [Authorize(Roles = AppRoles.CanManageData)]
         public async Task<IActionResult> Create(
             [Bind("NationalCode,FirstName,LastName,PhoneNumber,LandlinePhone,Address,Type")] Customer customer,
             string selectedCarChassisNumber,
@@ -172,7 +176,7 @@ namespace CarShowroom.Controllers
                                 _context.CustomerCars.Add(customerCar);
 
                                 // ===== به‌روزرسانی فیلدهای قدیمی =====
-                                var seller = existingCar.Customer ?? existingCar.CustomerCars
+                                var seller = existingCar.Customer ?? existingCar.CustomerCars?
                                     .FirstOrDefault(cc => cc.RelationType == "Seller")?.Customer;
 
                                 if (seller != null && seller.Id != customer.Id)
@@ -219,6 +223,7 @@ namespace CarShowroom.Controllers
         }
 
         // GET: Customers/Edit/5
+        [Authorize(Roles = AppRoles.CanManageData)]
         public async Task<IActionResult> Edit(int? id)
         {
             if (id == null)
@@ -240,6 +245,7 @@ namespace CarShowroom.Controllers
         // POST: Customers/Edit/5
         [HttpPost]
         [ValidateAntiForgeryToken]
+        [Authorize(Roles = AppRoles.CanManageData)]
         public async Task<IActionResult> Edit(
             int id,
             [Bind("Id,NationalCode,FirstName,LastName,PhoneNumber,LandlinePhone,Address,Type")] Customer customer,
@@ -511,6 +517,7 @@ namespace CarShowroom.Controllers
         }
 
         // GET: Customers/Delete/5
+        [Authorize(Roles = AppRoles.CanManageData)]
         public async Task<IActionResult> Delete(int? id)
         {
             if (id == null)
@@ -536,6 +543,7 @@ namespace CarShowroom.Controllers
         // POST: Customers/Delete/5
         [HttpPost, ActionName("Delete")]
         [ValidateAntiForgeryToken]
+        [Authorize(Roles = AppRoles.CanManageData)]
         public async Task<IActionResult> DeleteConfirmed(int id)
         {
             try

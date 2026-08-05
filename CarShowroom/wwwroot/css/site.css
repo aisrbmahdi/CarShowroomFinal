@@ -69,35 +69,15 @@ body {
     transform: scale(1.02);
 }
 
-/* Navbar */
-.navbar {
-    background: linear-gradient(90deg, #2c3e50, #34495e) !important;
-    padding: 12px 16px;
-}
-
+/* Navbar — keep light theme (layout owns styling; avoid dark override) */
 .navbar-brand {
     font-size: 1.35rem !important;
     font-weight: bold;
-    color: #ffffff !important;
-}
-
-.navbar-brand:hover {
-    color: #3498db !important;
 }
 
 .nav-link {
     font-size: 1rem !important;
     padding: 10px 14px !important;
-    color: #ffffff !important;
-}
-
-.nav-link:hover {
-    color: #3498db !important;
-}
-
-.navbar .text-dark,
-.nav-link.text-dark {
-    color: #ffffff !important;
 }
 
 /* Dashboard cards */
@@ -196,3 +176,109 @@ h2 {
         font-size: 1.15rem !important;
     }
 }
+
+/* ===== Combo field (type + choose) ===== */
+.combo-field {
+    position: relative;
+    display: block;
+    width: 100%;
+}
+
+.combo-field .form-control-modern,
+.combo-field input[data-combo-input] {
+    width: 100%;
+    padding-left: 42px !important;
+}
+
+.combo-toggle {
+    position: absolute;
+    left: 6px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 32px;
+    height: 32px;
+    border: none;
+    border-radius: 8px;
+    background: #e8f3f8;
+    color: #1c5a7a;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    z-index: 2;
+    padding: 0;
+    transition: background .15s ease, color .15s ease;
+}
+
+.combo-toggle:hover,
+.combo-field.is-open .combo-toggle {
+    background: #1c5a7a;
+    color: #fff;
+}
+
+.combo-toggle i {
+    font-size: 14px;
+    transition: transform .15s ease;
+}
+
+.combo-field.is-open .combo-toggle i {
+    transform: rotate(180deg);
+}
+
+.combo-menu {
+    position: absolute;
+    top: calc(100% + 4px);
+    right: 0;
+    left: 0;
+    z-index: 40;
+    margin: 0;
+    padding: 6px;
+    list-style: none;
+    max-height: 220px;
+    overflow-y: auto;
+    background: #fff;
+    border: 1px solid #b4c4d3;
+    border-radius: 12px;
+    box-shadow: 0 10px 28px rgba(22, 50, 74, 0.14);
+}
+
+.combo-menu li {
+    padding: 9px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 14px;
+    color: #16324a;
+    line-height: 1.35;
+}
+
+.combo-menu li:hover,
+.combo-menu li.is-active {
+    background: #e8f3f8;
+    color: #1c5a7a;
+}
+
+.combo-menu li.combo-empty {
+    cursor: default;
+    color: #5d7388;
+    font-size: 12px;
+    background: transparent;
+}
+
+.combo-menu li[hidden] {
+    display: none !important;
+}
+
+.combo-hint {
+    margin: 6px 0 0;
+    font-size: 11px;
+    color: #5d7388;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.combo-hint i {
+    color: #1c5a7a;
+    opacity: 0.75;
+}
+

@@ -680,13 +680,20 @@
             }
 
         .info-row {
-            flex-direction: column;
-            align-items: flex-start;
-            gap: 4px;
+            flex-direction: row;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .info-label {
+            min-width: 72px;
+            flex-shrink: 0;
         }
 
         .info-value {
-            width: 100%;
+            flex: 1;
+            text-align: left;
+            width: auto;
         }
     }
 </style>
@@ -694,6 +701,9 @@
 <div class="container-fluid mt-4">
     <!-- Page Header -->
     <div class="page-header">
+        <a asp-action="Index" class="btn-back-header">
+            <i class="bi bi-arrow-right"></i> بازگشت
+        </a>
         <div class="header-left">
             <div class="header-icon">
                 <i class="bi bi-person-badge"></i>
@@ -703,9 +713,6 @@
                 <p>مشاهده اطلاعات کامل مشتری</p>
             </div>
         </div>
-        <a asp-action="Index" class="btn-back-header">
-            <i class="bi bi-arrow-right"></i> بازگشت
-        </a>
     </div>
 
     <!-- Details Card -->
@@ -946,19 +953,23 @@
                 </div>
 
             </div> <!-- end info-grid -->
-            <!-- Action Buttons -->
-            <div class="action-buttons">
-                <a asp-action="Edit" asp-route-id="@Model.Id" class="btn-edit">
-                    <i class="bi bi-pencil"></i> ویرایش
-                </a>
-                <a asp-action="Delete" asp-route-id="@Model.Id" class="btn-delete">
-                    <i class="bi bi-trash"></i> حذف
-                </a>
-                <a asp-action="Index" class="btn-back">
-                    <i class="bi bi-list-ul"></i> بازگشت به لیست
-                </a>
-            </div>
 
         </div>
+    </div>
+
+    <!-- Action Buttons — same as Cars / Documents -->
+    <div class="action-buttons">
+        @if (User.IsInRole("Admin") || User.IsInRole("Manager"))
+        {
+            <a asp-action="Edit" asp-route-id="@Model.Id" class="btn-edit">
+                <i class="bi bi-pencil"></i> ویرایش
+            </a>
+            <a asp-action="Delete" asp-route-id="@Model.Id" class="btn-delete">
+                <i class="bi bi-trash"></i> حذف
+            </a>
+        }
+        <a asp-action="Index" class="btn-back">
+            <i class="bi bi-list-ul"></i> بازگشت به لیست
+        </a>
     </div>
 </div>

@@ -486,20 +486,34 @@ namespace CarShowroom.Controllers
             var query = _context.Cars
                 .Include(c => c.Agent)
                 .Include(c => c.Customer)
-                .Where(c => c.CarPositionId == 2);
+                .Include(c => c.CustomerCars)
+                    .ThenInclude(cc => cc.Customer)
+                .Where(c => c.CarPositionId == 2 || c.SoldAt != null);
 
             if (!string.IsNullOrEmpty(fromDate))
             {
                 DateTime? gregorianFrom = ConvertPersianToGregorian(fromDate);
                 if (gregorianFrom.HasValue)
-                    query = query.Where(c => c.EntryDate.HasValue && c.EntryDate.Value.Date >= gregorianFrom.Value.Date);
+                {
+                    var from = gregorianFrom.Value.Date;
+                    query = query.Where(c =>
+                        (c.SoldAt.HasValue && c.SoldAt.Value >= from) ||
+                        (!c.SoldAt.HasValue && c.UpdateAt.HasValue && c.UpdateAt.Value >= from) ||
+                        (!c.SoldAt.HasValue && !c.UpdateAt.HasValue && c.EntryDate.HasValue && c.EntryDate.Value >= from));
+                }
             }
 
             if (!string.IsNullOrEmpty(toDate))
             {
                 DateTime? gregorianTo = ConvertPersianToGregorian(toDate);
                 if (gregorianTo.HasValue)
-                    query = query.Where(c => c.EntryDate.HasValue && c.EntryDate.Value.Date <= gregorianTo.Value.Date);
+                {
+                    var toExclusive = gregorianTo.Value.Date.AddDays(1);
+                    query = query.Where(c =>
+                        (c.SoldAt.HasValue && c.SoldAt.Value < toExclusive) ||
+                        (!c.SoldAt.HasValue && c.UpdateAt.HasValue && c.UpdateAt.Value < toExclusive) ||
+                        (!c.SoldAt.HasValue && !c.UpdateAt.HasValue && c.EntryDate.HasValue && c.EntryDate.Value < toExclusive));
+                }
             }
 
             if (!string.IsNullOrEmpty(searchChassis))
@@ -509,7 +523,7 @@ namespace CarShowroom.Controllers
                 query = query.Where(c => c.Name.Contains(searchName));
 
             var result = await PaginatedList<Car>.CreateAsync(
-                query.OrderByDescending(c => c.CreateAt), page, 20);
+                query.OrderByDescending(c => c.SoldAt ?? c.UpdateAt ?? c.CreateAt), page, 20);
 
             ViewBag.FromDate = fromDate;
             ViewBag.ToDate = toDate;
@@ -526,20 +540,34 @@ namespace CarShowroom.Controllers
             var query = _context.Cars
                 .Include(c => c.Agent)
                 .Include(c => c.Customer)
-                .Where(c => c.CarPositionId == 2);
+                .Include(c => c.CustomerCars)
+                    .ThenInclude(cc => cc.Customer)
+                .Where(c => c.CarPositionId == 2 || c.SoldAt != null);
 
             if (!string.IsNullOrEmpty(fromDate))
             {
                 DateTime? gregorianFrom = ConvertPersianToGregorian(fromDate);
                 if (gregorianFrom.HasValue)
-                    query = query.Where(c => c.EntryDate.HasValue && c.EntryDate.Value.Date >= gregorianFrom.Value.Date);
+                {
+                    var from = gregorianFrom.Value.Date;
+                    query = query.Where(c =>
+                        (c.SoldAt.HasValue && c.SoldAt.Value >= from) ||
+                        (!c.SoldAt.HasValue && c.UpdateAt.HasValue && c.UpdateAt.Value >= from) ||
+                        (!c.SoldAt.HasValue && !c.UpdateAt.HasValue && c.EntryDate.HasValue && c.EntryDate.Value >= from));
+                }
             }
 
             if (!string.IsNullOrEmpty(toDate))
             {
                 DateTime? gregorianTo = ConvertPersianToGregorian(toDate);
                 if (gregorianTo.HasValue)
-                    query = query.Where(c => c.EntryDate.HasValue && c.EntryDate.Value.Date <= gregorianTo.Value.Date);
+                {
+                    var toExclusive = gregorianTo.Value.Date.AddDays(1);
+                    query = query.Where(c =>
+                        (c.SoldAt.HasValue && c.SoldAt.Value < toExclusive) ||
+                        (!c.SoldAt.HasValue && c.UpdateAt.HasValue && c.UpdateAt.Value < toExclusive) ||
+                        (!c.SoldAt.HasValue && !c.UpdateAt.HasValue && c.EntryDate.HasValue && c.EntryDate.Value < toExclusive));
+                }
             }
 
             if (!string.IsNullOrEmpty(searchChassis))
@@ -548,7 +576,7 @@ namespace CarShowroom.Controllers
             if (!string.IsNullOrEmpty(searchName))
                 query = query.Where(c => c.Name.Contains(searchName));
 
-            var cars = await query.OrderByDescending(c => c.CreateAt).ToListAsync();
+            var cars = await query.OrderByDescending(c => c.SoldAt ?? c.UpdateAt ?? c.CreateAt).ToListAsync();
 
             using (var package = new ExcelPackage())
             {

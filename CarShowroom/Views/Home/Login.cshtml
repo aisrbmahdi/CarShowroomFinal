@@ -9,9 +9,10 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"] - CarShowroom</title>
-    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.rtl.css" />
+    <link rel="stylesheet" href="~/css/vazirmatn.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/lib/bootstrap-icons/font/bootstrap-icons.css" />
     <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
     <style>
         * {
             font-family: 'Vazirmatn', 'Tahoma', 'Segoe UI', sans-serif;
@@ -125,7 +126,7 @@
                 height: 48px;
                 border: 1px solid #e2e8f0;
                 border-radius: 12px;
-                font-size: 14px;
+                font-size: 16px;
                 transition: all 0.3s ease;
             }
 
@@ -282,7 +283,8 @@
         <!-- Body -->
         <div class="login-body">
             <!-- ===== اضافه کردن autocomplete="off" به فرم ===== -->
-            <form method="post" autocomplete="off">
+            <form method="post" asp-controller="Home" asp-action="Login" autocomplete="off">
+                @Html.AntiForgeryToken()
                 <div class="form-group-custom">
                     <label class="form-label-custom">
                         <i class="bi bi-person"></i> نام کاربری

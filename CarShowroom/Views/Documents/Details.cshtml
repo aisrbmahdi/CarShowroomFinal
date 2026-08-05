@@ -369,15 +369,18 @@
         margin-top: 24px;
         padding-top: 20px;
         border-top: 1px solid #e2e8f0;
+        flex-wrap: wrap;
     }
 
+    .btn-edit,
     .btn-edit-doc {
-        background: linear-gradient(135deg, #f59e0b, #d97706);
+        background: linear-gradient(135deg, #ffc107, #fd7e14);
         color: white;
         border: none;
         padding: 10px 24px;
         border-radius: 10px;
-        font-weight: 500;
+        font-weight: 600;
+        font-size: 14px;
         transition: all 0.2s ease;
         text-decoration: none;
         display: inline-flex;
@@ -385,18 +388,45 @@
         gap: 8px;
     }
 
+        .btn-edit:hover,
         .btn-edit-doc:hover {
             transform: translateY(-2px);
-            box-shadow: 0 4px 12px rgba(245,158,11,0.3);
+            box-shadow: 0 4px 12px rgba(255,193,7,0.3);
             color: white;
         }
 
+    .btn-delete,
+    .btn-delete-doc {
+        background: linear-gradient(135deg, #dc2626, #b91c1c);
+        color: white;
+        border: none;
+        padding: 10px 24px;
+        border-radius: 10px;
+        font-weight: 600;
+        font-size: 14px;
+        transition: all 0.2s ease;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+        .btn-delete:hover,
+        .btn-delete-doc:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(220, 38, 38, 0.3);
+            color: white;
+        }
+
+    .btn-back,
     .btn-back-doc {
         background: #64748b;
         color: white;
         border: none;
         padding: 10px 24px;
         border-radius: 10px;
+        font-weight: 600;
+        font-size: 14px;
         transition: all 0.2s ease;
         text-decoration: none;
         display: inline-flex;
@@ -404,6 +434,7 @@
         gap: 8px;
     }
 
+        .btn-back:hover,
         .btn-back-doc:hover {
             background: #475569;
             transform: translateY(-2px);
@@ -461,9 +492,10 @@
 
         .action-buttons {
             flex-direction: column;
+            align-items: stretch;
         }
 
-        .btn-edit-doc, .btn-back-doc {
+        .btn-edit, .btn-edit-doc, .btn-delete, .btn-delete-doc, .btn-back, .btn-back-doc {
             width: 100%;
             justify-content: center;
         }
@@ -488,39 +520,43 @@
             }
 
         .info-row {
-            flex-direction: column;
-            align-items: flex-start;
-            gap: 4px;
+            flex-direction: row;
+            align-items: center;
+            gap: 8px;
         }
 
         .info-value-custom {
-            text-align: right;
-            width: 100%;
+            text-align: left;
+            width: auto;
+            flex: 1;
         }
 
             .info-value-custom.ltr {
                 text-align: left;
-                width: 100%;
+                width: auto;
             }
 
         .doc-info-item {
-            flex-direction: column;
-            align-items: flex-start;
-            gap: 4px;
+            flex-direction: row;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
         }
 
         .doc-info-label {
-            min-width: auto;
+            min-width: 90px;
+            flex-shrink: 0;
         }
 
         .doc-info-value {
-            text-align: right;
-            width: 100%;
+            text-align: left;
+            width: auto;
+            flex: 1;
         }
 
             .doc-info-value.ltr {
                 text-align: left;
-                width: 100%;
+                width: auto;
             }
     }
 
@@ -554,15 +590,15 @@
 <div class="container-fluid mt-4">
     <!-- Page Header -->
     <div class="page-header">
+        <a asp-action="Index" class="btn-back-header">
+            <i class="bi bi-arrow-right"></i> بازگشت
+        </a>
         <div>
             <h1>
                 <i class="bi bi-file-text"></i> جزئیات سند
             </h1>
             <p>مشاهده اطلاعات کامل سند</p>
         </div>
-        <a asp-action="Index" class="btn-back-header">
-            <i class="bi bi-arrow-right"></i> بازگشت
-        </a>
     </div>
 
     <!-- Details Card -->
@@ -776,13 +812,19 @@
         </div>
     }
 
-    <!-- Action Buttons -->
+    <!-- Action Buttons — same pattern as Cars / Customers -->
     <div class="action-buttons">
-        <a asp-action="Edit" asp-route-id="@Model?.Id" class="btn-edit-doc">
-            <i class="bi bi-pencil"></i> ویرایش سند
-        </a>
-        <a asp-action="Index" class="btn-back-doc">
-            <i class="bi bi-arrow-right"></i> بازگشت به لیست
+        @if (User.IsInRole("Admin") || User.IsInRole("Manager"))
+        {
+            <a asp-action="Edit" asp-route-id="@Model.Id" class="btn-edit">
+                <i class="bi bi-pencil"></i> ویرایش
+            </a>
+            <a asp-action="Delete" asp-route-id="@Model.Id" class="btn-delete">
+                <i class="bi bi-trash"></i> حذف
+            </a>
+        }
+        <a asp-action="Index" class="btn-back">
+            <i class="bi bi-list-ul"></i> بازگشت به لیست
         </a>
     </div>
 </div>

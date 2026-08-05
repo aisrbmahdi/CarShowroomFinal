@@ -1,0 +1,989 @@
+@model CarShowroom.Models.QuickSearchViewModel
+@{
+    ViewData["Title"] = "جستجوی سریع";
+    var canManage = User.IsInRole("Admin") || User.IsInRole("Manager");
+}
+
+@functions {
+    public string ToPersianDate(DateTime? date)
+    {
+        if (!date.HasValue || date.Value == DateTime.MinValue || date.Value == DateTime.MaxValue)
+            return "—";
+        var dt = date.Value;
+        var pc = new System.Globalization.PersianCalendar();
+        return $"{pc.GetYear(dt)}/{pc.GetMonth(dt):D2}/{pc.GetDayOfMonth(dt):D2}";
+    }
+}
+
+<style>
+    .qs-page {
+        max-width: 980px;
+        padding-bottom: 40px;
+    }
+
+    .qs-page .page-header {
+        background: linear-gradient(145deg, #f3f7fa 0%, #e8f0f5 55%, #eef5f3 100%);
+        border-radius: 18px;
+        padding: 24px 28px;
+        margin-bottom: 20px;
+        border: 1px solid #d5e0e9;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 14px;
+    }
+
+    .qs-page .page-header .header-left {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        min-width: 0;
+        flex: 1 1 auto;
+    }
+
+    .qs-page .page-header .header-icon {
+        width: 52px;
+        height: 52px;
+        background: #1c5a7a;
+        border-radius: 14px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #fff;
+        font-size: 22px;
+        flex-shrink: 0;
+    }
+
+    .qs-page .page-header h1 {
+        margin: 0;
+        font-size: 22px;
+        font-weight: 800;
+        color: #16324a;
+    }
+
+    .qs-page .page-header p {
+        margin: 4px 0 0;
+        color: #5d7388;
+        font-size: 13px;
+    }
+
+    .qs-page .btn-back-header {
+        background: #fff;
+        color: #1c5a7a;
+        border: 1px solid #b4c4d3;
+        padding: 8px 14px;
+        border-radius: 10px;
+        font-size: 13px;
+        font-weight: 600;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        transition: background .15s ease, color .15s ease;
+    }
+
+    .qs-page .btn-back-header:hover {
+        background: #e8f3f8;
+        color: #16324a;
+    }
+
+    /* Search */
+    .qs-search-box {
+        background: #fff;
+        border: 1px solid #d5e0e9;
+        border-radius: 16px;
+        padding: 18px;
+        margin-bottom: 20px;
+        box-shadow: 0 2px 0 #c4d0db;
+    }
+
+    .qs-search-form {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        align-items: stretch;
+    }
+
+    .qs-input-wrap {
+        flex: 1 1 240px;
+        position: relative;
+        min-width: 0;
+    }
+
+    .qs-input-wrap .qs-input-icon {
+        position: absolute;
+        right: 14px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: #5d7388;
+        font-size: 17px;
+        pointer-events: none;
+    }
+
+    .qs-search-form .form-control {
+        width: 100%;
+        min-height: 50px;
+        border-radius: 12px;
+        border: 1.5px solid #b4c4d3;
+        font-size: 15px;
+        padding: 10px 44px 10px 42px;
+        background: #f8fbfd;
+        transition: border-color .15s ease, box-shadow .15s ease, background .15s ease;
+    }
+
+    .qs-search-form .form-control:focus {
+        background: #fff;
+        border-color: #1c5a7a;
+        box-shadow: 0 0 0 3px rgba(28, 90, 122, 0.14);
+        outline: none;
+    }
+
+    .qs-clear-btn {
+        position: absolute;
+        left: 10px;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 28px;
+        height: 28px;
+        border: none;
+        border-radius: 8px;
+        background: #e8edf3;
+        color: #5d7388;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        text-decoration: none;
+        font-size: 14px;
+        line-height: 1;
+    }
+
+    .qs-clear-btn:hover {
+        background: #d5e0e9;
+        color: #16324a;
+    }
+
+    .qs-search-form .btn-search {
+        min-height: 50px;
+        min-width: 120px;
+        border-radius: 12px;
+        background: #1c5a7a;
+        border: none;
+        color: #fff;
+        font-weight: 700;
+        font-size: 15px;
+        padding: 10px 22px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        transition: background .15s ease, transform .12s ease;
+    }
+
+    .qs-search-form .btn-search:hover {
+        background: #164a66;
+        color: #fff;
+    }
+
+    .qs-search-form .btn-search:active {
+        transform: scale(0.98);
+    }
+
+    .qs-hint-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 12px;
+        align-items: center;
+    }
+
+    .qs-hint-label {
+        font-size: 12px;
+        color: #5d7388;
+        margin-left: 2px;
+    }
+
+    .qs-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 5px 11px;
+        border-radius: 999px;
+        font-size: 12px;
+        font-weight: 600;
+        background: #e8f3f8;
+        color: #1c5a7a;
+        border: 1px solid #c5d5e0;
+        text-decoration: none;
+        transition: background .15s ease, color .15s ease;
+    }
+
+    .qs-chip:hover {
+        background: #1c5a7a;
+        color: #fff;
+        border-color: #1c5a7a;
+    }
+
+    .qs-chip.is-muted {
+        background: #f3f7fa;
+        color: #5d7388;
+        pointer-events: none;
+    }
+
+    /* Jump bar */
+    .qs-jump {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 18px;
+        padding: 12px;
+        background: #fff;
+        border: 1px solid #d5e0e9;
+        border-radius: 14px;
+    }
+
+    .qs-jump a {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 7px 12px;
+        border-radius: 10px;
+        font-size: 13px;
+        font-weight: 700;
+        text-decoration: none;
+        border: 1px solid transparent;
+        transition: background .15s ease, transform .12s ease;
+    }
+
+    .qs-jump a:hover {
+        transform: translateY(-1px);
+    }
+
+    .qs-jump .jump-customers { background: #e8f3f8; color: #1c5a7a; border-color: #b7d4e4; }
+    .qs-jump .jump-cars { background: #e7f5f2; color: #1a7a6d; border-color: #b7e0d8; }
+    .qs-jump .jump-docs { background: #f0eef8; color: #4b5569; border-color: #d5d0e8; }
+    .qs-jump .jump-notes { background: #f7f0e3; color: #8a5b12; border-color: #e4d2a8; }
+
+    .qs-jump .jump-count {
+        min-width: 22px;
+        height: 22px;
+        padding: 0 6px;
+        border-radius: 999px;
+        background: rgba(255,255,255,.7);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 12px;
+    }
+
+    /* Summary */
+    .qs-summary {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 18px;
+        font-size: 14px;
+        color: #5d7388;
+    }
+
+    .qs-summary strong {
+        color: #16324a;
+        font-weight: 800;
+    }
+
+    .qs-summary .qs-query {
+        background: #e8f3f8;
+        color: #1c5a7a;
+        padding: 3px 10px;
+        border-radius: 8px;
+        font-weight: 700;
+        direction: rtl;
+    }
+
+    /* Sections */
+    .qs-section {
+        margin-bottom: 28px;
+        scroll-margin-top: 90px;
+    }
+
+    .qs-section-title {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin: 0 0 12px;
+        font-size: 17px;
+        font-weight: 800;
+        color: #16324a;
+    }
+
+    .qs-section-title .qs-sec-icon {
+        width: 34px;
+        height: 34px;
+        border-radius: 10px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 15px;
+        flex-shrink: 0;
+    }
+
+    .qs-sec-customers .qs-sec-icon { background: #e8f3f8; color: #1c5a7a; }
+    .qs-sec-cars .qs-sec-icon { background: #e7f5f2; color: #1a7a6d; }
+    .qs-sec-docs .qs-sec-icon { background: #f0eef8; color: #4b5569; }
+    .qs-sec-notes .qs-sec-icon { background: #f7f0e3; color: #8a5b12; }
+
+    .qs-section-title .count {
+        background: #e8edf3;
+        color: #16324a;
+        font-size: 12px;
+        font-weight: 700;
+        padding: 2px 10px;
+        border-radius: 999px;
+        margin-right: auto;
+    }
+
+    /* Cards */
+    .qs-card {
+        background: #fff;
+        border: 1px solid #d5e0e9;
+        border-radius: 14px;
+        padding: 0;
+        margin-bottom: 10px;
+        display: flex;
+        overflow: hidden;
+        transition: box-shadow .18s ease, border-color .18s ease, transform .15s ease;
+    }
+
+    .qs-card:hover {
+        box-shadow: 0 8px 22px rgba(22, 50, 74, 0.08);
+        border-color: #b4c4d3;
+        transform: translateY(-1px);
+    }
+
+    .qs-card-accent {
+        width: 5px;
+        flex-shrink: 0;
+    }
+
+    .qs-card.type-customer .qs-card-accent { background: #1c5a7a; }
+    .qs-card.type-car .qs-card-accent { background: #1a7a6d; }
+    .qs-card.type-doc .qs-card-accent { background: #6b7280; }
+    .qs-card.type-note .qs-card-accent { background: #8a5b12; }
+
+    .qs-card-body {
+        flex: 1;
+        min-width: 0;
+        padding: 14px 16px;
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 14px;
+        flex-wrap: wrap;
+    }
+
+    .qs-card-main {
+        flex: 1 1 220px;
+        min-width: 0;
+    }
+
+    .qs-card-kicker {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 11px;
+        font-weight: 700;
+        color: #5d7388;
+        margin-bottom: 4px;
+        letter-spacing: 0;
+    }
+
+    .qs-card-title {
+        font-size: 16px;
+        font-weight: 800;
+        color: #16324a;
+        margin: 0 0 10px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+        line-height: 1.35;
+    }
+
+    .qs-meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+    }
+
+    .qs-meta span {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 12px;
+        color: #3d5163;
+        background: #f3f7fa;
+        border: 1px solid #e2eaf0;
+        padding: 4px 9px;
+        border-radius: 8px;
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .qs-meta i {
+        color: #1c5a7a;
+        opacity: 0.8;
+        flex-shrink: 0;
+    }
+
+    .qs-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 7px;
+        align-items: center;
+        align-self: center;
+    }
+
+    .qs-actions a {
+        border-radius: 10px;
+        padding: 8px 13px;
+        font-size: 13px;
+        font-weight: 700;
+        text-decoration: none;
+        white-space: nowrap;
+        min-height: 40px;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        border: 1px solid transparent;
+        transition: background .15s ease, color .15s ease, border-color .15s ease;
+    }
+
+    .qs-actions .btn-details {
+        background: #e8f3f8;
+        color: #1c5a7a;
+        border-color: #b7d4e4;
+    }
+
+    .qs-actions .btn-details:hover {
+        background: #1c5a7a;
+        color: #fff;
+        border-color: #1c5a7a;
+    }
+
+    .qs-actions .btn-edit {
+        background: #f7f0e3;
+        color: #8a5b12;
+        border-color: #e4d2a8;
+    }
+
+    .qs-actions .btn-edit:hover {
+        background: #8a5b12;
+        color: #fff;
+        border-color: #8a5b12;
+    }
+
+    .qs-actions .btn-delete {
+        background: #f7eceb;
+        color: #a33b32;
+        border-color: #e5c0bc;
+    }
+
+    .qs-actions .btn-delete:hover {
+        background: #a33b32;
+        color: #fff;
+        border-color: #a33b32;
+    }
+
+    .qs-badge {
+        font-size: 11px;
+        font-weight: 700;
+        padding: 3px 9px;
+        border-radius: 999px;
+    }
+
+    .qs-badge-sold { background: #f7eceb; color: #a33b32; }
+    .qs-badge-parked { background: #e7f5f2; color: #1a7a6d; }
+    .qs-badge-done { background: #e7f5f2; color: #1a7a6d; }
+    .qs-badge-pending { background: #f7f0e3; color: #8a5b12; }
+
+    .qs-empty, .qs-intro {
+        text-align: center;
+        padding: 44px 22px;
+        color: #5d7388;
+        background: #fff;
+        border: 1px dashed #b4c4d3;
+        border-radius: 16px;
+    }
+
+    .qs-empty .qs-empty-icon,
+    .qs-intro .qs-empty-icon {
+        width: 64px;
+        height: 64px;
+        margin: 0 auto 14px;
+        border-radius: 18px;
+        background: #e8f3f8;
+        color: #1c5a7a;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 28px;
+    }
+
+    .qs-empty h3, .qs-intro h3 {
+        margin: 0 0 8px;
+        font-size: 17px;
+        font-weight: 800;
+        color: #16324a;
+    }
+
+    .qs-empty p, .qs-intro p {
+        margin: 0 auto;
+        font-size: 14px;
+        max-width: 420px;
+        line-height: 1.7;
+    }
+
+    .qs-intro-examples {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 8px;
+        margin-top: 18px;
+    }
+
+    @@media (max-width: 768px) {
+        .qs-page .page-header {
+            padding: 16px;
+            border-radius: 14px;
+        }
+
+        .qs-page .page-header .header-icon {
+            width: 42px;
+            height: 42px;
+            font-size: 18px;
+            border-radius: 12px;
+        }
+
+        .qs-page .page-header h1 {
+            font-size: 17px;
+        }
+
+        .qs-search-box {
+            padding: 12px;
+            border-radius: 14px;
+            position: sticky;
+            top: 8px;
+            z-index: 20;
+        }
+
+        .qs-search-form .btn-search {
+            flex: 1 1 100%;
+        }
+
+        .qs-jump {
+            flex-wrap: nowrap;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: none;
+            padding: 10px;
+            gap: 6px;
+        }
+
+        .qs-jump::-webkit-scrollbar { display: none; }
+
+        .qs-jump a {
+            flex-shrink: 0;
+            font-size: 12px;
+            padding: 8px 11px;
+        }
+
+        .qs-card-body {
+            padding: 12px;
+            flex-direction: column;
+        }
+
+        .qs-actions {
+            width: 100%;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+        }
+
+        .qs-actions a {
+            justify-content: center;
+            width: 100%;
+            padding: 9px 6px;
+            font-size: 12px;
+        }
+
+        .qs-section {
+            scroll-margin-top: 140px;
+        }
+    }
+</style>
+
+<div class="container mt-4 qs-page">
+    <div class="page-header">
+        <a asp-controller="Home" asp-action="Index" class="btn-back-header">
+            <i class="bi bi-arrow-right"></i> بازگشت
+        </a>
+        <div class="header-left">
+            <div class="header-icon"><i class="bi bi-search"></i></div>
+            <div>
+                <h1>جستجوی سریع</h1>
+                <p>همه داده‌ها در یک جستجو — خودرو، مشتری، سند و یادداشت</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="qs-search-box">
+        <form asp-action="QuickSearch" method="get" class="qs-search-form" role="search" id="qsForm">
+            <div class="qs-input-wrap">
+                <i class="bi bi-search qs-input-icon"></i>
+                <input type="search"
+                       name="q"
+                       id="qsInput"
+                       value="@Model.Query"
+                       class="form-control"
+                       placeholder="کد ملی، شاسی، نام، تلفن، گیرنده سند…"
+                       autocomplete="off"
+                       autofocus />
+                @if (Model.HasSearched)
+                {
+                    <a asp-action="QuickSearch" class="qs-clear-btn" title="پاک کردن" aria-label="پاک کردن جستجو">
+                        <i class="bi bi-x-lg"></i>
+                    </a>
+                }
+            </div>
+            <button type="submit" class="btn-search">
+                <i class="bi bi-search"></i> جستجو
+            </button>
+        </form>
+        <div class="qs-hint-row">
+            <span class="qs-hint-label">جستجو در:</span>
+            <span class="qs-chip is-muted"><i class="bi bi-people"></i> مشتری</span>
+            <span class="qs-chip is-muted"><i class="bi bi-car-front"></i> خودرو</span>
+            <span class="qs-chip is-muted"><i class="bi bi-file-earmark-text"></i> سند</span>
+            <span class="qs-chip is-muted"><i class="bi bi-journal-text"></i> یادداشت</span>
+        </div>
+    </div>
+
+    @if (!Model.HasSearched)
+    {
+        <div class="qs-intro">
+            <div class="qs-empty-icon"><i class="bi bi-lightning-charge"></i></div>
+            <h3>شروع جستجو</h3>
+            <p>عبارت مورد نظر را وارد کنید تا نتایج مرتبط از همه بخش‌ها نمایش داده شود. سپس می‌توانید جزئیات را ببینید یا ویرایش و حذف کنید.</p>
+            <div class="qs-intro-examples">
+                <button type="button" class="qs-chip qs-example" data-q="علی">مثال: علی</button>
+                <button type="button" class="qs-chip qs-example" data-q="ایران">مثال: پلاک</button>
+                <button type="button" class="qs-chip qs-example" data-q="یادداشت">مثال: یادداشت</button>
+            </div>
+        </div>
+    }
+    else if (Model.TotalResults == 0)
+    {
+        <div class="qs-empty">
+            <div class="qs-empty-icon"><i class="bi bi-inbox"></i></div>
+            <h3>نتیجه‌ای یافت نشد</h3>
+            <p>برای «@Model.Query» چیزی پیدا نشد. عبارت کوتاه‌تر یا کد ملی / شماره شاسی دقیق‌تری امتحان کنید.</p>
+        </div>
+    }
+    else
+    {
+        <div class="qs-summary">
+            <span><strong>@Model.TotalResults</strong> نتیجه برای</span>
+            <span class="qs-query">@Model.Query</span>
+        </div>
+
+        <nav class="qs-jump" aria-label="پرش به بخش‌ها">
+            @if (Model.Customers.Any())
+            {
+                <a href="#qs-customers" class="jump-customers">
+                    <i class="bi bi-people"></i> مشتریان
+                    <span class="jump-count">@Model.Customers.Count</span>
+                </a>
+            }
+            @if (Model.Cars.Any())
+            {
+                <a href="#qs-cars" class="jump-cars">
+                    <i class="bi bi-car-front"></i> خودروها
+                    <span class="jump-count">@Model.Cars.Count</span>
+                </a>
+            }
+            @if (Model.Documents.Any())
+            {
+                <a href="#qs-docs" class="jump-docs">
+                    <i class="bi bi-file-earmark-text"></i> اسناد
+                    <span class="jump-count">@Model.Documents.Count</span>
+                </a>
+            }
+            @if (Model.Notes.Any())
+            {
+                <a href="#qs-notes" class="jump-notes">
+                    <i class="bi bi-journal-text"></i> یادداشت‌ها
+                    <span class="jump-count">@Model.Notes.Count</span>
+                </a>
+            }
+        </nav>
+
+        @if (Model.Customers.Any())
+        {
+            <section class="qs-section qs-sec-customers" id="qs-customers">
+                <div class="qs-section-title">
+                    <span class="qs-sec-icon"><i class="bi bi-people"></i></span>
+                    مشتریان
+                    <span class="count">@Model.Customers.Count</span>
+                </div>
+                @foreach (var customer in Model.Customers)
+                {
+                    var carNames = customer.AllCars.Select(c => c.Name).Where(n => !string.IsNullOrWhiteSpace(n)).Take(3).ToList();
+                    <div class="qs-card type-customer">
+                        <div class="qs-card-accent"></div>
+                        <div class="qs-card-body">
+                            <div class="qs-card-main">
+                                <div class="qs-card-kicker"><i class="bi bi-person"></i> مشتری</div>
+                                <div class="qs-card-title">@customer.FullName</div>
+                                <div class="qs-meta">
+                                    <span><i class="bi bi-person-vcard"></i> @customer.NationalCode</span>
+                                    <span><i class="bi bi-telephone"></i> @customer.PhoneNumber</span>
+                                    @if (carNames.Any())
+                                    {
+                                        <span><i class="bi bi-car-front"></i> @string.Join("، ", carNames)</span>
+                                    }
+                                    @if (customer.CreateAt.HasValue)
+                                    {
+                                        <span><i class="bi bi-calendar3"></i> @ToPersianDate(customer.CreateAt)</span>
+                                    }
+                                </div>
+                            </div>
+                            <div class="qs-actions">
+                                <a asp-controller="Customers" asp-action="Details" asp-route-id="@customer.Id" class="btn-details">
+                                    <i class="bi bi-eye"></i> جزئیات
+                                </a>
+                                @if (canManage)
+                                {
+                                    <a asp-controller="Customers" asp-action="Edit" asp-route-id="@customer.Id" class="btn-edit">
+                                        <i class="bi bi-pencil"></i> ویرایش
+                                    </a>
+                                    <a asp-controller="Customers" asp-action="Delete" asp-route-id="@customer.Id" class="btn-delete">
+                                        <i class="bi bi-trash"></i> حذف
+                                    </a>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                }
+            </section>
+        }
+
+        @if (Model.Cars.Any())
+        {
+            <section class="qs-section qs-sec-cars" id="qs-cars">
+                <div class="qs-section-title">
+                    <span class="qs-sec-icon"><i class="bi bi-car-front"></i></span>
+                    خودروها
+                    <span class="count">@Model.Cars.Count</span>
+                </div>
+                @foreach (var car in Model.Cars)
+                {
+                    var isSold = car.SoldAt.HasValue;
+                    var ownerLabel = !string.IsNullOrWhiteSpace(car.Owner)
+                        ? car.Owner
+                        : car.AllCustomers.Select(c => c.FullName).FirstOrDefault();
+                    <div class="qs-card type-car">
+                        <div class="qs-card-accent"></div>
+                        <div class="qs-card-body">
+                            <div class="qs-card-main">
+                                <div class="qs-card-kicker"><i class="bi bi-car-front"></i> خودرو</div>
+                                <div class="qs-card-title">
+                                    @car.Name
+                                    @if (isSold)
+                                    {
+                                        <span class="qs-badge qs-badge-sold">فروخته‌شده</span>
+                                    }
+                                    else if (car.CarPositionId == 1)
+                                    {
+                                        <span class="qs-badge qs-badge-parked">پارکینگ</span>
+                                    }
+                                </div>
+                                <div class="qs-meta">
+                                    <span><i class="bi bi-upc-scan"></i> @car.ChassisNumber</span>
+                                    @if (!string.IsNullOrWhiteSpace(car.LicensePlate))
+                                    {
+                                        <span><i class="bi bi-card-text"></i> @car.LicensePlate</span>
+                                    }
+                                    @if (!string.IsNullOrWhiteSpace(ownerLabel))
+                                    {
+                                        <span><i class="bi bi-person"></i> @ownerLabel</span>
+                                    }
+                                    @if (!string.IsNullOrWhiteSpace(car.Color))
+                                    {
+                                        <span><i class="bi bi-palette"></i> @car.Color</span>
+                                    }
+                                    @if (car.Model != null)
+                                    {
+                                        <span><i class="bi bi-calendar"></i> @car.Model</span>
+                                    }
+                                </div>
+                            </div>
+                            <div class="qs-actions">
+                                <a asp-controller="Cars" asp-action="Details" asp-route-id="@car.ChassisNumber" class="btn-details">
+                                    <i class="bi bi-eye"></i> جزئیات
+                                </a>
+                                @if (canManage)
+                                {
+                                    <a asp-controller="Cars" asp-action="Edit" asp-route-id="@car.ChassisNumber" class="btn-edit">
+                                        <i class="bi bi-pencil"></i> ویرایش
+                                    </a>
+                                    <a asp-controller="Cars" asp-action="Delete" asp-route-id="@car.ChassisNumber" class="btn-delete">
+                                        <i class="bi bi-trash"></i> حذف
+                                    </a>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                }
+            </section>
+        }
+
+        @if (Model.Documents.Any())
+        {
+            <section class="qs-section qs-sec-docs" id="qs-docs">
+                <div class="qs-section-title">
+                    <span class="qs-sec-icon"><i class="bi bi-file-earmark-text"></i></span>
+                    اسناد
+                    <span class="count">@Model.Documents.Count</span>
+                </div>
+                @foreach (var doc in Model.Documents)
+                {
+                    <div class="qs-card type-doc">
+                        <div class="qs-card-accent"></div>
+                        <div class="qs-card-body">
+                            <div class="qs-card-main">
+                                <div class="qs-card-kicker"><i class="bi bi-file-earmark-text"></i> سند</div>
+                                <div class="qs-card-title">
+                                    @(doc.PowerOfAttorneyType?.Name ?? "سند")
+                                    @if (!string.IsNullOrWhiteSpace(doc.RecipientName))
+                                    {
+                                        <span style="font-weight:600;color:#5d7388;font-size:14px;">— @doc.RecipientName</span>
+                                    }
+                                </div>
+                                <div class="qs-meta">
+                                    @if (doc.Customer != null)
+                                    {
+                                        <span><i class="bi bi-person"></i> @doc.Customer.FullName</span>
+                                        <span><i class="bi bi-person-vcard"></i> @doc.Customer.NationalCode</span>
+                                    }
+                                    @if (!string.IsNullOrWhiteSpace(doc.CarChassisNumber))
+                                    {
+                                        <span><i class="bi bi-upc-scan"></i> @doc.CarChassisNumber</span>
+                                    }
+                                    @if (doc.Car != null && !string.IsNullOrWhiteSpace(doc.Car.Name))
+                                    {
+                                        <span><i class="bi bi-car-front"></i> @doc.Car.Name</span>
+                                    }
+                                    @if (doc.CreateAt.HasValue)
+                                    {
+                                        <span><i class="bi bi-calendar3"></i> @ToPersianDate(doc.CreateAt)</span>
+                                    }
+                                </div>
+                            </div>
+                            <div class="qs-actions">
+                                <a asp-controller="Documents" asp-action="Details" asp-route-id="@doc.Id" class="btn-details">
+                                    <i class="bi bi-eye"></i> جزئیات
+                                </a>
+                                @if (canManage)
+                                {
+                                    <a asp-controller="Documents" asp-action="Edit" asp-route-id="@doc.Id" class="btn-edit">
+                                        <i class="bi bi-pencil"></i> ویرایش
+                                    </a>
+                                    <a asp-controller="Documents" asp-action="Delete" asp-route-id="@doc.Id" class="btn-delete">
+                                        <i class="bi bi-trash"></i> حذف
+                                    </a>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                }
+            </section>
+        }
+
+        @if (Model.Notes.Any())
+        {
+            <section class="qs-section qs-sec-notes" id="qs-notes">
+                <div class="qs-section-title">
+                    <span class="qs-sec-icon"><i class="bi bi-journal-text"></i></span>
+                    یادداشت‌ها
+                    <span class="count">@Model.Notes.Count</span>
+                </div>
+                @foreach (var note in Model.Notes)
+                {
+                    <div class="qs-card type-note">
+                        <div class="qs-card-accent"></div>
+                        <div class="qs-card-body">
+                            <div class="qs-card-main">
+                                <div class="qs-card-kicker"><i class="bi bi-journal-text"></i> یادداشت</div>
+                                <div class="qs-card-title">
+                                    @note.Title
+                                    @if (note.IsCompleted)
+                                    {
+                                        <span class="qs-badge qs-badge-done">انجام‌شده</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="qs-badge qs-badge-pending">در انتظار</span>
+                                    }
+                                </div>
+                                <div class="qs-meta">
+                                    <span><i class="bi bi-clock"></i> @ToPersianDate(note.DueDateTime)</span>
+                                    @if (!string.IsNullOrWhiteSpace(note.Content))
+                                    {
+                                        var preview = note.Content.Length > 80 ? note.Content.Substring(0, 80) + "…" : note.Content;
+                                        <span title="@note.Content"><i class="bi bi-text-paragraph"></i> @preview</span>
+                                    }
+                                </div>
+                            </div>
+                            <div class="qs-actions">
+                                <a asp-controller="Notes" asp-action="Edit" asp-route-id="@note.Id" class="btn-edit">
+                                    <i class="bi bi-pencil"></i> ویرایش
+                                </a>
+                                <a asp-controller="Notes" asp-action="Delete" asp-route-id="@note.Id" class="btn-delete">
+                                    <i class="bi bi-trash"></i> حذف
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </section>
+        }
+    }
+</div>
+
+<script>
+    (function () {
+        var input = document.getElementById('qsInput');
+        document.querySelectorAll('.qs-example').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                if (!input) return;
+                input.value = btn.getAttribute('data-q') || '';
+                input.focus();
+                var form = document.getElementById('qsForm');
+                if (form) form.submit();
+            });
+        });
+
+        document.querySelectorAll('.qs-jump a').forEach(function (link) {
+            link.addEventListener('click', function (e) {
+                var id = this.getAttribute('href');
+                if (!id || id.charAt(0) !== '#') return;
+                var target = document.querySelector(id);
+                if (!target) return;
+                e.preventDefault();
+                target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            });
+        });
+    })();
+</script>

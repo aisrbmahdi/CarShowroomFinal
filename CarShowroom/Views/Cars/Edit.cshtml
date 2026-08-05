@@ -80,7 +80,7 @@
         background: white;
         border-radius: 20px;
         box-shadow: 0 10px 40px rgba(0,0,0,0.08);
-        overflow: hidden;
+        overflow: visible;
         margin-bottom: 30px;
     }
 
@@ -719,7 +719,14 @@
                             <label asp-for="Name" class="form-label-modern">
                                 <i class="bi bi-car-front"></i> نام خودرو
                             </label>
-                            <input asp-for="Name" class="form-control-modern" placeholder="نام خودرو را وارد کنید" required />
+                            @{
+                                ViewData["InputName"] = "Name";
+                                ViewData["InputId"] = "Name";
+                                ViewData["Value"] = Model?.Name ?? "";
+                                ViewData["Placeholder"] = "نام خودرو را وارد کنید";
+                                ViewData["Required"] = true;
+                            }
+                            <partial name="_ComboField" model="(IEnumerable<string>?)ViewBag.CarNameSuggestions" />
                             <span asp-validation-for="Name" class="text-danger"></span>
                         </div>
                     </div>
@@ -729,7 +736,14 @@
                             <label asp-for="Model" class="form-label-modern">
                                 <i class="bi bi-calendar"></i> مدل خودرو
                             </label>
-                            <input asp-for="Model" class="form-control-modern" placeholder="مدل خودرو را وارد کنید" />
+                            @{
+                                ViewData["InputName"] = "Model";
+                                ViewData["InputId"] = "Model";
+                                ViewData["Value"] = Model?.Model ?? "";
+                                ViewData["Placeholder"] = "مدل خودرو را وارد کنید";
+                                ViewData["Required"] = false;
+                            }
+                            <partial name="_ComboField" model="(IEnumerable<string>?)ViewBag.CarModelSuggestions" />
                             <span asp-validation-for="Model" class="text-danger"></span>
                         </div>
                     </div>
@@ -739,7 +753,14 @@
                             <label asp-for="Color" class="form-label-modern">
                                 <i class="bi bi-palette"></i> رنگ
                             </label>
-                            <input asp-for="Color" class="form-control-modern" placeholder="رنگ خودرو را وارد کنید" />
+                            @{
+                                ViewData["InputName"] = "Color";
+                                ViewData["InputId"] = "Color";
+                                ViewData["Value"] = Model?.Color ?? "";
+                                ViewData["Placeholder"] = "رنگ خودرو را وارد کنید";
+                                ViewData["Required"] = false;
+                            }
+                            <partial name="_ComboField" model="(IEnumerable<string>?)ViewBag.CarColorSuggestions" />
                             <span asp-validation-for="Color" class="text-danger"></span>
                         </div>
                     </div>
@@ -810,7 +831,14 @@
                             <label asp-for="Owner" class="form-label-modern">
                                 <i class="bi bi-person-fill"></i> مالک خودرو
                             </label>
-                            <input asp-for="Owner" class="form-control-modern" placeholder="نام مالک خودرو را وارد کنید" />
+                            @{
+                                ViewData["InputName"] = "Owner";
+                                ViewData["InputId"] = "Owner";
+                                ViewData["Value"] = Model?.Owner ?? "";
+                                ViewData["Placeholder"] = "نام مالک خودرو را وارد کنید";
+                                ViewData["Required"] = false;
+                            }
+                            <partial name="_ComboField" model="(IEnumerable<string>?)ViewBag.CarOwnerSuggestions" />
                             <span asp-validation-for="Owner" class="text-danger"></span>
                             <div class="form-text-custom">نام و نام خانوادگی مالک خودرو</div>
                         </div>
@@ -967,9 +995,13 @@
             try {
                 var formData = new FormData();
                 formData.append('agentName', agentName);
+                var token = document.querySelector('meta[name="request-verification-token"]')?.content
+                    || document.querySelector('input[name="__RequestVerificationToken"]')?.value;
+                if (token) formData.append('__RequestVerificationToken', token);
                 var response = await fetch('@Url.Action("AddAgent", "Cars")', {
                     method: 'POST',
-                    body: formData
+                    body: formData,
+                    credentials: 'same-origin'
                 });
                 var result = await response.json();
                 if (result.success) {

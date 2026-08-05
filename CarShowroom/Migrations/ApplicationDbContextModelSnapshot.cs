@@ -171,6 +171,8 @@ namespace CarShowroom.Migrations
                         .IsUnique()
                         .HasFilter("[CustomerId] IS NOT NULL");
 
+                    b.HasIndex("SoldAt");
+
                     b.ToTable("Cars");
                 });
 
@@ -267,6 +269,8 @@ namespace CarShowroom.Migrations
                         .HasColumnType("datetime2");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("NationalCode");
 
                     b.ToTable("Customers");
                 });

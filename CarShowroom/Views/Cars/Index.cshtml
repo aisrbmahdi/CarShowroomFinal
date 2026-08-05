@@ -276,6 +276,10 @@
         color: #2c3e50;
     }
 
+    .car-model-chip {
+        display: none;
+    }
+
     .car-detail {
         display: flex;
         justify-content: flex-start;
@@ -540,19 +544,21 @@
         border-radius: 20px;
     }
 
-    /* ===== RESPONSIVE ===== */
+    /* ===== RESPONSIVE (touch-friendly; mobile.css reinforces) ===== */
     @@media (max-width: 768px) {
         .search-form {
-            justify-content: center;
+            justify-content: stretch;
+            flex-direction: column;
+            width: 100%;
         }
 
         .search-input-wrapper {
             width: 100%;
-            max-width: 220px;
+            max-width: 100%;
         }
 
         .page-header {
-            padding: 12px 20px;
+            padding: 12px 16px;
         }
 
             .page-header h2 {
@@ -560,22 +566,40 @@
             }
 
             .page-header p {
-                font-size: 11px;
+                font-size: 12px;
             }
 
             .page-header .btn-back-header {
-                font-size: 11px;
-                padding: 5px 12px;
+                font-size: 14px;
+                padding: 10px 14px;
+                min-height: 44px;
             }
 
         .search-actions {
             flex-wrap: wrap;
-            justify-content: center;
+            justify-content: stretch;
+            gap: 8px;
+            width: 100%;
+        }
+
+        .btn-search,
+        .btn-show-all,
+        .btn-create {
+            font-size: 14px;
+            padding: 10px 12px;
+            height: 44px;
+            min-height: 44px;
+        }
+
+        .search-input-wrapper input {
+            font-size: 16px;
+            height: 44px;
+            padding: 10px 14px;
         }
 
         .plate-real {
             min-width: 160px;
-            max-width: 220px;
+            max-width: 100%;
             padding: 0.6px 18px 0.6px 12px;
         }
 
@@ -598,67 +622,77 @@
 
     @@media (max-width: 480px) {
         .search-input-wrapper {
-            max-width: 160px;
+            max-width: 100%;
         }
 
         .btn-search,
         .btn-show-all,
         .btn-create {
-            font-size: 10px;
-            padding: 4px 10px;
-            height: 28px;
+            font-size: 14px;
+            padding: 10px 12px;
+            height: 44px;
+            min-height: 44px;
         }
 
         .search-input-wrapper input {
-            font-size: 10px;
-            height: 28px;
-            padding: 3px 8px;
+            font-size: 16px;
+            height: 44px;
+            padding: 10px 14px;
         }
 
         .page-header .btn-back-header {
-            font-size: 10px;
-            padding: 4px 10px;
+            font-size: 13px;
+            padding: 10px 12px;
+            min-height: 44px;
         }
 
         .plate-real {
-            min-width: 130px;
-            max-width: 180px;
-            padding: 0.5px 12px 0.5px 8px;
-            border-width: 0.5px;
+            min-width: 150px;
+            max-width: 100%;
+            padding: 2px 12px 2px 8px;
+            border-width: 1px;
         }
 
             .plate-real .plate-main .num {
-                font-size: 11px;
-            }
-
-            .plate-real .plate-main .letter {
                 font-size: 12px;
             }
 
+            .plate-real .plate-main .letter {
+                font-size: 13px;
+            }
+
             .plate-real .plate-main .iran-label {
-                font-size: 6.5px;
+                font-size: 7px;
             }
 
             .plate-real .plate-bottom .bottom-num {
-                font-size: 9px;
+                font-size: 10px;
             }
 
             .plate-real .plate-top .iran-text {
-                font-size: 4px;
+                font-size: 6px;
             }
 
             .plate-real .plate-top .flag-icon {
-                font-size: 5px;
+                font-size: 8px;
             }
 
         .car-actions {
-            flex-wrap: wrap;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
         }
 
         .btn-action {
-            font-size: 11px;
-            padding: 6px;
-            min-width: 60px;
+            font-size: 12px;
+            padding: 10px 8px;
+            min-width: 0;
+            min-height: 44px;
+            width: 100%;
+        }
+
+        .btn-action.btn-parking-toggle {
+            grid-column: 1 / -1;
         }
     }
 
@@ -974,11 +1008,14 @@
     }
     <!-- Page Header -->
     <div class="page-header">
+        <a asp-controller="Home" asp-action="Index" class="btn-back-header">
+            <i class="bi bi-arrow-right"></i> بازگشت
+        </a>
         <div class="header-left">
             <div class="header-icon" style="position: relative;">
                 <i class="bi bi-car-front"></i>
                 <!-- ===== عدد خودروهای پارکینگ با اندازه بزرگتر ===== -->
-                <span style="position: absolute; top: -8px; right: -8px; background: #22c55e; color: white; border-radius: 50%; min-width: 50px; height: 50px; padding: 0 4px; font-size: 25px; font-weight: 800; display: flex; align-items: center; justify-content: center; border: 2.5px solid white; box-shadow: 0 2px 10px rgba(34, 197, 94, 0.5);">
+                <span class="parked-count-badge" style="position: absolute; top: -8px; right: -8px; background: #22c55e; color: white; border-radius: 50%; min-width: 50px; height: 50px; padding: 0 4px; font-size: 25px; font-weight: 800; display: flex; align-items: center; justify-content: center; border: 2.5px solid white; box-shadow: 0 2px 10px rgba(34, 197, 94, 0.5);">
                     @ViewBag.ParkedCars
                 </span>
             </div>
@@ -987,9 +1024,6 @@
                 <p>مدیریت خودروهای موجود در نمایشگاه</p>
             </div>
         </div>
-        <a asp-controller="Home" asp-action="Index" class="btn-back-header">
-            <i class="bi bi-arrow-right"></i> بازگشت
-        </a>
     </div>
     <!-- Search -->
     <div class="search-box">
@@ -1006,9 +1040,12 @@
                 <a asp-action="Index" class="btn-show-all">
                     <i class="bi bi-x-circle"></i> نمایش همه
                 </a>
-                <a asp-action="Create" class="btn-create">
-                    <i class="bi bi-plus-circle"></i> خودرو جدید
-                </a>
+                @if (User.IsInRole("Admin") || User.IsInRole("Manager"))
+                {
+                    <a asp-action="Create" class="btn-create">
+                        <i class="bi bi-plus-circle"></i> خودرو جدید
+                    </a>
+                }
             </div>
         </form>
     </div>
@@ -1019,17 +1056,33 @@
         {
             var plateParts = ParseLicensePlate(item.LicensePlate);
             <div class="col-12 col-sm-6 col-md-4 col-lg-3">
-                <div class="car-card" data-chassis="@item.ChassisNumber">
+                <div class="car-card tap-card"
+                     data-chassis="@item.ChassisNumber"
+                     data-details-url="@Url.Action("Details", new { id = item.ChassisNumber })">
                     <div class="car-image">
                         <img src="@GetCarImage(item.Name)" alt="@item.Name" />
                         <span class="car-badge">@item.Model</span>
                     </div>
                     <div class="car-info">
-                        <div class="car-title">@item.Name</div>
+                        <div class="car-title">
+                            <span>@item.Name</span>
+                            @if (!string.IsNullOrEmpty(item.Model))
+                            {
+                                <span class="car-model-chip">@item.Model</span>
+                            }
+                            @if (item.CarPositionId == 1)
+                            {
+                                <span class="status-pill status-pill-in">پارکینگ</span>
+                            }
+                            else if (item.CarPositionId == 2)
+                            {
+                                <span class="status-pill status-pill-out">خارج</span>
+                            }
+                        </div>
 
                         <div class="car-detail">
                             <span class="car-detail-label">شماره شاسی:</span>
-                            <span class="car-detail-value chassis-box">@item.ChassisNumber</span>
+                            <span class="car-detail-value chassis-box copyable" data-copy="@item.ChassisNumber" title="برای کپی ضربه بزنید">@item.ChassisNumber</span>
                         </div>
 
                         <div class="car-detail">
@@ -1063,12 +1116,12 @@
                             </span>
                         </div>
 
-                        <div class="car-detail">
+                        <div class="car-detail list-secondary">
                             <span class="car-detail-label">رنگ:</span>
                             <span class="car-detail-value">@item.Color</span>
                         </div>
 
-                        <div class="car-detail">
+                        <div class="car-detail list-secondary">
                             <span class="car-detail-label">تاریخ ورود:</span>
                             <span class="car-detail-value">@ToPersianDate(item.EntryDate)</span>
                         </div>
@@ -1083,7 +1136,7 @@
                         </div>
 
                         <!-- Parking status -->
-                        <div class="car-detail">
+                        <div class="car-detail list-secondary">
                             <span class="car-detail-label">وضعیت پارکینگ:</span>
                             <span class="car-detail-value @(item.CarPositionId == 1 ? "parking-status-in" : "parking-status-out")"
                                   data-status="@(item.CarPositionId == 1 ? "in" : "out")">
@@ -1093,26 +1146,37 @@
                     </div>
 
                     <div class="car-actions">
-                        <a asp-action="Edit" asp-route-id="@item.ChassisNumber" class="btn-action btn-warning">
-                            <i class="bi bi-pencil"></i> ویرایش
-                        </a>
                         <a asp-action="Details" asp-route-id="@item.ChassisNumber" class="btn-action btn-info">
-                            <i class="bi bi-eye"></i> جزئیات
+                            <i class="bi bi-eye"></i>
+                            <span class="label-full">جزئیات</span>
+                            <span class="label-short">جزئیات</span>
                         </a>
-                        <a asp-action="Delete" asp-route-id="@item.ChassisNumber" class="btn-action btn-danger">
-                            <i class="bi bi-trash"></i> حذف
-                        </a>
-                        <!-- ===== PARKING TOGGLE with all data ===== -->
-                        <a asp-action="ToggleParking" asp-route-id="@item.ChassisNumber"
-                           class="btn-action btn-parking-toggle parking-toggle-btn"
-                           data-car-name="@item.Name"
-                           data-chassis="@item.ChassisNumber"
-                           data-model="@item.Model"
-                           data-color="@item.Color"
-                           data-owner="@item.Owner"
-                           data-plate="@item.LicensePlate">
-                            <i class="bi bi-geo-alt"></i> موقعیت خودرو
-                        </a>
+                        @if (User.IsInRole("Admin") || User.IsInRole("Manager"))
+                        {
+                            <a asp-action="Edit" asp-route-id="@item.ChassisNumber" class="btn-action btn-warning">
+                                <i class="bi bi-pencil"></i>
+                                <span class="label-full">ویرایش</span>
+                                <span class="label-short">ویرایش</span>
+                            </a>
+                            <a asp-action="Delete" asp-route-id="@item.ChassisNumber" class="btn-action btn-danger">
+                                <i class="bi bi-trash"></i>
+                                <span class="label-full">حذف</span>
+                                <span class="label-short">حذف</span>
+                            </a>
+                            <a asp-action="ToggleParking" asp-route-id="@item.ChassisNumber"
+                               class="btn-action btn-parking-toggle parking-toggle-btn"
+                               data-car-name="@item.Name"
+                               data-chassis="@item.ChassisNumber"
+                               data-model="@item.Model"
+                               data-color="@item.Color"
+                               data-owner="@item.Owner"
+                               data-status="@(item.CarPositionId == 1 ? "in" : "out")"
+                               data-plate="@item.LicensePlate">
+                                <i class="bi bi-geo-alt"></i>
+                                <span class="label-full">موقعیت خودرو</span>
+                                <span class="label-short">تغییر موقعیت خودرو</span>
+                            </a>
+                        }
                     </div>
                 </div>
             </div>
@@ -1127,12 +1191,22 @@
             <i class="bi bi-inbox" style="font-size:48px;color:#d1d5db;"></i>
             <h4 style="margin-top:15px;color:#4b5563;">هیچ خودرویی یافت نشد</h4>
             <p style="color:#6b7280;">برای ثبت خودرو جدید، روی دکمه "خودرو جدید" کلیک کنید.</p>
-            <a asp-action="Create" class="btn btn-primary mt-3" style="padding:8px 24px;font-size:14px;border-radius:8px;background:linear-gradient(135deg,#28a745,#20c997);color:white;border:none;display:inline-block;text-decoration:none;">
-                <i class="bi bi-plus-circle"></i> خودرو جدید
-            </a>
+            @if (User.IsInRole("Admin") || User.IsInRole("Manager"))
+            {
+                <a asp-action="Create" class="btn btn-primary mt-3" style="padding:8px 24px;font-size:14px;border-radius:8px;background:linear-gradient(135deg,#28a745,#20c997);color:white;border:none;display:inline-block;text-decoration:none;">
+                    <i class="bi bi-plus-circle"></i> خودرو جدید
+                </a>
+            }
         </div>
     }
 </div>
+
+@if (User.IsInRole("Admin") || User.IsInRole("Manager"))
+{
+    <a asp-action="Create" class="mobile-fab" title="خودرو جدید" aria-label="خودرو جدید">
+        <i class="bi bi-plus-lg"></i>
+    </a>
+}
 
 <!-- ============================================================
 SCRIPT: Clean and Informative Parking Alert
@@ -1154,13 +1228,13 @@ SCRIPT: Clean and Informative Parking Alert
                 const owner = this.getAttribute('data-owner') || '';
 
                 const card = this.closest('.car-card');
-                let currentStatus = 'in';
-                let statusLabel = 'پارکینگ';
+                let currentStatus = this.getAttribute('data-status') || 'in';
+                let statusLabel = currentStatus === 'in' ? 'پارکینگ' : 'خروج از پارکینگ';
                 if (card) {
                     const statusEl = card.querySelector('[data-status]');
                     if (statusEl) {
-                        currentStatus = statusEl.getAttribute('data-status');
-                        statusLabel = statusEl.textContent.trim();
+                        currentStatus = statusEl.getAttribute('data-status') || currentStatus;
+                        statusLabel = statusEl.textContent.trim() || statusLabel;
                     }
                 }
 

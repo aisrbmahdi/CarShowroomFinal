@@ -1,19 +1,28 @@
 ﻿<!DOCTYPE html>
 <html lang="fa" dir="rtl">
+@inject Microsoft.AspNetCore.Antiforgery.IAntiforgery Antiforgery
+@{
+    var afTokens = Antiforgery.GetAndStoreTokens(Context);
+}
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="request-verification-token" content="@afTokens.RequestToken" />
     <title>@ViewData["Title"] - CarShowroom</title>
 
-    <!-- ALL LOCAL - NO CDN FOR BOOTSTRAP -->
-    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <!-- Bootstrap RTL + icons (local) -->
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.rtl.css" />
     <link rel="stylesheet" href="~/lib/bootstrap-icons/font/bootstrap-icons.css" />
+
+    <!-- Local Persian font (offline-friendly) -->
+    <link rel="stylesheet" href="~/css/vazirmatn.css" asp-append-version="true" />
 
     <!-- Your custom CSS -->
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/CarShowroom.styles.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/mobile.css" asp-append-version="true" />
 
-    <!-- Persian Fonts (CDN is fine for fonts) -->
+    <!-- Persian Fonts fallback if local files missing -->
     <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700&display=swap" rel="stylesheet" />
 
     <style>
@@ -678,7 +687,7 @@
             }
 
             .btn {
-                min-height: 40px;
+                min-height: 44px;
             }
 
             footer {
@@ -738,6 +747,7 @@
             .note-actions .btn-action {
                 flex: 1 1 auto;
                 min-width: calc(50% - 6px);
+                min-height: 44px;
                 justify-content: center;
                 text-align: center;
             }
@@ -745,12 +755,12 @@
             .toast-notification {
                 left: 12px;
                 right: 12px;
-                bottom: 12px;
+                bottom: calc(80px + env(safe-area-inset-bottom, 0px));
             }
         }
     </style>
 </head>
-<body>
+<body class="@(User.Identity?.IsAuthenticated == true ? "has-mobile-nav" : null)">
     <header>
         <nav class="navbar navbar-expand-lg navbar-toggleable-lg navbar-light bg-white border-bottom box-shadow mb-3">
             <div class="container-fluid px-3">
@@ -762,7 +772,7 @@
                     <span class="navbar-toggler-icon"></span>
                 </button>
                 <div class="navbar-collapse collapse d-lg-inline-flex justify-content-between">
-                    <ul class="navbar-nav flex-grow-1">
+                    <ul class="navbar-nav flex-grow-1 d-none d-lg-flex">
                         <li class="nav-item">
                             <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">
                                 <i class="bi bi-house-door"></i> خانه
@@ -791,24 +801,70 @@
                                 </a>
                             </li>
                             <li class="nav-item">
+                                <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="QuickSearch">
+                                    <i class="bi bi-search"></i> جستجوی سریع
+                                </a>
+                            </li>
+                            <li class="nav-item">
                                 <a class="nav-link text-dark" asp-area="" asp-controller="Notes" asp-action="Index">
                                     <i class="bi bi-journal"></i> یادداشت‌ها
                                 </a>
                             </li>
+                            @if (User.IsInRole("Admin"))
+                            {
+                                <li class="nav-item">
+                                    <a class="nav-link text-dark" asp-area="" asp-controller="Users" asp-action="Index">
+                                        <i class="bi bi-person-gear"></i> کاربران
+                                    </a>
+                                </li>
+                            }
                         }
                     </ul>
                     <ul class="navbar-nav">
                         @if (User.Identity.IsAuthenticated)
                         {
+                            <li class="nav-item d-lg-none">
+                                <a class="nav-link text-dark" asp-controller="Reports" asp-action="Index">
+                                    <i class="bi bi-graph-up"></i> گزارشات
+                                </a>
+                            </li>
+                            <li class="nav-item d-lg-none">
+                                <a class="nav-link text-dark" asp-controller="Home" asp-action="QuickSearch">
+                                    <i class="bi bi-search"></i> جستجوی سریع
+                                </a>
+                            </li>
+                            @if (User.IsInRole("Admin"))
+                            {
+                                <li class="nav-item d-lg-none">
+                                    <a class="nav-link text-dark" asp-controller="Users" asp-action="Index">
+                                        <i class="bi bi-person-gear"></i> کاربران
+                                    </a>
+                                </li>
+                            }
                             <li class="nav-item">
                                 <span class="nav-link text-dark">
                                     <i class="bi bi-person-circle"></i> سلام @User.Identity.Name
+                                    @if (User.IsInRole("Admin"))
+                                    {
+                                        <span class="role-badge-nav role-Admin">مدیر سیستم</span>
+                                    }
+                                    else if (User.IsInRole("Manager"))
+                                    {
+                                        <span class="role-badge-nav role-Manager">مدیر نمایشگاه</span>
+                                    }
+                                    else if (User.IsInRole("User"))
+                                    {
+                                        <span class="role-badge-nav role-User">فقط مشاهده</span>
+                                    }
                                 </span>
                             </li>
                             <li class="nav-item">
-                                <a class="nav-link text-dark" asp-controller="Home" asp-action="Logout">
-                                    <i class="bi bi-box-arrow-right"></i> خروج
-                                </a>
+                                <form asp-controller="Home" asp-action="Logout" method="post" class="d-inline">
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="nav-link text-dark border-0 bg-transparent" style="cursor:pointer;">
+                                        <i class="bi bi-box-arrow-right"></i> خروج
+                                    </button>
+                                </form>
                             </li>
                         }
                         else
@@ -816,11 +872,6 @@
                             <li class="nav-item">
                                 <a class="nav-link text-dark" asp-controller="Home" asp-action="Login">
                                     <i class="bi bi-box-arrow-in-right"></i> ورود
-                                </a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" asp-controller="Home" asp-action="Register">
-                                    <i class="bi bi-person-plus"></i> ثبت نام
                                 </a>
                             </li>
                         }
@@ -846,6 +897,33 @@
             </div>
         </div>
     </footer>
+
+    @if (User.Identity?.IsAuthenticated == true)
+    {
+        var ctrl = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+        <nav class="mobile-bottom-nav" aria-label="منوی موبایل">
+            <a asp-controller="Home" asp-action="Index" class="@(ctrl == "Home" ? "active" : null)">
+                <i class="bi bi-house-door"></i>
+                <span>خانه</span>
+            </a>
+            <a asp-controller="Cars" asp-action="Index" class="@(ctrl == "Cars" ? "active" : null)">
+                <i class="bi bi-car-front"></i>
+                <span>خودرو</span>
+            </a>
+            <a asp-controller="Customers" asp-action="Index" class="@(ctrl == "Customers" ? "active" : null)">
+                <i class="bi bi-people"></i>
+                <span>مشتری</span>
+            </a>
+            <a asp-controller="Documents" asp-action="Index" class="@(ctrl == "Documents" ? "active" : null)">
+                <i class="bi bi-file-text"></i>
+                <span>مدارک</span>
+            </a>
+            <a asp-controller="Notes" asp-action="Index" class="@(ctrl == "Notes" ? "active" : null)">
+                <i class="bi bi-journal"></i>
+                <span>یادداشت</span>
+            </a>
+        </nav>
+    }
 
     <!-- ===== BEAUTIFUL ALARM OVERLAY ===== -->
     <div id="alarmOverlay">
@@ -995,8 +1073,20 @@
 
             // ---------- CHECK DUE NOTES ----------
             function checkDueNotes() {
-                fetch('/Notes/GetDueNotes')
-                    .then(response => response.json())
+                const token = document.querySelector('input[name="__RequestVerificationToken"]')?.value
+                    || document.querySelector('meta[name="request-verification-token"]')?.content;
+                const formData = new FormData();
+                if (token) formData.append('__RequestVerificationToken', token);
+
+                fetch('/Notes/GetDueNotes', {
+                    method: 'POST',
+                    body: formData,
+                    credentials: 'same-origin'
+                })
+                    .then(response => {
+                        if (!response.ok) throw new Error('unauthorized');
+                        return response.json();
+                    })
                     .then(data => {
                         if (data && data.length > 0) {
                             data.forEach(note => {

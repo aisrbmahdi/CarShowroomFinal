@@ -328,7 +328,7 @@
     /* ===== RESPONSIVE ===== */
     @@media (max-width: 768px) {
         .page-header {
-            padding: 15px 20px;
+            padding: 15px 16px;
         }
 
             .page-header h2 {
@@ -340,27 +340,44 @@
             }
 
             .page-header .btn-back-header {
-                font-size: 13px;
-                padding: 6px 14px;
+                font-size: 14px;
+                padding: 10px 14px;
+                min-height: 44px;
             }
 
         .toolbar {
             flex-direction: column;
             align-items: stretch;
+            gap: 10px;
         }
 
             .toolbar .btn-group-custom {
+                justify-content: stretch;
+                flex-wrap: wrap;
+                gap: 8px;
+            }
+
+            .toolbar .btn-group-custom .btn,
+            .toolbar .btn-group-custom a {
+                min-height: 44px;
+                display: inline-flex;
+                align-items: center;
                 justify-content: center;
+                flex: 1 1 auto;
             }
 
         .note-actions {
-            flex-wrap: wrap;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
         }
 
         .btn-action {
             font-size: 13px;
-            padding: 8px;
-            min-width: 70px;
+            padding: 10px 8px;
+            min-width: 0;
+            min-height: 44px;
+            width: 100%;
         }
 
         .note-title {
@@ -387,11 +404,15 @@
 
         .note-actions {
             padding: 12px 18px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
         }
 
         .btn-action {
             font-size: 12px;
-            padding: 6px;
+            padding: 10px 8px;
+            min-height: 44px;
         }
     }
 </style>
@@ -437,7 +458,7 @@
                     <i class="bi bi-plus-circle"></i> یادداشت جدید
                 </a>
             }
-            @if (ViewBag.Past == true)
+            @if (ViewBag.Past == true && (User.IsInRole("Admin") || User.IsInRole("Manager")))
             {
                 <form asp-action="DeleteAllPast" method="post" style="display:inline;"
                       onsubmit="return confirm('آیا از حذف همه یادداشت‌های گذشته اطمینان دارید؟ این عملیات غیرقابل بازگشت است.');">
@@ -546,3 +567,7 @@
         @await Html.PartialAsync("_Pagination", Model)
     }
 </div>
+
+<a asp-action="Create" class="mobile-fab" title="یادداشت جدید" aria-label="یادداشت جدید">
+    <i class="bi bi-plus-lg"></i>
+</a>

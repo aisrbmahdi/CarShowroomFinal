@@ -1,6 +1,7 @@
 ﻿using CarShowroom.Data;
 using CarShowroom.Models;
 using CarShowroom.Helpers;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using System;
@@ -9,7 +10,7 @@ using System.Threading.Tasks;
 
 namespace CarShowroom.Controllers
 {
-    // [Authorize]  <-- REMOVED so anyone can access notes without logging in
+    [Authorize]
     public class NotesController : Controller
     {
         private readonly ApplicationDbContext _context;
@@ -48,22 +49,16 @@ namespace CarShowroom.Controllers
             catch { return null; }
         }
 
-        // Index with three filters: all, future, past
         public async Task<IActionResult> Index(bool future = false, bool past = false, int page = 1)
         {
             var query = _context.Notes.AsQueryable();
+            var today = DateTime.Today;
+            var tomorrow = today.AddDays(1);
 
             if (future)
-            {
-                var today = DateTime.Today;
-                query = query.Where(n => n.DueDateTime.Date > today);
-            }
+                query = query.Where(n => n.DueDateTime >= tomorrow);
             else if (past)
-            {
-                var today = DateTime.Today;
-                query = query.Where(n => n.DueDateTime.Date < today);
-            }
-            // else: all notes
+                query = query.Where(n => n.DueDateTime < today);
 
             query = query.OrderByDescending(n => n.CreatedAt);
 
@@ -72,14 +67,14 @@ namespace CarShowroom.Controllers
             return View(await PaginatedList<Note>.CreateAsync(query, page, 12));
         }
 
-        // Delete all past notes (DueDateTime < today)
         [HttpPost]
         [ValidateAntiForgeryToken]
+        [Authorize(Roles = AppRoles.CanManageData)]
         public async Task<IActionResult> DeleteAllPast()
         {
             var today = DateTime.Today;
             var pastNotes = await _context.Notes
-                .Where(n => n.DueDateTime.Date < today)
+                .Where(n => n.DueDateTime < today)
                 .ToListAsync();
 
             if (pastNotes.Any())
@@ -118,7 +113,7 @@ namespace CarShowroom.Controllers
             var note = new Note
             {
                 Title = title,
-                Content = content,
+                Content = content ?? string.Empty,
                 DueDateTime = dueDateTime.Value,
                 CreatedAt = DateTime.Now,
                 IsNotified = false,
@@ -160,7 +155,7 @@ namespace CarShowroom.Controllers
             }
 
             note.Title = title;
-            note.Content = content;
+            note.Content = content ?? string.Empty;
             note.DueDateTime = dueDateTime.Value;
             note.IsCompleted = isCompleted;
 
@@ -183,13 +178,17 @@ namespace CarShowroom.Controllers
         public async Task<IActionResult> DeleteConfirmed(int id)
         {
             var note = await _context.Notes.FindAsync(id);
-            _context.Notes.Remove(note);
-            await _context.SaveChangesAsync();
+            if (note != null)
+            {
+                _context.Notes.Remove(note);
+                await _context.SaveChangesAsync();
+            }
             TempData["Success"] = "یادداشت حذف شد.";
             return RedirectToAction(nameof(Index));
         }
 
-        [HttpGet]
+        [HttpPost]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> GetDueNotes()
         {
             var now = DateTime.Now;

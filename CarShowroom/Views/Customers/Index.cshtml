@@ -549,16 +549,18 @@
     /* ===== واکنش‌گرایی ===== */
     @@media (max-width: 768px) {
         .search-form {
-            justify-content: center;
+            justify-content: stretch;
+            flex-direction: column;
+            width: 100%;
         }
 
         .search-input-wrapper {
             width: 100%;
-            max-width: 220px;
+            max-width: 100%;
         }
 
         .page-header {
-            padding: 12px 20px;
+            padding: 12px 16px;
         }
 
             .page-header h2 {
@@ -566,17 +568,35 @@
             }
 
             .page-header p {
-                font-size: 11px;
+                font-size: 12px;
             }
 
             .page-header .btn-back-header {
-                font-size: 11px;
-                padding: 5px 12px;
+                font-size: 14px;
+                padding: 10px 14px;
+                min-height: 44px;
             }
 
         .search-actions {
             flex-wrap: wrap;
-            justify-content: center;
+            justify-content: stretch;
+            gap: 8px;
+            width: 100%;
+        }
+
+        .btn-search,
+        .btn-show-all,
+        .btn-create {
+            font-size: 14px;
+            padding: 10px 12px;
+            height: 44px;
+            min-height: 44px;
+        }
+
+        .search-input-wrapper input {
+            font-size: 16px;
+            height: 44px;
+            padding: 10px 14px;
         }
 
         .customer-image {
@@ -617,26 +637,28 @@
 
     @@media (max-width: 480px) {
         .search-input-wrapper {
-            max-width: 160px;
+            max-width: 100%;
         }
 
         .btn-search,
         .btn-show-all,
         .btn-create {
-            font-size: 10px;
-            padding: 4px 10px;
-            height: 28px;
+            font-size: 14px;
+            padding: 10px 12px;
+            height: 44px;
+            min-height: 44px;
         }
 
         .search-input-wrapper input {
-            font-size: 10px;
-            height: 28px;
-            padding: 3px 8px;
+            font-size: 16px;
+            height: 44px;
+            padding: 10px 14px;
         }
 
         .page-header .btn-back-header {
-            font-size: 10px;
-            padding: 4px 10px;
+            font-size: 13px;
+            padding: 10px 12px;
+            min-height: 44px;
         }
 
         .customer-image {
@@ -649,24 +671,27 @@
 
         .customer-title {
             font-size: 14px;
-            flex-direction: column;
-            align-items: flex-start;
+            flex-wrap: wrap;
+            align-items: center;
             gap: 4px;
         }
 
         .customer-detail {
-            flex-direction: column;
-            align-items: flex-start;
-            gap: 2px;
+            flex-direction: row;
+            align-items: center;
+            gap: 6px;
         }
 
         .customer-detail-label {
-            min-width: auto;
+            min-width: 70px;
+            flex-shrink: 0;
             font-size: 11px;
         }
 
         .customer-detail-value {
-            font-size: 13px;
+            font-size: 12px;
+            flex: 1;
+            text-align: left;
         }
 
             .customer-detail-value.chassis-box {
@@ -679,10 +704,18 @@
             padding: 2px 8px;
         }
 
+        .customer-actions {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+
         .btn-action {
-            font-size: 11px;
-            padding: 6px;
-            min-width: 60px;
+            font-size: 12px;
+            padding: 10px 8px;
+            min-width: 0;
+            min-height: 44px;
+            width: 100%;
         }
     }
 </style>
@@ -706,6 +739,9 @@
 
     <!-- Header -->
     <div class="page-header">
+        <a asp-controller="Home" asp-action="Index" class="btn-back-header">
+            <i class="bi bi-arrow-right"></i> بازگشت
+        </a>
         <div class="header-left">
             <div class="header-icon">
                 <i class="bi bi-people"></i>
@@ -715,9 +751,6 @@
                 <p>مدیریت اطلاعات مشتریان</p>
             </div>
         </div>
-        <a asp-controller="Home" asp-action="Index" class="btn-back-header">
-            <i class="bi bi-arrow-right"></i> بازگشت
-        </a>
     </div>
 
     <!-- Search Box -->
@@ -738,9 +771,12 @@
                 <a asp-action="Index" class="btn-show-all">
                     <i class="bi bi-x-circle"></i> نمایش همه
                 </a>
-                <a asp-action="Create" class="btn-create">
-                    <i class="bi bi-plus-circle"></i> مشتری جدید
-                </a>
+                @if (User.IsInRole("Admin") || User.IsInRole("Manager"))
+                {
+                    <a asp-action="Create" class="btn-create">
+                        <i class="bi bi-plus-circle"></i> مشتری جدید
+                    </a>
+                }
             </div>
         </form>
     </div>
@@ -753,7 +789,7 @@
             var carCount = customerCars.Count;
 
             <div class="col-12 col-sm-6 col-md-4 col-lg-3">
-                <div class="customer-card">
+                <div class="customer-card tap-card" data-details-url="@Url.Action("Details", new { id = item.Id })">
                     <!-- بخش تصویر/آواتار -->
                     <div class="customer-image">
                         <i class="bi bi-person-circle avatar-icon"></i>
@@ -787,15 +823,17 @@
                     <div class="customer-info">
                         <div class="customer-title">
                             <span>@item.FirstName @item.LastName</span>
-                            <span class="national-code">@item.NationalCode</span>
+                            <span class="national-code copyable" data-copy="@item.NationalCode" title="برای کپی ضربه بزنید">@item.NationalCode</span>
                         </div>
 
                         <div class="customer-detail">
                             <span class="customer-detail-label">شماره همراه:</span>
-                            <span class="customer-detail-value phone-value">@item.PhoneNumber</span>
+                            <span class="customer-detail-value phone-value">
+                                <a href="tel:@item.PhoneNumber" class="phone-link" title="تماس">@item.PhoneNumber</a>
+                            </span>
                         </div>
 
-                        <div class="customer-detail">
+                        <div class="customer-detail list-secondary">
                             <span class="customer-detail-label">تلفن ثابت:</span>
                             <span class="customer-detail-value phone-value">@(string.IsNullOrEmpty(item.LandlinePhone) ? "—" : item.LandlinePhone)</span>
                         </div>
@@ -822,18 +860,18 @@
                         <!-- ===== نمایش شماره شاسی خودرو (مثل قبل) ===== -->
                         @if (carCount > 0)
                         {
-                            <div class="customer-detail" style="flex-direction: column; align-items: stretch; gap: 4px;">
-                                <span class="customer-detail-label" style="width: 100%;">
+                            <div class="customer-detail customer-detail-stack">
+                                <span class="customer-detail-label">
                                     <i class="bi bi-car-front"></i> خودروها (@carCount):
                                 </span>
-                                <span class="customer-detail-value" style="width: 100%; display: flex; flex-direction: column; gap: 4px; align-items: stretch;">
+                                <span class="customer-detail-value customer-cars-list">
                                     @foreach (var car in customerCars)
                                     {
                                         var status = GetCarStatus(car, item);
                                         <span class="car-item">
                                             <span style="font-weight: 600;">@car.Name</span>
                                             <!-- ===== شماره شاسی با جعبه برجسته (مثل قبل) ===== -->
-                                            <span class="car-chassis-box">@car.ChassisNumber</span>
+                                            <span class="car-chassis-box copyable" data-copy="@car.ChassisNumber" title="برای کپی ضربه بزنید">@car.ChassisNumber</span>
                                             <span class="@(status == "فروشنده" ? "badge-seller" : "badge-buyer")">
                                                 @status
                                             </span>
@@ -852,31 +890,40 @@
                             </div>
                         }
 
-                        <div class="customer-detail">
+                        <div class="customer-detail list-secondary">
                             <span class="customer-detail-label">تاریخ خرید:</span>
                             <span class="customer-detail-value">@ToPersianDate(item.BuyAt)</span>
                         </div>
 
                         @if (!string.IsNullOrEmpty(item.Address))
                         {
-                            <div class="customer-detail">
+                            <div class="customer-detail list-secondary">
                                 <span class="customer-detail-label">آدرس:</span>
-                                <span class="customer-detail-value" style="text-align: right; font-size: 13px;">@item.Address</span>
+                                <span class="customer-detail-value" style="font-size: 13px;">@item.Address</span>
                             </div>
                         }
                     </div>
 
                     <!-- دکمه‌های عملیات -->
                     <div class="customer-actions">
-                        <a asp-action="Edit" asp-route-id="@item.Id" class="btn-action btn-edit">
-                            <i class="bi bi-pencil"></i> ویرایش
-                        </a>
                         <a asp-action="Details" asp-route-id="@item.Id" class="btn-action btn-details">
-                            <i class="bi bi-eye"></i> جزئیات
+                            <i class="bi bi-eye"></i>
+                            <span class="label-full">جزئیات</span>
+                            <span class="label-short">جزئیات</span>
                         </a>
-                        <a asp-action="Delete" asp-route-id="@item.Id" class="btn-action btn-delete">
-                            <i class="bi bi-trash"></i> حذف
-                        </a>
+                        @if (User.IsInRole("Admin") || User.IsInRole("Manager"))
+                        {
+                            <a asp-action="Edit" asp-route-id="@item.Id" class="btn-action btn-edit">
+                                <i class="bi bi-pencil"></i>
+                                <span class="label-full">ویرایش</span>
+                                <span class="label-short">ویرایش</span>
+                            </a>
+                            <a asp-action="Delete" asp-route-id="@item.Id" class="btn-action btn-delete">
+                                <i class="bi bi-trash"></i>
+                                <span class="label-full">حذف</span>
+                                <span class="label-short">حذف</span>
+                            </a>
+                        }
                     </div>
                 </div>
             </div>
@@ -892,9 +939,19 @@
             <i class="bi bi-inbox"></i>
             <h4>هیچ مشتری‌ای یافت نشد</h4>
             <p>برای ثبت مشتری جدید، روی دکمه "مشتری جدید" کلیک کنید.</p>
-            <a asp-action="Create" class="btn-filter">
-                <i class="bi bi-plus-circle"></i> مشتری جدید
-            </a>
+            @if (User.IsInRole("Admin") || User.IsInRole("Manager"))
+            {
+                <a asp-action="Create" class="btn-filter">
+                    <i class="bi bi-plus-circle"></i> مشتری جدید
+                </a>
+            }
         </div>
     }
 </div>
+
+@if (User.IsInRole("Admin") || User.IsInRole("Manager"))
+{
+    <a asp-action="Create" class="mobile-fab" title="مشتری جدید" aria-label="مشتری جدید">
+        <i class="bi bi-plus-lg"></i>
+    </a>
+}

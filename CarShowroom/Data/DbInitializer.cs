@@ -1,8 +1,7 @@
 ﻿using Microsoft.AspNetCore.Identity;
 using CarShowroom.Models;
+using CarShowroom.Helpers;
 using Microsoft.EntityFrameworkCore;
-using System;
-using System.Threading.Tasks;
 
 namespace CarShowroom.Data
 {
@@ -15,19 +14,16 @@ namespace CarShowroom.Data
             var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
             var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
 
-            // Apply all migrations (including Identity)
             await context.Database.MigrateAsync();
 
-            // 1. Create roles
-            string[] roleNames = { "Admin", "Manager", "User" };
-            foreach (var roleName in roleNames)
+            foreach (var roleName in AppRoles.All)
             {
                 if (!await roleManager.RoleExistsAsync(roleName))
                     await roleManager.CreateAsync(new IdentityRole(roleName));
             }
 
-            // 2. Create the admin user with English username
-            var adminUserName = "jahankhodro";   // ✅ English letters only
+            // Keep existing admin credentials unchanged (jahankhodro / 4070)
+            var adminUserName = "jahankhodro";
             var adminUser = await userManager.FindByNameAsync(adminUserName);
             if (adminUser == null)
             {
@@ -41,7 +37,7 @@ namespace CarShowroom.Data
                 var createResult = await userManager.CreateAsync(adminUser, "4070");
                 if (createResult.Succeeded)
                 {
-                    await userManager.AddToRoleAsync(adminUser, "Admin");
+                    await userManager.AddToRoleAsync(adminUser, AppRoles.Admin);
                 }
                 else
                 {
@@ -49,13 +45,20 @@ namespace CarShowroom.Data
                     throw new Exception($"Failed to create user '{adminUserName}': {errors}");
                 }
             }
-            else
+            else if (!await userManager.IsInRoleAsync(adminUser, AppRoles.Admin))
             {
-                if (!await userManager.IsInRoleAsync(adminUser, "Admin"))
-                    await userManager.AddToRoleAsync(adminUser, "Admin");
+                await userManager.AddToRoleAsync(adminUser, AppRoles.Admin);
             }
 
-            // 3. Seed CarPositions if empty
+            // Assign default User role to any account without a role
+            var allUsers = userManager.Users.ToList();
+            foreach (var user in allUsers)
+            {
+                var roles = await userManager.GetRolesAsync(user);
+                if (!roles.Any())
+                    await userManager.AddToRoleAsync(user, AppRoles.User);
+            }
+
             if (!context.CarPositions.Any())
             {
                 context.CarPositions.AddRange(
@@ -64,16 +67,30 @@ namespace CarShowroom.Data
                 );
             }
 
-            // 4. Seed PowerOfAttorneyTypes if empty
+            // Align with HasData seed names
             if (!context.PowerOfAttorneyTypes.Any())
             {
                 context.PowerOfAttorneyTypes.AddRange(
-                    new PowerOfAttorneyType { Name = "وکالت کاری" },
+                    new PowerOfAttorneyType { Name = "وکالت رسمی" },
                     new PowerOfAttorneyType { Name = "وکالت قطعی" }
                 );
             }
 
             await context.SaveChangesAsync();
+
+            // Backfill SoldAt for cars already marked as left parking
+            var exitedWithoutSoldAt = await context.Cars
+                .Where(c => c.CarPositionId == 2 && c.SoldAt == null)
+                .ToListAsync();
+            foreach (var car in exitedWithoutSoldAt)
+            {
+                car.SoldAt = car.UpdateAt ?? car.CreateAt ?? DateTime.Now;
+            }
+            if (exitedWithoutSoldAt.Count > 0)
+                await context.SaveChangesAsync();
+
+            // Ensure legacy Customer↔Car links exist in CustomerCars
+            await CustomerCarHelper.SyncLegacyRelationsAsync(context);
         }
     }
 }

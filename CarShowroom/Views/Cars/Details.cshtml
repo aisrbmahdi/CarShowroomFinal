@@ -363,6 +363,12 @@
         flex-wrap: wrap;
     }
 
+    /* Desktop: hide parking toggle (mobile.css shows it under Delete) */
+    .btn-parking-toggle,
+    .parking-toggle-btn {
+        display: none;
+    }
+
     .btn-edit {
         background: linear-gradient(135deg, #ffc107, #fd7e14);
         color: white;
@@ -461,6 +467,7 @@
 
         .btn-edit, .btn-delete, .btn-back {
             justify-content: center;
+            width: 100%;
         }
 
         .page-header {
@@ -558,13 +565,20 @@
             }
 
         .info-row {
-            flex-direction: column;
-            align-items: flex-start;
-            gap: 4px;
+            flex-direction: row;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .info-label {
+            min-width: 72px;
+            flex-shrink: 0;
         }
 
         .info-value {
-            width: 100%;
+            flex: 1;
+            text-align: left;
+            width: auto;
         }
     }
 </style>
@@ -572,6 +586,9 @@
 <div class="container-fluid mt-4">
     <!-- Page Header -->
     <div class="page-header">
+        <a asp-action="Index" class="btn-back-header">
+            <i class="bi bi-arrow-right"></i> بازگشت
+        </a>
         <div class="header-left">
             <div class="header-icon">
                 <i class="bi bi-car-front"></i>
@@ -581,9 +598,6 @@
                 <p>مشاهده اطلاعات کامل خودرو</p>
             </div>
         </div>
-        <a asp-action="Index" class="btn-back-header">
-            <i class="bi bi-arrow-right"></i> بازگشت
-        </a>
     </div>
 
     <!-- Details Card -->
@@ -715,7 +729,7 @@
                             </span>
                             <span class="info-value rtl">@(Model.Agent?.Name ?? "—")</span>
                         </div>
-                        <div class="info-row">
+                        <div class="info-row parking-row">
                             <span class="info-label">
                                 <i class="bi bi-geo-alt"></i> موقعیت :
                             </span>
@@ -802,19 +816,69 @@
 
             </div>
 
-            <!-- Action Buttons -->
-            <div class="action-buttons">
-                <a asp-action="Edit" asp-route-id="@Model.ChassisNumber" class="btn-edit">
-                    <i class="bi bi-pencil"></i> ویرایش
-                </a>
-                <a asp-action="Delete" asp-route-id="@Model.ChassisNumber" class="btn-delete">
-                    <i class="bi bi-trash"></i> حذف
-                </a>
-                <a asp-action="Index" class="btn-back">
-                    <i class="bi bi-list-ul"></i> بازگشت به لیست
-                </a>
-            </div>
-
         </div>
     </div>
+
+    <!-- Action Buttons — outside details-card so overflow:hidden cannot clip them -->
+    <div class="action-buttons">
+        @if (User.IsInRole("Admin") || User.IsInRole("Manager"))
+        {
+            <a asp-action="Edit" asp-route-id="@Model.ChassisNumber" class="btn-edit">
+                <i class="bi bi-pencil"></i> ویرایش
+            </a>
+            <a asp-action="Delete" asp-route-id="@Model.ChassisNumber" class="btn-delete">
+                <i class="bi bi-trash"></i> حذف
+            </a>
+            <a asp-action="ToggleParking" asp-route-id="@Model.ChassisNumber"
+               class="btn-parking-toggle parking-toggle-btn"
+               data-car-name="@Model.Name"
+               data-chassis="@Model.ChassisNumber"
+               data-model="@Model.Model"
+               data-color="@Model.Color"
+               data-owner="@Model.Owner"
+               data-status="@(Model.CarPositionId == 1 ? "in" : "out")"
+               data-plate="@Model.LicensePlate">
+                <i class="bi bi-geo-alt"></i> موقعیت خودرو
+            </a>
+        }
+        <a asp-action="Index" class="btn-back">
+            <i class="bi bi-list-ul"></i> بازگشت به لیست
+        </a>
+    </div>
 </div>
+@if (User.IsInRole("Admin") || User.IsInRole("Manager"))
+{
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            document.querySelectorAll('.parking-toggle-btn').forEach(function (btn) {
+                btn.addEventListener('click', function (e) {
+                    e.preventDefault();
+                    var url = this.getAttribute('href');
+                    var carName = this.getAttribute('data-car-name') || 'خودرو';
+                    var chassis = this.getAttribute('data-chassis') || '';
+                    var currentStatus = this.getAttribute('data-status') || 'in';
+                    var isCurrentlyIn = currentStatus === 'in';
+                    var statusLabel = isCurrentlyIn ? 'پارکینگ' : 'خروج از پارکینگ';
+                    var newLabel = isCurrentlyIn ? 'خروج از پارکینگ' : 'پارکینگ';
+                    if (typeof Swal === 'undefined') {
+                        if (confirm('تغییر موقعیت خودرو؟')) window.location.href = url;
+                        return;
+                    }
+                    Swal.fire({
+                        title: 'تغییر موقعیت خودرو',
+                        html: '<div style="text-align:right;line-height:1.8"><div><strong>' + carName + '</strong></div><div style="direction:ltr">' + chassis + '</div><div style="margin-top:10px">' + statusLabel + ' ← ' + newLabel + '</div></div>',
+                        icon: 'question',
+                        showCancelButton: true,
+                        confirmButtonText: 'تأیید',
+                        cancelButtonText: 'انصراف',
+                        confirmButtonColor: '#1a7a6d',
+                        cancelButtonColor: '#94a3b8'
+                    }).then(function (result) {
+                        if (result.isConfirmed) window.location.href = url;
+                    });
+                });
+            });
+        });
+    </script>
+}

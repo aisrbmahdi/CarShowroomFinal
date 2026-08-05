@@ -12,6 +12,7 @@ using System.Threading.Tasks;
 
 namespace CarShowroom.Controllers
 {
+    [Authorize]
     public class CarsController : Controller
     {
         private readonly ApplicationDbContext _context;
@@ -21,7 +22,6 @@ namespace CarShowroom.Controllers
             _context = context;
         }
 
-        [Authorize]
         public async Task<IActionResult> Index(string searchString, int page = 1)
         {
             var parkedCars = await _context.Cars.CountAsync(c => c.CarPositionId == 1);
@@ -72,6 +72,7 @@ namespace CarShowroom.Controllers
         }
 
         // GET: Cars/Create
+        [Authorize(Roles = AppRoles.CanManageData)]
         public IActionResult Create()
         {
             LoadDropdowns();
@@ -81,6 +82,7 @@ namespace CarShowroom.Controllers
         // POST: Cars/Create
         [HttpPost]
         [ValidateAntiForgeryToken]
+        [Authorize(Roles = AppRoles.CanManageData)]
         public async Task<IActionResult> Create(Car car, string PersianEntryDate, string TimePart)
         {
             string timeValue = string.IsNullOrEmpty(TimePart) ? "00:00:00" : TimePart;
@@ -115,6 +117,7 @@ namespace CarShowroom.Controllers
         }
 
         // GET: Cars/Edit/5
+        [Authorize(Roles = AppRoles.CanManageData)]
         public async Task<IActionResult> Edit(string id)
         {
             if (string.IsNullOrEmpty(id))
@@ -131,6 +134,7 @@ namespace CarShowroom.Controllers
         // POST: Cars/Edit/5
         [HttpPost]
         [ValidateAntiForgeryToken]
+        [Authorize(Roles = AppRoles.CanManageData)]
         public async Task<IActionResult> Edit(string id, Car car, string PersianEntryDate, string TimePart)
         {
             if (id != car.ChassisNumber)
@@ -182,6 +186,7 @@ namespace CarShowroom.Controllers
         }
 
         // GET: Cars/Delete/5
+        [Authorize(Roles = AppRoles.CanManageData)]
         public async Task<IActionResult> Delete(string id)
         {
             if (string.IsNullOrEmpty(id))
@@ -206,6 +211,7 @@ namespace CarShowroom.Controllers
         // POST: Cars/Delete/5
         [HttpPost, ActionName("Delete")]
         [ValidateAntiForgeryToken]
+        [Authorize(Roles = AppRoles.CanManageData)]
         public async Task<IActionResult> DeleteConfirmed(string id)
         {
             var car = await _context.Cars
@@ -227,10 +233,7 @@ namespace CarShowroom.Controllers
             return RedirectToAction(nameof(Index));
         }
 
-        // ============================================================
-        //  ✅ UPDATED: ToggleParking with UpdateAt set to DateTime.Now
-        // ============================================================
-        [Authorize]
+        [Authorize(Roles = AppRoles.CanManageData)]
         public async Task<IActionResult> ToggleParking(string id)
         {
             if (string.IsNullOrEmpty(id))
@@ -244,13 +247,21 @@ namespace CarShowroom.Controllers
             const int outParkingId = 2;
 
             if (car.CarPositionId == inParkingId)
+            {
                 car.CarPositionId = outParkingId;
+                car.SoldAt = DateTime.Now;
+            }
             else if (car.CarPositionId == outParkingId)
+            {
                 car.CarPositionId = inParkingId;
+                car.SoldAt = null;
+            }
             else
+            {
                 car.CarPositionId = inParkingId;
+                car.SoldAt = null;
+            }
 
-            // ✅ Update the timestamp
             car.UpdateAt = DateTime.Now;
 
             _context.Update(car);
@@ -259,8 +270,9 @@ namespace CarShowroom.Controllers
             return RedirectToAction(nameof(Index));
         }
 
-        // API: Add new agent (AJAX call from the form)
         [HttpPost]
+        [ValidateAntiForgeryToken]
+        [Authorize(Roles = AppRoles.CanManageData)]
         public async Task<IActionResult> AddAgent(string agentName)
         {
             if (string.IsNullOrWhiteSpace(agentName))
@@ -297,6 +309,38 @@ namespace CarShowroom.Controllers
                 "Name",
                 selectedCarPositionId
             );
+
+            ViewBag.CarNameSuggestions = _context.Cars
+                .Where(c => c.Name != null && c.Name != "")
+                .Select(c => c.Name)
+                .Distinct()
+                .OrderBy(n => n)
+                .Take(300)
+                .ToList();
+
+            ViewBag.CarModelSuggestions = _context.Cars
+                .Where(c => c.Model != null && c.Model != "")
+                .Select(c => c.Model!)
+                .Distinct()
+                .OrderBy(n => n)
+                .Take(300)
+                .ToList();
+
+            ViewBag.CarColorSuggestions = _context.Cars
+                .Where(c => c.Color != null && c.Color != "")
+                .Select(c => c.Color!)
+                .Distinct()
+                .OrderBy(n => n)
+                .Take(300)
+                .ToList();
+
+            ViewBag.CarOwnerSuggestions = _context.Cars
+                .Where(c => c.Owner != null && c.Owner != "")
+                .Select(c => c.Owner!)
+                .Distinct()
+                .OrderBy(n => n)
+                .Take(300)
+                .ToList();
         }
 
         private bool CarExists(string id)
