@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -16,42 +17,54 @@ namespace CarShowroom.Controllers
     public class CarsController : Controller
     {
         private readonly ApplicationDbContext _context;
+        private readonly IParkedCarsCounter _parkedCarsCounter;
+        private readonly IMemoryCache _cache;
 
-        public CarsController(ApplicationDbContext context)
+        public CarsController(
+            ApplicationDbContext context,
+            IParkedCarsCounter parkedCarsCounter,
+            IMemoryCache cache)
         {
             _context = context;
+            _parkedCarsCounter = parkedCarsCounter;
+            _cache = cache;
         }
 
         public async Task<IActionResult> Index(string searchString, int page = 1)
         {
-            var parkedCars = await _context.Cars.CountAsync(c => c.CarPositionId == 1);
-            ViewBag.parkedCars = parkedCars;
+            ViewBag.parkedCars = await _parkedCarsCounter.GetCountAsync();
             ViewData["CurrentFilter"] = searchString;
+            var parked = (int)ViewBag.parkedCars;
 
-            IQueryable<Car> cars;
+            // List cards only need scalar car fields — skip heavy Includes.
+            IQueryable<Car> cars = _context.Cars.AsNoTracking();
 
-            if (!string.IsNullOrEmpty(searchString))
+            var term = SearchPatterns.Normalize(searchString);
+            if (!string.IsNullOrEmpty(term))
             {
-                cars = _context.Cars
-                    .Include(c => c.Agent)
-                    .Include(c => c.CarPosition)
-                    .Include(c => c.Customer)
-                    .Where(c => c.ChassisNumber.Contains(searchString) ||
-                                c.Name.Contains(searchString) ||
-                                c.LicensePlate.Contains(searchString) ||
-                                (c.Owner != null && c.Owner.Contains(searchString)));
+                if (SearchPatterns.LooksLikeChassis(term))
+                {
+                    // Prefix search can use the chassis PK/indexes much better than Contains.
+                    cars = cars.Where(c =>
+                        c.ChassisNumber.StartsWith(term) ||
+                        (c.LicensePlate != null && c.LicensePlate.StartsWith(term)));
+                }
+                else
+                {
+                    cars = cars.Where(c =>
+                        c.Name.StartsWith(term) ||
+                        (c.Owner != null && c.Owner.StartsWith(term)) ||
+                        c.ChassisNumber.StartsWith(term));
+                }
             }
             else
             {
-                cars = _context.Cars
-                    .Include(c => c.Agent)
-                    .Include(c => c.CarPosition)
-                    .Include(c => c.Customer)
-                    .Where(c => c.CarPositionId == 1);
+                cars = cars.Where(c => c.CarPositionId == 1);
             }
 
             cars = cars.OrderByDescending(c => c.CreateAt);
-            return View(await PaginatedList<Car>.CreateAsync(cars, page, 12));
+            int? cachedCount = string.IsNullOrEmpty(term) ? parked : null;
+            return View(await PaginatedList<Car>.CreateAsync(cars, page, 12, cachedCount));
         }
 
         // GET: Cars/Details/5
@@ -61,9 +74,13 @@ namespace CarShowroom.Controllers
                 return NotFound();
 
             var car = await _context.Cars
+                .AsNoTracking()
                 .Include(c => c.Agent)
                 .Include(c => c.CarPosition)
                 .Include(c => c.Customer)
+                .Include(c => c.CustomerCars)
+                    .ThenInclude(cc => cc.Customer)
+                .AsSplitQuery()
                 .FirstOrDefaultAsync(m => m.ChassisNumber == id);
             if (car == null)
                 return NotFound();
@@ -108,6 +125,8 @@ namespace CarShowroom.Controllers
 
                 _context.Add(car);
                 await _context.SaveChangesAsync();
+                _parkedCarsCounter.Invalidate();
+                InvalidateSuggestionCache();
                 TempData["Success"] = "خودرو با موفقیت ثبت شد";
                 return RedirectToAction(nameof(Index));
             }
@@ -169,6 +188,8 @@ namespace CarShowroom.Controllers
                 {
                     _context.Update(car);
                     await _context.SaveChangesAsync();
+                    _parkedCarsCounter.Invalidate();
+                    InvalidateSuggestionCache();
                     TempData["Success"] = "خودرو با موفقیت ویرایش شد";
                     return RedirectToAction(nameof(Index));
                 }
@@ -196,14 +217,37 @@ namespace CarShowroom.Controllers
                 .Include(c => c.Agent)
                 .Include(c => c.CarPosition)
                 .Include(c => c.Customer)
+                .Include(c => c.CustomerCars)
+                    .ThenInclude(cc => cc.Customer)
                 .FirstOrDefaultAsync(m => m.ChassisNumber == id);
             if (car == null)
                 return NotFound();
 
-            bool hasCustomer = car.Customer != null;
-            ViewBag.HasCustomers = hasCustomer;
-            ViewBag.CustomerNames = hasCustomer ? $"{car.Customer?.FirstName} {car.Customer?.LastName}" : "هیچ";
-            ViewBag.CustomersCount = hasCustomer ? 1 : 0;
+            var documentsCount = await _context.Documents
+                .AsNoTracking()
+                .CountAsync(d => d.CarChassisNumber == id);
+
+            var relatedCustomers = new List<string>();
+            if (car.Customer != null)
+                relatedCustomers.Add($"{car.Customer.FirstName} {car.Customer.LastName}".Trim());
+
+            if (car.CustomerCars != null)
+            {
+                foreach (var cc in car.CustomerCars)
+                {
+                    if (cc.Customer == null) continue;
+                    var name = $"{cc.Customer.FirstName} {cc.Customer.LastName}".Trim();
+                    if (!string.IsNullOrEmpty(name) && !relatedCustomers.Contains(name))
+                        relatedCustomers.Add(name);
+                }
+            }
+
+            ViewBag.HasDocuments = documentsCount > 0;
+            ViewBag.DocumentsCount = documentsCount;
+            ViewBag.HasCustomers = relatedCustomers.Count > 0;
+            ViewBag.CustomerNames = relatedCustomers.Count > 0 ? string.Join("، ", relatedCustomers) : "هیچ";
+            ViewBag.CustomersCount = relatedCustomers.Count;
+            ViewBag.CanDelete = documentsCount == 0 && relatedCustomers.Count == 0;
 
             return View(car);
         }
@@ -214,23 +258,42 @@ namespace CarShowroom.Controllers
         [Authorize(Roles = AppRoles.CanManageData)]
         public async Task<IActionResult> DeleteConfirmed(string id)
         {
-            var car = await _context.Cars
-                .Include(c => c.Customer)
-                .FirstOrDefaultAsync(c => c.ChassisNumber == id);
-
-            if (car == null)
-                return NotFound();
-
-            if (car.Customer != null)
+            try
             {
-                TempData["Error"] = $"این خودرو به مشتری {car.Customer.FirstName} {car.Customer.LastName} فروخته شده است. ابتدا مشتری مربوطه را ویرایش کنید.";
+                var car = await _context.Cars
+                    .Include(c => c.Customer)
+                    .Include(c => c.CustomerCars)
+                    .FirstOrDefaultAsync(c => c.ChassisNumber == id);
+
+                if (car == null)
+                    return NotFound();
+
+                var documentsCount = await _context.Documents
+                    .CountAsync(d => d.CarChassisNumber == id);
+                if (documentsCount > 0)
+                {
+                    TempData["Error"] = $"امکان حذف این خودرو وجود ندارد زیرا {documentsCount} سند به آن متصل است. ابتدا اسناد مربوطه را حذف کنید.";
+                    return RedirectToAction(nameof(Delete), new { id });
+                }
+
+                if (car.Customer != null || (car.CustomerCars != null && car.CustomerCars.Any()))
+                {
+                    TempData["Error"] = "این خودرو به مشتری متصل است. ابتدا رابطه مشتری را ویرایش یا حذف کنید.";
+                    return RedirectToAction(nameof(Delete), new { id });
+                }
+
+                _context.Cars.Remove(car);
+                await _context.SaveChangesAsync();
+                _parkedCarsCounter.Invalidate();
+                InvalidateSuggestionCache();
+                TempData["Success"] = "خودرو با موفقیت حذف شد";
                 return RedirectToAction(nameof(Index));
             }
-
-            _context.Cars.Remove(car);
-            await _context.SaveChangesAsync();
-            TempData["Success"] = "خودرو با موفقیت حذف شد";
-            return RedirectToAction(nameof(Index));
+            catch (DbUpdateException)
+            {
+                TempData["Error"] = "حذف خودرو ممکن نیست؛ رکوردهای مرتبط (سند یا مشتری) هنوز وجود دارند.";
+                return RedirectToAction(nameof(Delete), new { id });
+            }
         }
 
         [Authorize(Roles = AppRoles.CanManageData)]
@@ -266,6 +329,7 @@ namespace CarShowroom.Controllers
 
             _context.Update(car);
             await _context.SaveChangesAsync();
+            _parkedCarsCounter.Invalidate();
 
             return RedirectToAction(nameof(Index));
         }
@@ -297,50 +361,72 @@ namespace CarShowroom.Controllers
         private void LoadDropdowns(int? selectedAgentId = null, int? selectedCarPositionId = null)
         {
             ViewBag.AgentId = new SelectList(
-                _context.Agents.OrderByDescending(a => a.CreateAt),
+                _context.Agents.AsNoTracking().OrderByDescending(a => a.CreateAt),
                 "Id",
                 "Name",
                 selectedAgentId
             );
 
             ViewBag.CarPositionId = new SelectList(
-                _context.CarPositions.OrderByDescending(cp => cp.CreateAt),
+                _context.CarPositions.AsNoTracking().OrderByDescending(cp => cp.CreateAt),
                 "Id",
                 "Name",
                 selectedCarPositionId
             );
 
-            ViewBag.CarNameSuggestions = _context.Cars
-                .Where(c => c.Name != null && c.Name != "")
-                .Select(c => c.Name)
-                .Distinct()
-                .OrderBy(n => n)
-                .Take(300)
-                .ToList();
+            ViewBag.CarNameSuggestions = GetCachedSuggestions("perf:car-name-suggestions", () =>
+                _context.Cars.AsNoTracking()
+                    .Where(c => c.Name != null && c.Name != "")
+                    .Select(c => c.Name)
+                    .Distinct()
+                    .OrderBy(n => n)
+                    .Take(300)
+                    .ToList());
 
-            ViewBag.CarModelSuggestions = _context.Cars
-                .Where(c => c.Model != null && c.Model != "")
-                .Select(c => c.Model!)
-                .Distinct()
-                .OrderBy(n => n)
-                .Take(300)
-                .ToList();
+            ViewBag.CarModelSuggestions = GetCachedSuggestions("perf:car-model-suggestions", () =>
+                _context.Cars.AsNoTracking()
+                    .Where(c => c.Model != null && c.Model != "")
+                    .Select(c => c.Model!)
+                    .Distinct()
+                    .OrderBy(n => n)
+                    .Take(300)
+                    .ToList());
 
-            ViewBag.CarColorSuggestions = _context.Cars
-                .Where(c => c.Color != null && c.Color != "")
-                .Select(c => c.Color!)
-                .Distinct()
-                .OrderBy(n => n)
-                .Take(300)
-                .ToList();
+            ViewBag.CarColorSuggestions = GetCachedSuggestions("perf:car-color-suggestions", () =>
+                _context.Cars.AsNoTracking()
+                    .Where(c => c.Color != null && c.Color != "")
+                    .Select(c => c.Color!)
+                    .Distinct()
+                    .OrderBy(n => n)
+                    .Take(300)
+                    .ToList());
 
-            ViewBag.CarOwnerSuggestions = _context.Cars
-                .Where(c => c.Owner != null && c.Owner != "")
-                .Select(c => c.Owner!)
-                .Distinct()
-                .OrderBy(n => n)
-                .Take(300)
-                .ToList();
+            ViewBag.CarOwnerSuggestions = GetCachedSuggestions("perf:car-owner-suggestions", () =>
+                _context.Cars.AsNoTracking()
+                    .Where(c => c.Owner != null && c.Owner != "")
+                    .Select(c => c.Owner!)
+                    .Distinct()
+                    .OrderBy(n => n)
+                    .Take(300)
+                    .ToList());
+        }
+
+        private List<string> GetCachedSuggestions(string key, Func<List<string>> factory)
+        {
+            return _cache.GetOrCreate(key, entry =>
+            {
+                entry.AbsoluteExpirationRelativeToNow =
+                    TimeSpan.FromMinutes(PerformanceDefaults.SuggestionCacheMinutes);
+                return factory();
+            }) ?? new List<string>();
+        }
+
+        private void InvalidateSuggestionCache()
+        {
+            _cache.Remove("perf:car-name-suggestions");
+            _cache.Remove("perf:car-model-suggestions");
+            _cache.Remove("perf:car-color-suggestions");
+            _cache.Remove("perf:car-owner-suggestions");
         }
 
         private bool CarExists(string id)

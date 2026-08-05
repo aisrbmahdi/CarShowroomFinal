@@ -16,35 +16,60 @@ namespace CarShowroom.Controllers
     public class DocumentsController : Controller
     {
         private readonly ApplicationDbContext _context;
+        private readonly IListCountCache _countCache;
 
-        public DocumentsController(ApplicationDbContext context)
+        public DocumentsController(ApplicationDbContext context, IListCountCache countCache)
         {
             _context = context;
+            _countCache = countCache;
         }
 
         // GET: Documents
         public async Task<IActionResult> Index(string searchNationalCode, string searchChassisNumber, int page = 1)
         {
-            var query = _context.Documents
-                .Include(d => d.Car)
-                .Include(d => d.Customer)
-                .Include(d => d.PowerOfAttorneyType)
-                .AsQueryable();
+            var filtered = _context.Documents.AsNoTracking().AsQueryable();
 
-            if (!string.IsNullOrEmpty(searchNationalCode))
+            var national = SearchPatterns.Normalize(searchNationalCode);
+            var chassis = SearchPatterns.Normalize(searchChassisNumber);
+
+            if (!string.IsNullOrEmpty(national))
             {
-                query = query.Where(d => d.Customer != null && d.Customer.NationalCode.Contains(searchNationalCode));
+                filtered = filtered.Where(d => d.Customer != null && d.Customer.NationalCode.StartsWith(national));
                 ViewData["CurrentNationalCodeFilter"] = searchNationalCode;
             }
 
-            if (!string.IsNullOrEmpty(searchChassisNumber))
+            if (!string.IsNullOrEmpty(chassis))
             {
-                query = query.Where(d => d.CarChassisNumber != null && d.CarChassisNumber.Contains(searchChassisNumber));
+                filtered = filtered.Where(d => d.CarChassisNumber != null && d.CarChassisNumber.StartsWith(chassis));
                 ViewData["CurrentChassisFilter"] = searchChassisNumber;
             }
 
-            query = query.OrderByDescending(d => d.CreateAt);
-            return View(await PaginatedList<Document>.CreateAsync(query, page, 12));
+            var ordered = filtered.OrderByDescending(d => d.CreateAt);
+
+            int? cachedCount = null;
+            if (string.IsNullOrEmpty(national) && string.IsNullOrEmpty(chassis))
+            {
+                cachedCount = await _countCache.GetOrCreateAsync(
+                    ListCountKeys.DocumentsAll,
+                    () => _context.Documents.AsNoTracking().CountAsync());
+            }
+
+            var result = await PaginatedList<Document>.CreateByKeysAsync(
+                ordered,
+                d => d.Id,
+                async ids => await _context.Documents
+                    .AsNoTracking()
+                    .Where(d => ids.Contains(d.Id))
+                    .Include(d => d.Car)
+                    .Include(d => d.Customer)
+                    .Include(d => d.PowerOfAttorneyType)
+                    .AsSplitQuery()
+                    .ToListAsync(),
+                page,
+                12,
+                cachedCount);
+
+            return View(result);
         }
 
         // GET: Documents/Details/5
@@ -54,9 +79,11 @@ namespace CarShowroom.Controllers
                 return NotFound();
 
             var document = await _context.Documents
+                .AsNoTracking()
                 .Include(d => d.Car)
                 .Include(d => d.Customer)
                 .Include(d => d.PowerOfAttorneyType)
+                .AsSplitQuery()
                 .FirstOrDefaultAsync(m => m.Id == id);
 
             if (document == null)
@@ -578,40 +605,10 @@ namespace CarShowroom.Controllers
 
         private void LoadDropdowns(Document? document = null)
         {
-            var carsList = _context.Cars.OrderByDescending(c => c.CreateAt).ToList();
-            var cars = carsList
-                .Select(c => new
-                {
-                    c.ChassisNumber,
-                    DisplayText = $"{c.ChassisNumber} - {c.Name} - {(c.LicensePlate ?? "بدون پلاک")}"
-                })
-                .ToList();
-
-            ViewBag.CarChassisNumber = new SelectList(
-                cars,
-                "ChassisNumber",
-                "DisplayText",
-                document?.CarChassisNumber
-            );
-
-            var customersList = _context.Customers.OrderByDescending(c => c.CreateAt).ToList();
-            var customers = customersList
-                .Select(c => new
-                {
-                    c.Id,
-                    DisplayText = $"{c.NationalCode} - {c.FirstName} {c.LastName}"
-                })
-                .ToList();
-
-            ViewBag.CustomerId = new SelectList(
-                customers,
-                "Id",
-                "DisplayText",
-                document?.CustomerId
-            );
-
+            // Customer/car pickers are AJAX (national code + GetCustomerInfo).
+            // Never load full Cars/Customers tables here — that hangs on large DBs.
             ViewBag.PowerOfAttorneyTypeId = new SelectList(
-                _context.PowerOfAttorneyTypes.OrderByDescending(p => p.CreateAt).ToList(),
+                _context.PowerOfAttorneyTypes.AsNoTracking().OrderBy(p => p.Name).ToList(),
                 "Id",
                 "Name",
                 document?.PowerOfAttorneyTypeId

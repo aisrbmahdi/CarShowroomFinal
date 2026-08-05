@@ -67,6 +67,7 @@ namespace CarShowroom.Controllers
             }
 
             var query = _context.Documents
+                .AsNoTracking()
                 .Include(d => d.Customer)
                 .Include(d => d.Car)
                 .Include(d => d.PowerOfAttorneyType)
@@ -91,12 +92,12 @@ namespace CarShowroom.Controllers
 
             if (!string.IsNullOrEmpty(searchCustomer))
             {
-                query = query.Where(d => d.Customer != null && d.Customer.NationalCode.Contains(searchCustomer));
+                query = query.Where(d => d.Customer != null && d.Customer.NationalCode.StartsWith(searchCustomer));
             }
 
             if (!string.IsNullOrEmpty(searchCar))
             {
-                query = query.Where(d => d.CarChassisNumber != null && d.CarChassisNumber.Contains(searchCar));
+                query = query.Where(d => d.CarChassisNumber != null && d.CarChassisNumber.StartsWith(searchCar));
             }
 
             var result = await PaginatedList<Document>.CreateAsync(
@@ -137,6 +138,7 @@ namespace CarShowroom.Controllers
             }
 
             var query = _context.Documents
+                .AsNoTracking()
                 .Include(d => d.Customer)
                 .Include(d => d.Car)
                 .Include(d => d.PowerOfAttorneyType)
@@ -161,16 +163,17 @@ namespace CarShowroom.Controllers
 
             if (!string.IsNullOrEmpty(searchCustomer))
             {
-                query = query.Where(d => d.Customer != null && d.Customer.NationalCode.Contains(searchCustomer));
+                query = query.Where(d => d.Customer != null && d.Customer.NationalCode.StartsWith(searchCustomer));
             }
 
             if (!string.IsNullOrEmpty(searchCar))
             {
-                query = query.Where(d => d.CarChassisNumber != null && d.CarChassisNumber.Contains(searchCar));
+                query = query.Where(d => d.CarChassisNumber != null && d.CarChassisNumber.StartsWith(searchCar));
             }
 
             var documents = await query
                 .OrderByDescending(d => d.CreateAt)
+                .Take(CarShowroom.Helpers.PerformanceDefaults.ExcelExportMaxRows)
                 .ToListAsync();
 
             using (var package = new ExcelPackage())
@@ -248,6 +251,7 @@ namespace CarShowroom.Controllers
         public async Task<IActionResult> CarsReport(string fromDate, string toDate, string searchChassis, string searchName, int page = 1)
         {
             var query = _context.Cars
+                .AsNoTracking()
                 .Include(c => c.Agent)
                 .Include(c => c.CarPosition)
                 .Include(c => c.Customer)
@@ -273,12 +277,12 @@ namespace CarShowroom.Controllers
 
             if (!string.IsNullOrEmpty(searchChassis))
             {
-                query = query.Where(c => c.ChassisNumber.Contains(searchChassis));
+                query = query.Where(c => c.ChassisNumber.StartsWith(searchChassis));
             }
 
             if (!string.IsNullOrEmpty(searchName))
             {
-                query = query.Where(c => c.Name.Contains(searchName));
+                query = query.Where(c => c.Name.StartsWith(searchName));
             }
 
             var result = await PaginatedList<Car>.CreateAsync(
@@ -297,6 +301,7 @@ namespace CarShowroom.Controllers
         public async Task<IActionResult> ExportCarsReportExcel(string fromDate, string toDate, string searchChassis, string searchName)
         {
             var query = _context.Cars
+                .AsNoTracking()
                 .Include(c => c.Agent)
                 .Include(c => c.CarPosition)
                 .AsQueryable();
@@ -321,15 +326,15 @@ namespace CarShowroom.Controllers
 
             if (!string.IsNullOrEmpty(searchChassis))
             {
-                query = query.Where(c => c.ChassisNumber.Contains(searchChassis));
+                query = query.Where(c => c.ChassisNumber.StartsWith(searchChassis));
             }
 
             if (!string.IsNullOrEmpty(searchName))
             {
-                query = query.Where(c => c.Name.Contains(searchName));
+                query = query.Where(c => c.Name.StartsWith(searchName));
             }
 
-            var cars = await query.OrderByDescending(c => c.CreateAt).ToListAsync();
+            var cars = await query.OrderByDescending(c => c.CreateAt).Take(CarShowroom.Helpers.PerformanceDefaults.ExcelExportMaxRows).ToListAsync();
 
             using (var package = new ExcelPackage())
             {
@@ -393,14 +398,15 @@ namespace CarShowroom.Controllers
         public async Task<IActionResult> CustomersReport(string searchNationalCode, string searchName, int page = 1)
         {
             var query = _context.Customers
+                .AsNoTracking()
                 .Include(c => c.Car)
                 .AsQueryable();
 
             if (!string.IsNullOrEmpty(searchNationalCode))
-                query = query.Where(c => c.NationalCode.Contains(searchNationalCode));
+                query = query.Where(c => c.NationalCode.StartsWith(searchNationalCode));
 
             if (!string.IsNullOrEmpty(searchName))
-                query = query.Where(c => c.FirstName.Contains(searchName) || c.LastName.Contains(searchName));
+                query = query.Where(c => c.FirstName.StartsWith(searchName) || c.LastName.StartsWith(searchName));
 
             var result = await PaginatedList<Customer>.CreateAsync(
                 query.OrderByDescending(c => c.CreateAt), page, 20);
@@ -415,16 +421,17 @@ namespace CarShowroom.Controllers
         public async Task<IActionResult> ExportCustomersReportExcel(string searchNationalCode, string searchName)
         {
             var query = _context.Customers
+                .AsNoTracking()
                 .Include(c => c.Car)
                 .AsQueryable();
 
             if (!string.IsNullOrEmpty(searchNationalCode))
-                query = query.Where(c => c.NationalCode.Contains(searchNationalCode));
+                query = query.Where(c => c.NationalCode.StartsWith(searchNationalCode));
 
             if (!string.IsNullOrEmpty(searchName))
-                query = query.Where(c => c.FirstName.Contains(searchName) || c.LastName.Contains(searchName));
+                query = query.Where(c => c.FirstName.StartsWith(searchName) || c.LastName.StartsWith(searchName));
 
-            var customers = await query.OrderByDescending(c => c.CreateAt).ToListAsync();
+            var customers = await query.OrderByDescending(c => c.CreateAt).Take(CarShowroom.Helpers.PerformanceDefaults.ExcelExportMaxRows).ToListAsync();
 
             using (var package = new ExcelPackage())
             {
@@ -484,6 +491,7 @@ namespace CarShowroom.Controllers
         public async Task<IActionResult> SoldCarsReport(string fromDate, string toDate, string searchChassis, string searchName, int page = 1)
         {
             var query = _context.Cars
+                .AsNoTracking()
                 .Include(c => c.Agent)
                 .Include(c => c.Customer)
                 .Include(c => c.CustomerCars)
@@ -517,10 +525,10 @@ namespace CarShowroom.Controllers
             }
 
             if (!string.IsNullOrEmpty(searchChassis))
-                query = query.Where(c => c.ChassisNumber.Contains(searchChassis));
+                query = query.Where(c => c.ChassisNumber.StartsWith(searchChassis));
 
             if (!string.IsNullOrEmpty(searchName))
-                query = query.Where(c => c.Name.Contains(searchName));
+                query = query.Where(c => c.Name.StartsWith(searchName));
 
             var result = await PaginatedList<Car>.CreateAsync(
                 query.OrderByDescending(c => c.SoldAt ?? c.UpdateAt ?? c.CreateAt), page, 20);
@@ -538,6 +546,7 @@ namespace CarShowroom.Controllers
         public async Task<IActionResult> ExportSoldCarsReportExcel(string fromDate, string toDate, string searchChassis, string searchName)
         {
             var query = _context.Cars
+                .AsNoTracking()
                 .Include(c => c.Agent)
                 .Include(c => c.Customer)
                 .Include(c => c.CustomerCars)
@@ -571,12 +580,12 @@ namespace CarShowroom.Controllers
             }
 
             if (!string.IsNullOrEmpty(searchChassis))
-                query = query.Where(c => c.ChassisNumber.Contains(searchChassis));
+                query = query.Where(c => c.ChassisNumber.StartsWith(searchChassis));
 
             if (!string.IsNullOrEmpty(searchName))
-                query = query.Where(c => c.Name.Contains(searchName));
+                query = query.Where(c => c.Name.StartsWith(searchName));
 
-            var cars = await query.OrderByDescending(c => c.SoldAt ?? c.UpdateAt ?? c.CreateAt).ToListAsync();
+            var cars = await query.OrderByDescending(c => c.SoldAt ?? c.UpdateAt ?? c.CreateAt).Take(CarShowroom.Helpers.PerformanceDefaults.ExcelExportMaxRows).ToListAsync();
 
             using (var package = new ExcelPackage())
             {

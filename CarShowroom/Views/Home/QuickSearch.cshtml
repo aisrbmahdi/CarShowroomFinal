@@ -638,16 +638,17 @@
         </div>
     </div>
 
-    <div class="qs-search-box">
-        <form asp-action="QuickSearch" method="get" class="qs-search-form" role="search" id="qsForm">
+    <div class="qs-search-box" data-list-root>
+        <form asp-action="QuickSearch" method="get" class="qs-search-form js-search-form" role="search" id="qsForm" data-recent-key="quick">
+            <p class="search-hint"><i class="bi bi-info-circle"></i> بهتر است از ابتدای کد ملی، شاسی یا نام جستجو کنید</p>
             <div class="qs-input-wrap">
                 <i class="bi bi-search qs-input-icon"></i>
                 <input type="search"
                        name="q"
                        id="qsInput"
                        value="@Model.Query"
-                       class="form-control"
-                       placeholder="کد ملی، شاسی، نام، تلفن، گیرنده سند…"
+                       class="form-control js-search-input"
+                       placeholder="مثال: ۹۱۲… یا BK000… یا علی…"
                        autocomplete="off"
                        autofocus />
                 @if (Model.HasSearched)
@@ -661,6 +662,7 @@
                 <i class="bi bi-search"></i> جستجو
             </button>
         </form>
+        <div class="search-recent qs-recent" hidden></div>
         <div class="qs-hint-row">
             <span class="qs-hint-label">جستجو در:</span>
             <span class="qs-chip is-muted"><i class="bi bi-people"></i> مشتری</span>

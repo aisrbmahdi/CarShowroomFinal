@@ -1,15 +1,27 @@
-﻿using Microsoft.AspNetCore.Authorization;
+﻿using CarShowroom.Data;
+using CarShowroom.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Authorization;
 using Microsoft.EntityFrameworkCore;
-using CarShowroom.Data;
-using CarShowroom.Models;
+using CarShowroom.Helpers;
 
 var builder = WebApplication.CreateBuilder(args);
 
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
-    options.UseSqlServer(connectionString));
+{
+    options.UseSqlServer(connectionString, sql =>
+    {
+        sql.EnableRetryOnFailure(maxRetryCount: 3);
+        sql.CommandTimeout(60);
+    });
+});
+
+builder.Services.AddResponseCompression(options =>
+{
+    options.EnableForHttps = true;
+});
 
 // Keep relaxed password rules so existing admin "4070" continues to work
 builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
@@ -27,6 +39,10 @@ builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
 .AddEntityFrameworkStores<ApplicationDbContext>()
 .AddDefaultUI()
 .AddDefaultTokenProviders();
+
+builder.Services.AddMemoryCache();
+builder.Services.AddScoped<IParkedCarsCounter, ParkedCarsCounter>();
+builder.Services.AddScoped<IListCountCache, ListCountCache>();
 
 builder.Services.AddControllersWithViews(options =>
 {
@@ -47,6 +63,21 @@ builder.Services.ConfigureApplicationCookie(options =>
 
 var app = builder.Build();
 
+// Usage: dotnet run -- --bulk-seed 1000000
+if (args.Any(a => string.Equals(a, "--bulk-seed", StringComparison.OrdinalIgnoreCase)))
+{
+    var idx = Array.FindIndex(args, a => string.Equals(a, "--bulk-seed", StringComparison.OrdinalIgnoreCase));
+    var count = 1_000_000;
+    if (idx >= 0 && idx + 1 < args.Length && int.TryParse(args[idx + 1], out var parsed) && parsed > 0)
+        count = parsed;
+
+    var logger = app.Services.GetRequiredService<ILoggerFactory>().CreateLogger("BulkDataSeeder");
+    Console.WriteLine($"Starting bulk seed for ~{count:N0} rows per main table (Persian sample data)…");
+    Console.WriteLine("This can take a long time and use several GB of disk. Do not stop mid-run if possible.");
+    await BulkDataSeeder.SeedAsync(app.Services, count, logger);
+    return;
+}
+
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Home/Error");
@@ -54,6 +85,7 @@ if (!app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+app.UseResponseCompression();
 app.UseStaticFiles();
 app.UseRouting();
 

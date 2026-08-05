@@ -3,7 +3,10 @@
 @{
     ViewData["Title"] = "حذف خودرو";
     bool hasCustomers = ViewBag.HasCustomers ?? false;
+    bool hasDocuments = ViewBag.HasDocuments ?? false;
+    bool canDelete = ViewBag.CanDelete ?? (!hasCustomers && !hasDocuments);
     int customersCount = ViewBag.CustomersCount ?? 0;
+    int documentsCount = ViewBag.DocumentsCount ?? 0;
     string customerNames = ViewBag.CustomerNames ?? "";
 }
 
@@ -490,7 +493,35 @@
         </a>
     </div>
 
-    <!-- Error Alert - If car has customers -->
+    @if (TempData["Error"] != null)
+    {
+        <div class="error-alert">
+            <div class="error-icon">
+                <i class="bi bi-exclamation-circle"></i>
+            </div>
+            <div class="error-text">
+                <h4>حذف ممکن نیست</h4>
+                <p>@TempData["Error"]</p>
+            </div>
+        </div>
+    }
+
+    @if (hasDocuments)
+    {
+        <div class="error-alert">
+            <div class="error-icon">
+                <i class="bi bi-file-earmark-text"></i>
+            </div>
+            <div class="error-text">
+                <h4>این خودرو دارای سند ثبت‌شده است</h4>
+                <p>
+                    <strong>@documentsCount</strong> سند به این خودرو متصل است.
+                    ابتدا اسناد را از بخش مدارک حذف کنید، سپس خودرو را حذف کنید.
+                </p>
+            </div>
+        </div>
+    }
+
     @if (hasCustomers)
     {
         <div class="error-alert">
@@ -498,7 +529,7 @@
                 <i class="bi bi-exclamation-circle"></i>
             </div>
             <div class="error-text">
-                <h4>⚠️ این خودرو به مشتری(ان) اختصاص داده شده است</h4>
+                <h4>این خودرو به مشتری(ان) اختصاص داده شده است</h4>
                 <p>
                     این خودرو به <strong>@customersCount</strong> مشتری اختصاص داده شده است:
                     <strong>@customerNames</strong>
@@ -507,15 +538,14 @@
             </div>
         </div>
     }
-    else
+    else if (!hasDocuments)
     {
-        <!-- Warning Alert - If no customers -->
         <div class="warning-alert">
             <div class="warning-icon">
                 <i class="bi bi-exclamation-triangle"></i>
             </div>
             <div class="warning-text">
-                <h3>⚠️ آیا از حذف این خودرو اطمینان دارید؟</h3>
+                <h3>آیا از حذف این خودرو اطمینان دارید؟</h3>
                 <p>این عملیات غیرقابل بازگشت است و تمام اطلاعات مربوط به این خودرو برای همیشه حذف خواهد شد.</p>
             </div>
         </div>
@@ -609,7 +639,7 @@
 
             <!-- Action Buttons -->
             <div class="action-buttons">
-                @if (hasCustomers)
+                @if (!canDelete)
                 {
                     <button type="button" class="btn-delete" disabled>
                         <i class="bi bi-x-circle"></i> حذف غیرممکن
@@ -617,7 +647,7 @@
                 }
                 else
                 {
-                    <form asp-action="Delete" method="post" style="display: inline;">
+                    <form asp-action="Delete" method="post" style="display: inline;" class="js-busy-form">
                         @Html.AntiForgeryToken()
                         <input type="hidden" asp-for="ChassisNumber" />
                         <button type="submit" class="btn-delete" onclick="return confirm('آیا از حذف این خودرو اطمینان دارید؟');">

@@ -15,32 +15,61 @@ namespace CarShowroom.Controllers
     public class CustomersController : Controller
     {
         private readonly ApplicationDbContext _context;
+        private readonly IListCountCache _countCache;
 
-        public CustomersController(ApplicationDbContext context)
+        public CustomersController(ApplicationDbContext context, IListCountCache countCache)
         {
             _context = context;
+            _countCache = countCache;
         }
 
         // GET: Customers
         public async Task<IActionResult> Index(string searchNationalCode, string searchName, int page = 1)
         {
-            var customers = _context.Customers
-                .Include(c => c.Car)
-                .Include(c => c.CustomerCars)
-                    .ThenInclude(cc => cc.Car)
-                .AsQueryable();
+            var filtered = _context.Customers.AsNoTracking().AsQueryable();
 
-            if (!string.IsNullOrEmpty(searchNationalCode))
-                customers = customers.Where(c => c.NationalCode.Contains(searchNationalCode));
+            var national = SearchPatterns.Normalize(searchNationalCode);
+            var name = SearchPatterns.Normalize(searchName);
 
-            if (!string.IsNullOrEmpty(searchName))
-                customers = customers.Where(c => c.FirstName.Contains(searchName) || c.LastName.Contains(searchName));
+            if (!string.IsNullOrEmpty(national))
+                filtered = filtered.Where(c => c.NationalCode.StartsWith(national));
+
+            if (!string.IsNullOrEmpty(name))
+            {
+                filtered = filtered.Where(c =>
+                    c.FirstName.StartsWith(name) ||
+                    c.LastName.StartsWith(name));
+            }
 
             ViewData["CurrentNationalCodeFilter"] = searchNationalCode;
             ViewData["CurrentNameFilter"] = searchName;
 
-            customers = customers.OrderByDescending(c => c.CreateAt);
-            return View(await PaginatedList<Customer>.CreateAsync(customers, page, 12));
+            var ordered = filtered.OrderByDescending(c => c.CreateAt);
+
+            int? cachedCount = null;
+            if (string.IsNullOrEmpty(national) && string.IsNullOrEmpty(name))
+            {
+                cachedCount = await _countCache.GetOrCreateAsync(
+                    ListCountKeys.CustomersAll,
+                    () => _context.Customers.AsNoTracking().CountAsync());
+            }
+
+            var result = await PaginatedList<Customer>.CreateByKeysAsync(
+                ordered,
+                c => c.Id,
+                async ids => await _context.Customers
+                    .AsNoTracking()
+                    .Where(c => ids.Contains(c.Id))
+                    .Include(c => c.Car)
+                    .Include(c => c.CustomerCars)
+                        .ThenInclude(cc => cc.Car)
+                    .AsSplitQuery()
+                    .ToListAsync(),
+                page,
+                12,
+                cachedCount);
+
+            return View(result);
         }
 
         // GET: Customers/Details/5
@@ -50,10 +79,12 @@ namespace CarShowroom.Controllers
                 return NotFound();
 
             var customer = await _context.Customers
+                .AsNoTracking()
                 .Include(c => c.Car)
                 .Include(c => c.CustomerCars)
                     .ThenInclude(cc => cc.Car)
                 .Include(c => c.Documents)
+                .AsSplitQuery()
                 .FirstOrDefaultAsync(m => m.Id == id);
 
             if (customer == null)
@@ -872,39 +903,21 @@ namespace CarShowroom.Controllers
 
         private void LoadAllCarsForEdit(int customerId, string selectedChassisNumber = null)
         {
-            var allCars = _context.Cars
-                .OrderByDescending(c => c.CreateAt)
-                .Select(c => new
-                {
-                    c.ChassisNumber,
-                    DisplayText = $"{c.Name} - {c.ChassisNumber} - {(c.LicensePlate ?? "بدون پلاک")}",
-                })
-                .ToList();
-
-            // دریافت روابط موجود برای مشتری
+            // Car picker on Create/Edit is AJAX search — do not load all Cars into a SelectList.
             var customerRelations = _context.CustomerCars
+                .AsNoTracking()
                 .Where(cc => cc.CustomerId == customerId)
                 .Select(cc => cc.CarChassisNumber)
                 .ToList();
 
-            // همچنین بررسی فیلد قدیمی
-            var customer = _context.Customers.Find(customerId);
-            if (customer != null && !string.IsNullOrEmpty(customer.CarChassisNumber))
+            var customer = _context.Customers.AsNoTracking().FirstOrDefault(c => c.Id == customerId);
+            if (customer != null && !string.IsNullOrEmpty(customer.CarChassisNumber) &&
+                !customerRelations.Contains(customer.CarChassisNumber))
             {
-                if (!customerRelations.Contains(customer.CarChassisNumber))
-                    customerRelations.Add(customer.CarChassisNumber);
+                customerRelations.Add(customer.CarChassisNumber);
             }
 
-            var selected = selectedChassisNumber ?? customerRelations.FirstOrDefault();
-
-            ViewBag.AllCars = new SelectList(
-                allCars.Select(c => new { c.ChassisNumber, c.DisplayText }),
-                "ChassisNumber",
-                "DisplayText",
-                selected
-            );
-
-            ViewBag.CurrentCarChassisNumber = selected;
+            ViewBag.CurrentCarChassisNumber = selectedChassisNumber ?? customerRelations.FirstOrDefault();
         }
 
         private bool CustomerExists(int id)

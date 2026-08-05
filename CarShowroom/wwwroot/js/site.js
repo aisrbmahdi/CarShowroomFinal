@@ -393,6 +393,114 @@
         });
     }
 
+    function recentKey(form) {
+        return 'jh-recent:' + (form.getAttribute('data-recent-key') || 'search');
+    }
+
+    function readRecent(key) {
+        try {
+            var raw = localStorage.getItem(key);
+            var arr = raw ? JSON.parse(raw) : [];
+            return Array.isArray(arr) ? arr.filter(Boolean).slice(0, 6) : [];
+        } catch (e) {
+            return [];
+        }
+    }
+
+    function writeRecent(key, value) {
+        var v = (value || '').trim();
+        if (!v || v.length < 2) return;
+        var list = readRecent(key).filter(function (x) { return x !== v; });
+        list.unshift(v);
+        try {
+            localStorage.setItem(key, JSON.stringify(list.slice(0, 6)));
+        } catch (e) { /* ignore */ }
+    }
+
+    function setupRecentSearches() {
+        document.querySelectorAll('.js-search-form[data-recent-key]').forEach(function (form) {
+            var key = recentKey(form);
+            var host = form.parentElement
+                ? form.parentElement.querySelector('.search-recent')
+                : null;
+            if (!host) host = form.querySelector('.search-recent');
+            if (!host) return;
+
+            var items = readRecent(key);
+            if (!items.length) {
+                host.hidden = true;
+                host.innerHTML = '';
+                return;
+            }
+
+            host.hidden = false;
+            host.innerHTML = items.map(function (t) {
+                return '<button type="button" class="js-recent-item" data-value="' +
+                    t.replace(/"/g, '&quot;') + '">' + t + '</button>';
+            }).join('');
+
+            host.querySelectorAll('.js-recent-item').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    var val = btn.getAttribute('data-value') || '';
+                    var inputs = Array.from(form.querySelectorAll('.js-search-input, input[name="q"], input[name="searchString"]'));
+                    if (!inputs.length) return;
+                    inputs.forEach(function (inp) { inp.value = ''; });
+                    // Prefer national-code-sized values into the first field; otherwise first field
+                    var target = inputs[0];
+                    if (/^\d{5,}$/.test(val) && inputs.length > 1) target = inputs[0];
+                    else if (!/^\d+$/.test(val) && inputs.length > 1 && inputs[1]) target = inputs[1];
+                    target.value = val;
+                    form.requestSubmit ? form.requestSubmit() : form.submit();
+                });
+            });
+
+            form.addEventListener('submit', function () {
+                var inputs = Array.from(form.querySelectorAll('.js-search-input, input[name="q"], input[name="searchString"]'));
+                var filled = inputs.map(function (i) { return (i.value || '').trim(); }).filter(Boolean);
+                if (filled.length) writeRecent(key, filled[0]);
+                showListLoading();
+                markBusy(form.querySelector('.btn-search, button[type="submit"]'));
+            });
+        });
+    }
+
+    function showListLoading() {
+        document.body.classList.add('is-navigating');
+        var grid = document.querySelector('[data-list-grid], .js-list-grid');
+        if (!grid || grid.dataset.skeletonShown === '1') return;
+        grid.dataset.skeletonShown = '1';
+        grid.classList.add('list-loading-overlay');
+        var sk = document.createElement('div');
+        sk.className = 'list-skeleton';
+        sk.innerHTML = '<div class="list-skeleton-card"></div><div class="list-skeleton-card"></div><div class="list-skeleton-card"></div>';
+        grid.parentNode.insertBefore(sk, grid);
+    }
+
+    function setupNavLoading() {
+        document.querySelectorAll('.pagination-nav a.page-link, .search-form a.btn-show-all').forEach(function (a) {
+            a.addEventListener('click', function () {
+                showListLoading();
+            });
+        });
+    }
+
+    function markBusy(el) {
+        if (!el) return;
+        el.classList.add('is-busy');
+        el.setAttribute('disabled', 'disabled');
+    }
+
+    function setupBusyForms() {
+        document.querySelectorAll('form[method="post"], form.js-busy-form').forEach(function (form) {
+            if (form.dataset.busyReady === '1') return;
+            form.dataset.busyReady = '1';
+            form.addEventListener('submit', function () {
+                var btns = form.querySelectorAll('button[type="submit"], .btn-submit, input[type="submit"]');
+                btns.forEach(markBusy);
+            });
+        });
+    }
+
     document.addEventListener('DOMContentLoaded', function () {
         setupSearchToggles();
         setupFilterToggles();
@@ -403,5 +511,8 @@
         setupScrollMemory();
         setupBackArrows();
         setupComboFields();
+        setupRecentSearches();
+        setupNavLoading();
+        setupBusyForms();
     });
 })();

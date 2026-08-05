@@ -75,12 +75,35 @@ namespace CarShowroom.Data
                 .HasForeignKey(c => c.CarPositionId)
                 .OnDelete(DeleteBehavior.SetNull);
 
-            //// Customer - NationalCode non-unique index for faster lookups
             builder.Entity<Customer>()
                 .HasIndex(c => c.NationalCode);
 
+            builder.Entity<Customer>()
+                .HasIndex(c => c.CreateAt);
+
             builder.Entity<Car>()
                 .HasIndex(c => c.SoldAt);
+
+            builder.Entity<Car>()
+                .HasIndex(c => c.CreateAt);
+
+            builder.Entity<Car>()
+                .HasIndex(c => c.Name);
+
+            builder.Entity<Car>()
+                .HasIndex(c => new { c.CarPositionId, c.CreateAt });
+
+            builder.Entity<Document>()
+                .HasIndex(d => d.CreateAt);
+
+            builder.Entity<Note>()
+                .HasIndex(n => n.DueDateTime);
+
+            builder.Entity<Note>()
+                .HasIndex(n => n.CreatedAt);
+
+            builder.Entity<Note>()
+                .HasIndex(n => new { n.IsNotified, n.IsCompleted, n.DueDateTime });
 
             // Document configurations
             builder.Entity<Document>()

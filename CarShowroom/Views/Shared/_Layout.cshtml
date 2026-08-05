@@ -901,14 +901,19 @@
     @if (User.Identity?.IsAuthenticated == true)
     {
         var ctrl = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+        var act = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
         <nav class="mobile-bottom-nav" aria-label="منوی موبایل">
-            <a asp-controller="Home" asp-action="Index" class="@(ctrl == "Home" ? "active" : null)">
+            <a asp-controller="Home" asp-action="Index" class="@(ctrl == "Home" && act != "QuickSearch" ? "active" : null)">
                 <i class="bi bi-house-door"></i>
                 <span>خانه</span>
             </a>
             <a asp-controller="Cars" asp-action="Index" class="@(ctrl == "Cars" ? "active" : null)">
                 <i class="bi bi-car-front"></i>
                 <span>خودرو</span>
+            </a>
+            <a asp-controller="Home" asp-action="QuickSearch" class="nav-search @(ctrl == "Home" && act == "QuickSearch" ? "active" : null)">
+                <i class="bi bi-search"></i>
+                <span>جستجو</span>
             </a>
             <a asp-controller="Customers" asp-action="Index" class="@(ctrl == "Customers" ? "active" : null)">
                 <i class="bi bi-people"></i>

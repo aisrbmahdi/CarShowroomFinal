@@ -1203,16 +1203,26 @@
         min-height: 46px;
         text-decoration: none;
         color: var(--jh-muted);
-        font-size: 9px;
+        font-size: 8px;
         font-weight: 500;
         border-radius: 10px;
-        padding: 2px 1px;
-        margin: 2px;
+        padding: 2px 0;
+        margin: 2px 1px;
+        min-width: 0;
     }
 
     .mobile-bottom-nav a i {
-        font-size: 16px !important;
+        font-size: 15px !important;
         margin-bottom: 1px;
+    }
+
+    .mobile-bottom-nav a.nav-search {
+        color: var(--jh-primary);
+        font-weight: 700;
+    }
+
+    .mobile-bottom-nav a.nav-search i {
+        font-size: 17px !important;
     }
 
     .mobile-bottom-nav a.active {

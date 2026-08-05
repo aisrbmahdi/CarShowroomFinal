@@ -666,16 +666,24 @@
     </div>
 
     <!-- Search Box -->
-    <div class="search-box">
-        <form method="get" asp-action="Index" class="search-form">
+    <div class="search-box" data-list-root>
+        <form method="get" asp-action="Index" class="search-form js-search-form" data-recent-key="documents">
+            <p class="search-hint"><i class="bi bi-info-circle"></i> از ابتدای کد ملی یا شماره شاسی جستجو کنید</p>
             <div class="search-input-wrapper">
-                <input type="text" name="searchNationalCode" class="form-control"
-                       placeholder="کد ملی..." value="@ViewData["CurrentNationalCodeFilter"]" />
+                <input type="text" name="searchNationalCode" class="form-control js-search-input"
+                       placeholder="کد ملی (از ابتدا)…" value="@ViewData["CurrentNationalCodeFilter"]"
+                       autocomplete="off" />
             </div>
             <div class="search-input-wrapper">
-                <input type="text" name="searchChassisNumber" class="form-control"
-                       placeholder="شماره شاسی..." value="@ViewData["CurrentChassisFilter"]" />
+                <input type="text" name="searchChassisNumber" class="form-control js-search-input"
+                       placeholder="شماره شاسی (از ابتدا)…" value="@ViewData["CurrentChassisFilter"]"
+                       autocomplete="off" />
+                @if (!string.IsNullOrWhiteSpace(ViewData["CurrentChassisFilter"] as string) || !string.IsNullOrWhiteSpace(ViewData["CurrentNationalCodeFilter"] as string))
+                {
+                    <a asp-action="Index" class="search-clear" title="پاک کردن" aria-label="پاک کردن"><i class="bi bi-x-lg"></i></a>
+                }
             </div>
+            <div class="search-recent" hidden></div>
             <div class="search-actions">
                 <button type="submit" class="btn-search">
                     <i class="bi bi-search"></i> جستجو
@@ -694,7 +702,7 @@
     </div>
 
     <!-- Documents Cards Grid -->
-    <div class="row">
+    <div class="row js-list-grid" data-list-grid>
         @foreach (var item in Model)
         {
             <div class="col-12 col-sm-6 col-md-4 col-lg-3">

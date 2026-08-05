@@ -78,16 +78,17 @@ namespace CarShowroom.Data
 
             await context.SaveChangesAsync();
 
+            // Skip heavy maintenance on large databases (e.g. after bulk seed)
+            var carCount = await context.Cars.CountAsync();
+            if (carCount > 20_000)
+                return;
+
             // Backfill SoldAt for cars already marked as left parking
-            var exitedWithoutSoldAt = await context.Cars
+            await context.Cars
                 .Where(c => c.CarPositionId == 2 && c.SoldAt == null)
-                .ToListAsync();
-            foreach (var car in exitedWithoutSoldAt)
-            {
-                car.SoldAt = car.UpdateAt ?? car.CreateAt ?? DateTime.Now;
-            }
-            if (exitedWithoutSoldAt.Count > 0)
-                await context.SaveChangesAsync();
+                .ExecuteUpdateAsync(s => s.SetProperty(
+                    c => c.SoldAt,
+                    c => c.UpdateAt ?? c.CreateAt ?? DateTime.Now));
 
             // Ensure legacy Customer↔Car links exist in CustomerCars
             await CustomerCarHelper.SyncLegacyRelationsAsync(context);

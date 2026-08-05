@@ -14,10 +14,12 @@ namespace CarShowroom.Controllers
     public class NotesController : Controller
     {
         private readonly ApplicationDbContext _context;
+        private readonly IListCountCache _countCache;
 
-        public NotesController(ApplicationDbContext context)
+        public NotesController(ApplicationDbContext context, IListCountCache countCache)
         {
             _context = context;
+            _countCache = countCache;
         }
 
         private string ConvertToPersianDateTime(DateTime? date)
@@ -49,22 +51,46 @@ namespace CarShowroom.Controllers
             catch { return null; }
         }
 
-        public async Task<IActionResult> Index(bool future = false, bool past = false, int page = 1)
+        public async Task<IActionResult> Index(bool future = false, bool past = false, bool all = false, int page = 1)
         {
-            var query = _context.Notes.AsQueryable();
+            var query = _context.Notes.AsNoTracking();
             var today = DateTime.Today;
             var tomorrow = today.AddDays(1);
 
+            string countKey;
             if (future)
+            {
                 query = query.Where(n => n.DueDateTime >= tomorrow);
+                countKey = ListCountKeys.NotesFuture;
+            }
             else if (past)
+            {
                 query = query.Where(n => n.DueDateTime < today);
+                countKey = ListCountKeys.NotesPast;
+            }
+            else if (all)
+            {
+                countKey = ListCountKeys.NotesAll;
+            }
+            else
+            {
+                // Default: today's notes (fast + useful)
+                query = query.Where(n => n.DueDateTime >= today && n.DueDateTime < tomorrow);
+                countKey = ListCountKeys.NotesToday;
+            }
 
             query = query.OrderByDescending(n => n.CreatedAt);
 
             ViewBag.Future = future;
             ViewBag.Past = past;
-            return View(await PaginatedList<Note>.CreateAsync(query, page, 12));
+            ViewBag.All = all;
+            ViewBag.Today = !future && !past && !all;
+
+            var cachedCount = await _countCache.GetOrCreateAsync(
+                countKey,
+                () => query.CountAsync());
+
+            return View(await PaginatedList<Note>.CreateAsync(query, page, 12, cachedCount));
         }
 
         [HttpPost]
@@ -73,20 +99,18 @@ namespace CarShowroom.Controllers
         public async Task<IActionResult> DeleteAllPast()
         {
             var today = DateTime.Today;
-            var pastNotes = await _context.Notes
+            var deleted = await _context.Notes
                 .Where(n => n.DueDateTime < today)
-                .ToListAsync();
+                .ExecuteDeleteAsync();
 
-            if (pastNotes.Any())
-            {
-                _context.Notes.RemoveRange(pastNotes);
-                await _context.SaveChangesAsync();
-                TempData["Success"] = $"{pastNotes.Count} یادداشت گذشته با موفقیت حذف شدند.";
-            }
-            else
-            {
-                TempData["Success"] = "هیچ یادداشت گذشته‌ای برای حذف وجود ندارد.";
-            }
+            _countCache.InvalidatePrefix(ListCountKeys.NotesAll);
+            _countCache.InvalidatePrefix(ListCountKeys.NotesToday);
+            _countCache.InvalidatePrefix(ListCountKeys.NotesFuture);
+            _countCache.InvalidatePrefix(ListCountKeys.NotesPast);
+
+            TempData["Success"] = deleted > 0
+                ? $"{deleted} یادداشت گذشته با موفقیت حذف شدند."
+                : "هیچ یادداشت گذشته‌ای برای حذف وجود ندارد.";
 
             return RedirectToAction(nameof(Index), new { past = true });
         }
@@ -122,6 +146,10 @@ namespace CarShowroom.Controllers
 
             _context.Add(note);
             await _context.SaveChangesAsync();
+            _countCache.InvalidatePrefix(ListCountKeys.NotesAll);
+            _countCache.InvalidatePrefix(ListCountKeys.NotesToday);
+            _countCache.InvalidatePrefix(ListCountKeys.NotesFuture);
+            _countCache.InvalidatePrefix(ListCountKeys.NotesPast);
             TempData["Success"] = "یادداشت با موفقیت اضافه شد.";
             return RedirectToAction(nameof(Index));
         }
@@ -194,11 +222,14 @@ namespace CarShowroom.Controllers
             var now = DateTime.Now;
             var dueNotes = await _context.Notes
                 .Where(n => n.DueDateTime <= now && !n.IsNotified && !n.IsCompleted)
+                .OrderBy(n => n.DueDateTime)
+                .Take(PerformanceDefaults.DueNotesBatch)
                 .ToListAsync();
 
             foreach (var note in dueNotes)
                 note.IsNotified = true;
-            await _context.SaveChangesAsync();
+            if (dueNotes.Count > 0)
+                await _context.SaveChangesAsync();
 
             var result = dueNotes.Select(n => new
             {

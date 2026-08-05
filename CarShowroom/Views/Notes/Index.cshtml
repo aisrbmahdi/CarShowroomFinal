@@ -2,7 +2,8 @@
 
 @{
     ViewData["Title"] = ViewBag.Future == true ? "یادداشت‌های آینده" :
-                       ViewBag.Past == true ? "یادداشت‌های گذشته" : "همه یادداشت‌ها";
+                       ViewBag.Past == true ? "یادداشت‌های گذشته" :
+                       ViewBag.All == true ? "همه یادداشت‌ها" : "یادداشت‌های امروز";
 }
 
 @functions {
@@ -427,7 +428,8 @@
             <div>
                 <h2>
                     @(ViewBag.Future == true ? "یادداشت‌های آینده" :
-                                        ViewBag.Past == true ? "یادداشت‌های گذشته" : "همه یادداشت‌ها")
+                      ViewBag.Past == true ? "یادداشت‌های گذشته" :
+                      ViewBag.All == true ? "همه یادداشت‌ها" : "یادداشت‌های امروز")
                 </h2>
                 <p>مدیریت یادداشت‌های روزانه</p>
             </div>
@@ -440,8 +442,8 @@
     <!-- ===== TOOLBAR (Filters & Create & Delete All) ===== -->
     <div class="toolbar">
         <div class="btn-group-custom">
-            <a asp-action="Index" class="btn @(ViewBag.Future != true && ViewBag.Past != true ? "active" : "")">
-                <i class="bi bi-list-ul"></i> همه
+            <a asp-action="Index" class="btn @(ViewBag.Today == true ? "active" : "")">
+                <i class="bi bi-calendar-day"></i> امروز
             </a>
             <a asp-action="Index" asp-route-future="true" class="btn @(ViewBag.Future == true ? "active" : "")">
                 <i class="bi bi-clock-history"></i> آینده
@@ -449,10 +451,13 @@
             <a asp-action="Index" asp-route-past="true" class="btn @(ViewBag.Past == true ? "active" : "")">
                 <i class="bi bi-clock-fill"></i> گذشته
             </a>
+            <a asp-action="Index" asp-route-all="true" class="btn @(ViewBag.All == true ? "active" : "")">
+                <i class="bi bi-list-ul"></i> همه
+            </a>
         </div>
 
         <div class="btn-group-custom">
-            @if (ViewBag.Future != true && ViewBag.Past != true)
+            @if (ViewBag.Past != true)
             {
                 <a asp-action="Create" class="btn btn-primary-custom">
                     <i class="bi bi-plus-circle"></i> یادداشت جدید
@@ -460,7 +465,7 @@
             }
             @if (ViewBag.Past == true && (User.IsInRole("Admin") || User.IsInRole("Manager")))
             {
-                <form asp-action="DeleteAllPast" method="post" style="display:inline;"
+                <form asp-action="DeleteAllPast" method="post" style="display:inline;" class="js-busy-form"
                       onsubmit="return confirm('آیا از حذف همه یادداشت‌های گذشته اطمینان دارید؟ این عملیات غیرقابل بازگشت است.');">
                     @Html.AntiForgeryToken()
                     <button type="submit" class="btn btn-danger-custom">
@@ -545,12 +550,13 @@
                     <i class="bi bi-journal-text"></i>
                     <h4>
                         @(ViewBag.Future == true ? "هیچ یادداشت آینده‌ای وجود ندارد" :
-                                            ViewBag.Past == true ? "هیچ یادداشت گذشته‌ای وجود ندارد" : "یادداشتی وجود ندارد")
-                                                                                                                         </h4>
-                                                                                                                         <p>
-                        @(ViewBag.Future == true ? "" :
-                                            ViewBag.Past == true ? "" : "اولین یادداشت خود را اضافه کنید.")
-                </p>
+                          ViewBag.Past == true ? "هیچ یادداشت گذشته‌ای وجود ندارد" :
+                          ViewBag.All == true ? "یادداشتی وجود ندارد" : "برای امروز یادداشتی نیست")
+                    </h4>
+                    <p>
+                        @(ViewBag.Future == true || ViewBag.Past == true ? "" :
+                          ViewBag.All == true ? "اولین یادداشت خود را اضافه کنید." : "می‌توانید یادداشت جدید بسازید یا تب‌های دیگر را ببینید.")
+                    </p>
                 @if (ViewBag.Future != true && ViewBag.Past != true)
                     {
                         <a asp-action="Create" class="btn btn-primary" style="margin-top: 20px; padding: 12px 30px; border-radius: 12px; background: linear-gradient(135deg, #28a745, #20c997); color: white; border: none; text-decoration: none; display: inline-block; font-size: 16px;">

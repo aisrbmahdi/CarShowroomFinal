@@ -1,6 +1,7 @@
 ﻿using System.Diagnostics;
 using CarShowroom.Models;
 using CarShowroom.Data;
+using CarShowroom.Helpers;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Authorization;
@@ -31,8 +32,10 @@ namespace CarShowroom.Controllers
             var today = DateTime.Today;
             var tomorrow = today.AddDays(1);
             var todayNotes = await _context.Notes
+                .AsNoTracking()
                 .Where(n => n.DueDateTime >= today && n.DueDateTime < tomorrow && !n.IsCompleted)
                 .OrderByDescending(n => n.CreatedAt)
+                .Take(30)
                 .ToListAsync();
 
             ViewBag.Notes = todayNotes;
@@ -53,82 +56,105 @@ namespace CarShowroom.Controllers
             if (!model.HasSearched)
                 return View(model);
 
-            var term = model.Query;
+            var term = SearchPatterns.Normalize(model.Query);
+            var take = PerformanceDefaults.QuickSearchTake;
 
-            model.Cars = await _context.Cars
-                .AsNoTracking()
-                .Include(c => c.CarPosition)
-                .Include(c => c.Customer)
-                .Include(c => c.CustomerCars)
-                    .ThenInclude(cc => cc.Customer)
-                .Where(c =>
-                    c.ChassisNumber.Contains(term) ||
-                    c.Name.Contains(term) ||
-                    (c.LicensePlate != null && c.LicensePlate.Contains(term)) ||
-                    (c.Owner != null && c.Owner.Contains(term)) ||
-                    (c.Color != null && c.Color.Contains(term)) ||
-                    (c.Model != null && c.Model.Contains(term)) ||
-                    (c.Customer != null && (
-                        c.Customer.NationalCode.Contains(term) ||
-                        c.Customer.FirstName.Contains(term) ||
-                        c.Customer.LastName.Contains(term))) ||
-                    c.CustomerCars.Any(cc =>
-                        cc.Customer.NationalCode.Contains(term) ||
-                        cc.Customer.FirstName.Contains(term) ||
-                        cc.Customer.LastName.Contains(term)))
+            // Cars — prefer prefix matches; avoid deep Includes for list cards.
+            var carsQuery = _context.Cars.AsNoTracking().AsQueryable();
+            if (SearchPatterns.LooksLikeChassis(term) || SearchPatterns.LooksLikePhone(term))
+            {
+                carsQuery = carsQuery.Where(c =>
+                    c.ChassisNumber.StartsWith(term) ||
+                    (c.LicensePlate != null && c.LicensePlate.StartsWith(term)));
+            }
+            else if (SearchPatterns.LooksLikeNationalCode(term))
+            {
+                carsQuery = carsQuery.Where(c =>
+                    c.CustomerCars.Any(cc => cc.Customer.NationalCode.StartsWith(term)) ||
+                    (c.Customer != null && c.Customer.NationalCode.StartsWith(term)));
+            }
+            else
+            {
+                carsQuery = carsQuery.Where(c =>
+                    c.Name.StartsWith(term) ||
+                    (c.Owner != null && c.Owner.StartsWith(term)) ||
+                    c.ChassisNumber.StartsWith(term));
+            }
+
+            model.Cars = await carsQuery
                 .OrderByDescending(c => c.CreateAt)
-                .Take(50)
+                .Take(take)
                 .ToListAsync();
 
-            model.Customers = await _context.Customers
+            // Customers
+            var customersQuery = _context.Customers
                 .AsNoTracking()
-                .Include(c => c.Car)
                 .Include(c => c.CustomerCars)
                     .ThenInclude(cc => cc.Car)
-                .Where(c =>
-                    c.NationalCode.Contains(term) ||
-                    c.FirstName.Contains(term) ||
-                    c.LastName.Contains(term) ||
-                    (c.FirstName + " " + c.LastName).Contains(term) ||
-                    (c.LastName + " " + c.FirstName).Contains(term) ||
-                    c.PhoneNumber.Contains(term) ||
-                    (c.LandlinePhone != null && c.LandlinePhone.Contains(term)) ||
-                    (c.Address != null && c.Address.Contains(term)) ||
-                    (c.CarChassisNumber != null && c.CarChassisNumber.Contains(term)))
+                .AsQueryable();
+
+            if (SearchPatterns.LooksLikeNationalCode(term))
+            {
+                customersQuery = customersQuery.Where(c => c.NationalCode.StartsWith(term));
+            }
+            else if (SearchPatterns.LooksLikePhone(term))
+            {
+                customersQuery = customersQuery.Where(c =>
+                    c.PhoneNumber.StartsWith(term) ||
+                    (c.LandlinePhone != null && c.LandlinePhone.StartsWith(term)));
+            }
+            else
+            {
+                customersQuery = customersQuery.Where(c =>
+                    c.FirstName.StartsWith(term) ||
+                    c.LastName.StartsWith(term) ||
+                    (c.CarChassisNumber != null && c.CarChassisNumber.StartsWith(term)));
+            }
+
+            model.Customers = await customersQuery
+                .AsSplitQuery()
                 .OrderByDescending(c => c.CreateAt)
-                .Take(50)
+                .Take(take)
                 .ToListAsync();
 
-            model.Documents = await _context.Documents
+            // Documents
+            var docsQuery = _context.Documents
                 .AsNoTracking()
                 .Include(d => d.Customer)
                 .Include(d => d.Car)
                 .Include(d => d.PowerOfAttorneyType)
-                .Where(d =>
-                    (d.RecipientName != null && d.RecipientName.Contains(term)) ||
-                    (d.Description != null && d.Description.Contains(term)) ||
-                    (d.CarChassisNumber != null && d.CarChassisNumber.Contains(term)) ||
-                    (d.PowerOfAttorneyDuration != null && d.PowerOfAttorneyDuration.Contains(term)) ||
+                .AsQueryable();
+
+            if (SearchPatterns.LooksLikeNationalCode(term))
+            {
+                docsQuery = docsQuery.Where(d =>
+                    d.Customer != null && d.Customer.NationalCode.StartsWith(term));
+            }
+            else if (SearchPatterns.LooksLikeChassis(term))
+            {
+                docsQuery = docsQuery.Where(d =>
+                    d.CarChassisNumber != null && d.CarChassisNumber.StartsWith(term));
+            }
+            else
+            {
+                docsQuery = docsQuery.Where(d =>
+                    (d.RecipientName != null && d.RecipientName.StartsWith(term)) ||
                     (d.Customer != null && (
-                        d.Customer.NationalCode.Contains(term) ||
-                        d.Customer.FirstName.Contains(term) ||
-                        d.Customer.LastName.Contains(term) ||
-                        (d.Customer.FirstName + " " + d.Customer.LastName).Contains(term))) ||
-                    (d.Car != null && (
-                        d.Car.Name.Contains(term) ||
-                        (d.Car.LicensePlate != null && d.Car.LicensePlate.Contains(term)))) ||
-                    (d.PowerOfAttorneyType != null && d.PowerOfAttorneyType.Name.Contains(term)))
+                        d.Customer.FirstName.StartsWith(term) ||
+                        d.Customer.LastName.StartsWith(term))));
+            }
+
+            model.Documents = await docsQuery
                 .OrderByDescending(d => d.CreateAt)
-                .Take(50)
+                .Take(take)
                 .ToListAsync();
 
+            // Notes — title prefix only (content Contains is too expensive at 1M scale)
             model.Notes = await _context.Notes
                 .AsNoTracking()
-                .Where(n =>
-                    n.Title.Contains(term) ||
-                    (n.Content != null && n.Content.Contains(term)))
+                .Where(n => n.Title.StartsWith(term))
                 .OrderByDescending(n => n.CreatedAt)
-                .Take(50)
+                .Take(take)
                 .ToListAsync();
 
             return View(model);

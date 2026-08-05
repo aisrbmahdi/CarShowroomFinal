@@ -167,11 +167,17 @@ namespace CarShowroom.Migrations
 
                     b.HasIndex("CarPositionId");
 
+                    b.HasIndex("CreateAt");
+
                     b.HasIndex("CustomerId")
                         .IsUnique()
                         .HasFilter("[CustomerId] IS NOT NULL");
 
+                    b.HasIndex("Name");
+
                     b.HasIndex("SoldAt");
+
+                    b.HasIndex("CarPositionId", "CreateAt");
 
                     b.ToTable("Cars");
                 });
@@ -270,6 +276,8 @@ namespace CarShowroom.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("CreateAt");
+
                     b.HasIndex("NationalCode");
 
                     b.ToTable("Customers");
@@ -357,6 +365,8 @@ namespace CarShowroom.Migrations
 
                     b.HasIndex("CarChassisNumber");
 
+                    b.HasIndex("CreateAt");
+
                     b.HasIndex("CustomerId");
 
                     b.HasIndex("PowerOfAttorneyTypeId");
@@ -393,6 +403,12 @@ namespace CarShowroom.Migrations
                         .HasColumnType("nvarchar(max)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CreatedAt");
+
+                    b.HasIndex("DueDateTime");
+
+                    b.HasIndex("IsNotified", "IsCompleted", "DueDateTime");
 
                     b.ToTable("Notes");
                 });

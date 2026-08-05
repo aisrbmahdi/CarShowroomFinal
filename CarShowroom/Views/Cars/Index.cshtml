@@ -1026,13 +1026,20 @@
         </div>
     </div>
     <!-- Search -->
-    <div class="search-box">
-        <form method="get" asp-action="Index" class="search-form">
+    <div class="search-box" data-list-root>
+        <form method="get" asp-action="Index" class="search-form js-search-form" data-recent-key="cars">
+            <p class="search-hint"><i class="bi bi-info-circle"></i> از ابتدای شاسی، نام، پلاک یا مالک جستجو کنید</p>
             <div class="search-input-wrapper">
-                <input type="text" name="searchString" class="form-control"
-                       placeholder="شماره شاسی / نام / پلاک / مالک"
-                       value="@ViewData["CurrentFilter"]" />
+                <input type="text" name="searchString" class="form-control js-search-input"
+                       placeholder="مثال: BK000… یا پژو یا ۹۹ب…"
+                       value="@ViewData["CurrentFilter"]"
+                       autocomplete="off" />
+                @if (!string.IsNullOrWhiteSpace(ViewData["CurrentFilter"] as string))
+                {
+                    <a asp-action="Index" class="search-clear" title="پاک کردن" aria-label="پاک کردن جستجو"><i class="bi bi-x-lg"></i></a>
+                }
             </div>
+            <div class="search-recent" hidden></div>
             <div class="search-actions">
                 <button type="submit" class="btn-search">
                     <i class="bi bi-search"></i> جستجو
@@ -1051,7 +1058,7 @@
     </div>
 
     <!-- Car Grid -->
-    <div class="row">
+    <div class="row js-list-grid" data-list-grid>
         @foreach (var item in Model)
         {
             var plateParts = ParseLicensePlate(item.LicensePlate);
