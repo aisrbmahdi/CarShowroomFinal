@@ -45,10 +45,14 @@ builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
 .AddDefaultTokenProviders();
 
 builder.Services.AddMemoryCache();
+builder.Services.AddHttpClient();
 builder.Services.AddScoped<IParkedCarsCounter, ParkedCarsCounter>();
 builder.Services.AddScoped<IListCountCache, ListCountCache>();
 builder.Services.AddScoped<IDashboardStatsService, DashboardStatsService>();
 builder.Services.AddScoped<IBusinessInsightsService, BusinessInsightsService>();
+builder.Services.AddScoped<IEntertainmentHubService, EntertainmentHubService>();
+builder.Services.AddScoped<IBackupService, BackupService>();
+builder.Services.AddHostedService<BackupDailyHostedService>();
 builder.Services.AddSingleton<IMlPredictionService, MlPredictionService>();
 
 builder.Services.AddControllersWithViews(options =>
@@ -69,6 +73,8 @@ builder.Services.ConfigureApplicationCookie(options =>
 });
 
 var app = builder.Build();
+
+EntertainmentCultureLibrary.Initialize(app.Environment.ContentRootPath);
 
 // Usage: dotnet run -- --bulk-seed 1000000
 if (args.Any(a => string.Equals(a, "--bulk-seed", StringComparison.OrdinalIgnoreCase)))

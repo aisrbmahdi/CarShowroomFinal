@@ -20,6 +20,8 @@ namespace CarShowroom.Data
         public DbSet<Note> Notes { get; set; }
         public DbSet<CustomerCar> CustomerCars { get; set; }
         public DbSet<BusinessPlanSettings> BusinessPlanSettings { get; set; }
+        public DbSet<EntertainmentUserStats> EntertainmentUserStats { get; set; }
+        public DbSet<EntertainmentScoreLog> EntertainmentScoreLogs { get; set; }
 
         protected override void OnModelCreating(ModelBuilder builder)
         {

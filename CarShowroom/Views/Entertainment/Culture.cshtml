@@ -1,0 +1,72 @@
+@model CarShowroom.Models.EntertainmentCultureViewModel
+@{
+    ViewData["Title"] = "فرهنگ و معما";
+}
+
+<link rel="stylesheet" href="~/css/entertainment.css" asp-append-version="true" />
+
+<div class="container-fluid mt-4 fun-page px-3 px-lg-4">
+    <div class="fun-hero">
+        <div class="fun-hero-row">
+            <div>
+                <h1><i class="bi bi-book"></i> فرهنگ و معما</h1>
+                <p>@Model.WeekLabel</p>
+            </div>
+            <span class="fun-week-chip">@Model.PoolInfo</span>
+        </div>
+        <p class="fun-hero-note">هر هفته ۷ مورد تازه از کتابخانه بیش از ۱۰ هزار مورد — سال‌ها بدون تکرار مجموعهٔ هفته</p>
+    </div>
+
+    @await Html.PartialAsync("_EntertainmentNav")
+
+    <div class="fun-culture-feature">
+        <div class="fun-proverb-card">
+            <span class="fun-culture-tag">ضرب‌المثل هفته</span>
+            <p class="fun-proverb-main">«@Model.FeaturedProverb.Text»</p>
+            <p class="fun-proverb-meaning">@Model.FeaturedProverb.Meaning</p>
+        </div>
+        <div class="fun-poem-card">
+            <span class="fun-culture-tag">شعر هفته</span>
+            <p class="fun-poem-text">@Model.FeaturedPoem.Text</p>
+            <span class="fun-poem-poet">— @Model.FeaturedPoem.Poet</span>
+        </div>
+    </div>
+
+    <h3 class="fun-section-title"><i class="bi bi-puzzle"></i> معماهای این هفته</h3>
+    <p class="fun-section-sub">روی «نمایش جواب» بزنید — هفته بعد مجموعه جدید می‌آید</p>
+    <div class="fun-riddle-list">
+        @for (var i = 0; i < Model.WeeklyRiddles.Count; i++)
+        {
+            var r = Model.WeeklyRiddles[i];
+            <div class="fun-riddle-card" data-index="@i">
+                <p class="fun-riddle-q"><span class="fun-riddle-num">@(i + 1)</span> @r.Question</p>
+                <p class="fun-riddle-a" hidden>@r.Answer</p>
+                <button type="button" class="fun-riddle-btn" data-reveal>نمایش جواب</button>
+            </div>
+        }
+    </div>
+
+    <h3 class="fun-section-title mt-4"><i class="bi bi-chat-quote"></i> ضرب‌المثل‌های این هفته</h3>
+    <div class="fun-proverb-list">
+        @foreach (var p in Model.WeeklyProverbs)
+        {
+            <div class="fun-proverb-mini">
+                <strong>«@p.Text»</strong>
+                <span>@p.Meaning</span>
+            </div>
+        }
+    </div>
+
+    <h3 class="fun-section-title mt-4"><i class="bi bi-feather"></i> اشعار این هفته</h3>
+    <div class="fun-poem-list">
+        @foreach (var p in Model.WeeklyPoems)
+        {
+            <div class="fun-poem-mini">
+                <p>@p.Text</p>
+                <span>— @p.Poet</span>
+            </div>
+        }
+    </div>
+</div>
+
+<script src="~/js/entertainment-culture.js" asp-append-version="true"></script>

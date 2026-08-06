@@ -1,0 +1,56 @@
+@model CarShowroom.Helpers.LanguageHubViewModel
+@{
+    ViewData["Title"] = "یادگیری زبان";
+}
+
+<link rel="stylesheet" href="~/css/entertainment.css" asp-append-version="true" />
+
+<div class="container-fluid mt-4 fun-page px-3 px-lg-4">
+    @await Html.PartialAsync("_EntertainmentNav")
+    <a class="btn btn-sm btn-outline-secondary fun-back" asp-action="Play"><i class="bi bi-arrow-right"></i> بازگشت</a>
+    <div class="fun-hero">
+        <h1><i class="bi bi-translate"></i> یادگیری زبان</h1>
+        <p>درس‌های کوتاه شبیه دولینگو — انگلیسی و آلمانی، تمرکز روی نمایشگاه و مکالمه روزمره</p>
+    </div>
+
+    <div class="fun-lang-courses">
+        @foreach (var c in Model.Courses)
+        {
+            <a class="fun-lang-course" asp-action="LanguageLesson" asp-route-lang="@c.Code" asp-route-i="0">
+                <span class="fun-lang-flag">@c.Flag</span>
+                <div>
+                    <h3>@c.Title</h3>
+                    <p>@c.Subtitle</p>
+                    <span class="fun-lang-meta">@c.LessonCount درس · @c.ExerciseCount تمرین</span>
+                </div>
+                <i class="bi bi-chevron-left"></i>
+            </a>
+        }
+    </div>
+
+    <div class="fun-card mt-3">
+        <h3>چطور کار می‌کند؟</h3>
+        <ul class="fun-lang-help mb-0">
+            <li>هر درس چند تمرین کوتاه دارد: انتخاب‌کردنی، تایپ ترجمه، جفت‌کردن</li>
+            <li>۳ جان دارید — اشتباه کم کنید</li>
+            <li>با اتمام درس، امتیاز به رتبه‌بندی سرگرمی اضافه می‌شود</li>
+            <li>واژگان مخصوص خودرو و نمایشگاه هم داخل درس‌هاست</li>
+        </ul>
+    </div>
+</div>
+
+<script>
+(function () {
+    try {
+        document.querySelectorAll('.fun-lang-course').forEach(function (a) {
+            var lang = (a.getAttribute('href') || '').match(/lang=([^&]+)/);
+            if (!lang) return;
+            var done = JSON.parse(localStorage.getItem('fun-lang-' + lang[1]) || '[]');
+            if (done.length) {
+                var meta = a.querySelector('.fun-lang-meta');
+                if (meta) meta.textContent += ' · ' + done.length + ' درس تکمیل‌شده';
+            }
+        });
+    } catch (e) { }
+})();
+</script>

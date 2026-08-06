@@ -1,0 +1,42 @@
+@model CarShowroom.Helpers.LanguageLessonPack
+@using System.Text.Json
+@{
+    ViewData["Title"] = Model.TitleFa;
+    var jsonOpts = new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
+}
+
+<link rel="stylesheet" href="~/css/entertainment.css" asp-append-version="true" />
+
+<div class="container-fluid mt-4 fun-page px-3 px-lg-4">
+    @await Html.PartialAsync("_EntertainmentNav")
+    <a class="btn btn-sm btn-outline-secondary fun-back" asp-action="Language"><i class="bi bi-arrow-right"></i> دوره‌ها</a>
+
+    <div class="fun-hero">
+        <div class="fun-hero-row">
+            <div>
+                <h1>@(Model.Lang == "de" ? "آلمانی" : "انگلیسی") · @Model.TitleFa</h1>
+                <p>@Model.Title · درس @(Model.Index + 1) از @Model.Total</p>
+            </div>
+            <div class="fun-lang-hud">
+                <span id="langHearts">❤❤❤</span>
+                <span id="langXp">0 XP</span>
+            </div>
+        </div>
+        <div class="fun-lang-bar-track"><div class="fun-lang-bar" id="langBar"></div></div>
+        <div class="small mt-1 opacity-75" id="langProgress">1 / @Model.Exercises.Count</div>
+    </div>
+
+    <div class="fun-card fun-lang-arena">
+        <h3 id="langPrompt" class="fun-lang-prompt">—</h3>
+        <div id="langBody"></div>
+        <div class="fun-msg mt-3" id="langMsg"></div>
+        <button type="button" class="btn btn-primary mt-2" id="langNext" style="display:none;">ادامه</button>
+    </div>
+</div>
+
+<form id="funScoreForm" method="post" class="d-none">@Html.AntiForgeryToken()</form>
+<script>
+    window.LANG_PACK = @Html.Raw(JsonSerializer.Serialize(Model, jsonOpts));
+</script>
+<script src="~/js/entertainment-hub.js" asp-append-version="true"></script>
+<script src="~/js/entertainment-language.js" asp-append-version="true"></script>

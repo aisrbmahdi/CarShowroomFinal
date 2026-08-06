@@ -1,0 +1,9 @@
+@model CarShowroom.Models.EntertainmentMediaViewModel
+@{
+    ViewData["Title"] = Model.PageTitle;
+}
+<link rel="stylesheet" href="~/css/entertainment.css" asp-append-version="true" />
+<div class="container-fluid mt-4 fun-page px-3 px-lg-4">
+    @await Html.PartialAsync("_EntertainmentNav")
+</div>
+@await Html.PartialAsync("_IranMediaPlayer", Model)

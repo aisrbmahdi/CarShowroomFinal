@@ -2,7 +2,6 @@
 @{
     ViewData["Title"] = "پیش‌بینی آینده";
     string Fmt(double n) => n.ToString("N0");
-    string FmtInt(int n) => n.ToString("N0");
 
     string SaleLabel(float p) => p < 0.35f ? "کم" : p < 0.55f ? "متوسط" : "خوب";
     string SaleClass(float p) => p < 0.35f ? "bad" : p < 0.55f ? "warn" : "good";

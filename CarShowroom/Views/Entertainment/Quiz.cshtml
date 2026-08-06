@@ -1,0 +1,28 @@
+@using System.Text.Json
+@using System.Text.Json.Serialization
+@{
+    ViewData["Title"] = "مسابقه";
+    var bank = CarShowroom.Helpers.EntertainmentContentCatalog.GetQuizBank();
+    var jsonOpts = new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
+}
+
+<link rel="stylesheet" href="~/css/entertainment.css" asp-append-version="true" />
+
+<div class="container-fluid mt-4 fun-page px-3 px-lg-4">
+    @await Html.PartialAsync("_EntertainmentNav")
+    <a class="btn btn-sm btn-outline-secondary fun-back" asp-action="Play"><i class="bi bi-arrow-right"></i> بازگشت</a>
+    <div class="fun-hero"><h1><i class="bi bi-patch-question"></i> مسابقه ۵ سوال</h1><p>فروش، بازار و نکات کار</p></div>
+
+    <div class="fun-card" id="quizBox">
+        <div id="quizProgress" class="small text-muted mb-2"></div>
+        <h4 id="quizQ" class="mb-3">—</h4>
+        <div id="quizOpts"></div>
+        <div class="fun-msg mt-2" id="quizMsg"></div>
+        <button type="button" class="btn btn-primary btn-sm mt-2" id="quizNext" style="display:none;">سوال بعد</button>
+    </div>
+</div>
+
+<form id="funScoreForm" method="post" class="d-none">@Html.AntiForgeryToken()</form>
+<script>var QUIZ_BANK = @Html.Raw(JsonSerializer.Serialize(bank, jsonOpts));</script>
+<script src="~/js/entertainment-hub.js" asp-append-version="true"></script>
+<script src="~/js/entertainment-quiz.js" asp-append-version="true"></script>

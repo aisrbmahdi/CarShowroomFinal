@@ -810,11 +810,21 @@
                                     <i class="bi bi-journal"></i> یادداشت‌ها
                                 </a>
                             </li>
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" asp-area="" asp-controller="Entertainment" asp-action="Index">
+                                    <i class="bi bi-emoji-smile"></i> سرگرمی
+                                </a>
+                            </li>
                             @if (User.IsInRole("Admin"))
                             {
                                 <li class="nav-item">
                                     <a class="nav-link text-dark" asp-area="" asp-controller="Users" asp-action="Index">
                                         <i class="bi bi-person-gear"></i> کاربران
+                                    </a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link text-dark" asp-area="" asp-controller="Backup" asp-action="Index">
+                                        <i class="bi bi-hdd-stack"></i> پشتیبان
                                     </a>
                                 </li>
                             }
@@ -838,6 +848,11 @@
                                 <li class="nav-item d-lg-none">
                                     <a class="nav-link text-dark" asp-controller="Users" asp-action="Index">
                                         <i class="bi bi-person-gear"></i> کاربران
+                                    </a>
+                                </li>
+                                <li class="nav-item d-lg-none">
+                                    <a class="nav-link text-dark" asp-controller="Backup" asp-action="Index">
+                                        <i class="bi bi-hdd-stack"></i> پشتیبان
                                     </a>
                                 </li>
                             }

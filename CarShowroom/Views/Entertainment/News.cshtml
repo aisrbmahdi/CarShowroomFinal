@@ -1,0 +1,49 @@
+@model List<CarShowroom.Controllers.EntertainmentNewsItem>
+@{
+    ViewData["Title"] = "اخبار اقتصادی";
+}
+
+<style>
+    .fun-back { margin-bottom: 12px; }
+    .news-list { display: grid; gap: 10px; }
+    .news-item {
+        background: #fff; border: 1px solid #e8edf3; border-radius: 14px; padding: 14px 16px;
+    }
+    .news-item h3 { margin: 0 0 6px; font-size: .95rem; font-weight: 700; }
+    .news-item p { margin: 0 0 8px; font-size: .82rem; color: #64748b; line-height: 1.55; }
+    .news-meta { font-size: .72rem; color: #94a3b8; }
+    .news-item a.read { font-size: .82rem; font-weight: 700; }
+</style>
+
+<link rel="stylesheet" href="~/css/entertainment.css" asp-append-version="true" />
+
+<div class="container-fluid mt-4 mb-4 fun-page px-3 px-lg-4">
+    @await Html.PartialAsync("_EntertainmentNav")
+    <a class="btn btn-sm btn-outline-secondary fun-back" asp-action="Media"><i class="bi bi-arrow-right"></i> بازگشت</a>
+    <h2 class="mb-3"><i class="bi bi-graph-up-arrow"></i> اخبار اقتصادی</h2>
+    <p class="text-muted small mb-3">منبع: ایبنا (اقتصاد و بانک) و طلا/ارز</p>
+
+    <div class="news-list">
+        @foreach (var n in Model)
+        {
+            <div class="news-item">
+                <h3>@n.Title</h3>
+                @if (!string.IsNullOrWhiteSpace(n.Summary))
+                {
+                    <p>@n.Summary</p>
+                }
+                <div class="news-meta">
+                    @n.Source
+                    @if (n.Published.HasValue)
+                    {
+                        <text> · @n.Published.Value.ToString("yyyy/MM/dd HH:mm")</text>
+                    }
+                </div>
+                @if (n.Link != "#")
+                {
+                    <a class="read" href="@n.Link" target="_blank" rel="noopener">مطالعه کامل <i class="bi bi-box-arrow-up-left"></i></a>
+                }
+            </div>
+        }
+    </div>
+</div>

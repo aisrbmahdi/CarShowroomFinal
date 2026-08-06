@@ -1,0 +1,88 @@
+@{
+    ViewData["Title"] = "بازی‌ها";
+}
+
+<link rel="stylesheet" href="~/css/entertainment.css" asp-append-version="true" />
+
+<div class="container-fluid mt-4 fun-page px-3 px-lg-4">
+    <div class="fun-hero">
+        <h1><i class="bi bi-controller"></i> بازی‌ها</h1>
+        <p>چالش، حافظه، زبان و مسابقه — با امتیاز</p>
+    </div>
+
+    @await Html.PartialAsync("_EntertainmentNav")
+
+    <h3 class="fun-section-title">یادگیری زبان</h3>
+    <p class="fun-section-sub">درس‌های کوتاه شبیه دولینگو</p>
+    <div class="fun-play-grid mb-4">
+        <a class="fun-play-card fun-play-card-wide" asp-action="Language">
+            <i class="bi bi-translate"></i>
+            <span class="fun-play-card-text">
+                <h3>انگلیسی و آلمانی</h3>
+                <p>واژگان نمایشگاه + مکالمه روزمره · XP و امتیاز</p>
+            </span>
+        </a>
+    </div>
+
+    <h3 class="fun-section-title">بازی‌های جدید</h3>
+    <p class="fun-section-sub">تمرین ذهن و سرعت</p>
+    <div class="fun-play-grid mb-4">
+        <a class="fun-play-card" asp-action="Memory">
+            <i class="bi bi-grid-3x3"></i>
+            <h3>حافظه برندها</h3>
+            <p>جفت کارت‌ها را پیدا کنید</p>
+        </a>
+        <a class="fun-play-card" asp-action="Typing">
+            <i class="bi bi-keyboard"></i>
+            <h3>سرعت تایپ</h3>
+            <p>اصطلاحات خودرو به انگلیسی</p>
+        </a>
+        <a class="fun-play-card" asp-action="Scramble">
+            <i class="bi bi-shuffle"></i>
+            <h3>حروف درهم</h3>
+            <p>نام خودرو را بسازید</p>
+        </a>
+        <a class="fun-play-card" asp-action="Games">
+            <i class="bi bi-grid-3x3-gap"></i>
+            <h3>حدس کلمه</h3>
+            <p>سبک آمیرزا</p>
+        </a>
+    </div>
+
+    <h3 class="fun-section-title">چالش فروش</h3>
+    <p class="fun-section-sub">دانش بازار و نمایشگاه</p>
+    <div class="fun-play-grid">
+        <a class="fun-play-card" asp-action="Challenge">
+            <i class="bi bi-currency-exchange"></i>
+            <h3>قیمت این خودرو؟</h3>
+            <p>حدس قیمت بازار</p>
+        </a>
+        <a class="fun-play-card" asp-action="Guess">
+            <i class="bi bi-eye-slash"></i>
+            <h3>حدس برند</h3>
+            <p>از روی سرنخ</p>
+        </a>
+        <a class="fun-play-card" asp-action="Quiz">
+            <i class="bi bi-patch-question"></i>
+            <h3>مسابقه ۵ سوال</h3>
+            <p>فروش و بازار</p>
+        </a>
+        <a class="fun-play-card" asp-action="Calculator">
+            <i class="bi bi-calculator"></i>
+            <h3>محاسبه‌گر</h3>
+            <p>قسط و سود</p>
+        </a>
+        <a class="fun-play-card" asp-action="Leaderboard">
+            <i class="bi bi-trophy"></i>
+            <h3>رتبه‌بندی</h3>
+            <p>امتیاز کاربران</p>
+        </a>
+        <a class="fun-play-card" asp-action="Stories">
+            <i class="bi bi-journal-richtext"></i>
+            <h3>داستان موفقیت</h3>
+            <p>فروش واقعی</p>
+        </a>
+    </div>
+</div>
+
+<form id="funScoreForm" method="post" class="d-none">@Html.AntiForgeryToken()</form>

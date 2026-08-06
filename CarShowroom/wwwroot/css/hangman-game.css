@@ -1,0 +1,85 @@
+/* بازی حدس کلمه — سبک آمیرزا */
+.amirza-arena {
+    border-radius: 24px;
+    padding: 22px 20px;
+    margin-bottom: 20px;
+    background: linear-gradient(160deg, #0f172a 0%, #312e81 50%, #6d28d9 100%);
+    color: #fff;
+    box-shadow: 0 20px 50px rgba(109, 40, 217, .35);
+}
+.amirza-header { text-align: center; margin-bottom: 16px; }
+.amirza-header h3 { margin: 0 0 6px; font-size: 1.2rem; font-weight: 800; }
+.amirza-header p { margin: 0; font-size: .82rem; opacity: .88; }
+.amirza-hint {
+    text-align: center; font-size: .8rem; opacity: .75; margin-bottom: 12px;
+}
+.amirza-board {
+    display: flex; flex-direction: column; gap: 8px;
+    align-items: center; margin-bottom: 14px;
+}
+.amirza-row {
+    display: flex; gap: 6px; justify-content: center;
+}
+.amirza-tile {
+    width: 48px; height: 48px;
+    border-radius: 10px;
+    border: 2px solid rgba(255,255,255,.25);
+    background: rgba(255,255,255,.08);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.35rem; font-weight: 800;
+    transition: transform .25s, background .25s, border-color .25s;
+}
+.amirza-tile.filled { border-color: rgba(255,255,255,.5); background: rgba(255,255,255,.15); }
+.amirza-tile.correct { background: #22c55e; border-color: #16a34a; color: #fff; transform: scale(1.05); }
+.amirza-tile.present { background: #f59e0b; border-color: #d97706; color: #fff; }
+.amirza-tile.absent { background: #475569; border-color: #334155; color: #cbd5e1; }
+.amirza-input-row {
+    display: flex; gap: 8px; justify-content: center; align-items: center; flex-wrap: wrap;
+    margin-bottom: 12px;
+}
+.amirza-input {
+    border: none; border-radius: 12px; padding: 10px 16px;
+    font-size: 1.1rem; font-weight: 700; text-align: center;
+    min-width: 160px; max-width: 240px; direction: rtl;
+}
+.amirza-submit {
+    border: none; border-radius: 12px; padding: 10px 20px;
+    background: #fbbf24; color: #78350f; font-weight: 800; cursor: pointer;
+}
+.amirza-submit:disabled { opacity: .5; cursor: default; }
+.amirza-msg { text-align: center; font-size: .9rem; font-weight: 600; min-height: 1.4em; margin-bottom: 10px; }
+.amirza-msg.win { color: #6ee7b7; }
+.amirza-msg.lose { color: #fca5a5; }
+.amirza-keyboard {
+    display: flex; flex-wrap: wrap; gap: 5px; justify-content: center;
+    max-width: 520px; margin: 0 auto;
+}
+.amirza-key {
+    min-width: 34px; height: 40px; padding: 0 6px;
+    border: none; border-radius: 8px;
+    background: rgba(255,255,255,.9); color: #1e293b;
+    font-size: .95rem; font-weight: 800; cursor: pointer;
+}
+.amirza-key:disabled { opacity: .35; cursor: default; }
+.amirza-key.correct { background: #22c55e; color: #fff; }
+.amirza-key.present { background: #f59e0b; color: #fff; }
+.amirza-key.absent { background: #64748b; color: #e2e8f0; }
+.amirza-actions { text-align: center; margin-top: 12px; }
+.amirza-new {
+    border: none; border-radius: 12px; padding: 8px 18px;
+    background: rgba(255,255,255,.2); color: #fff; font-weight: 700; cursor: pointer;
+}
+.amirza-new:hover { background: rgba(255,255,255,.3); }
+
+.game-section {
+    background: #fff; border: 1px solid #e8edf3; border-radius: 18px; padding: 18px; margin-bottom: 16px;
+}
+.game-section h3 { margin: 0 0 8px; font-size: 1.05rem; font-weight: 800; }
+.game-sub { font-size: .82rem; color: #64748b; margin-bottom: 12px; }
+.chess-frame { border-radius: 12px; overflow: hidden; border: 1px solid #e2e8f0; }
+.chess-frame iframe { width: 100%; min-height: 420px; border: 0; }
+.quiz-opt { display: block; width: 100%; text-align: left; margin-bottom: 6px; }
+
+@media (max-width: 480px) {
+    .amirza-tile { width: 40px; height: 40px; font-size: 1.1rem; }
+}

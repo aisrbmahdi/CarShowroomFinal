@@ -1,0 +1,27 @@
+@model List<CarShowroom.Models.EntertainmentLeaderboardRow>
+@{
+    ViewData["Title"] = "رتبه‌بندی";
+}
+
+<link rel="stylesheet" href="~/css/entertainment.css" asp-append-version="true" />
+
+<div class="container-fluid mt-4 fun-page px-3 px-lg-4">
+    @await Html.PartialAsync("_EntertainmentNav")
+    <a class="btn btn-sm btn-outline-secondary fun-back" asp-action="Play"><i class="bi bi-arrow-right"></i> بازگشت</a>
+    <div class="fun-hero"><h1><i class="bi bi-trophy"></i> رتبه‌بندی سرگرمی</h1><p>امتیاز از بازی‌ها و ورود روزانه</p></div>
+
+    <div class="fun-card">
+        @foreach (var row in Model)
+        {
+            <div class="fun-leader-row @(row.IsCurrentUser ? "me" : "")">
+                <span class="fun-leader-rank">@row.Rank</span>
+                <span class="flex-grow-1">@row.DisplayName</span>
+                <strong>@row.TotalPoints.ToString("N0")</strong>
+            </div>
+        }
+        @if (Model.Count == 0)
+        {
+            <p class="text-muted">هنوز کسی امتیاز نگرفته — اولین نفر باشید!</p>
+        }
+    </div>
+</div>
