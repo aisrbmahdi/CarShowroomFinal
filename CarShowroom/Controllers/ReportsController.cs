@@ -20,11 +20,22 @@ namespace CarShowroom.Controllers
     {
         private readonly ApplicationDbContext _context;
         private readonly ILogger<ReportsController> _logger;
+        private readonly IBusinessInsightsService _insights;
+        private readonly IMlPredictionService _ml;
+        private readonly IServiceScopeFactory _scopeFactory;
 
-        public ReportsController(ApplicationDbContext context, ILogger<ReportsController> logger)
+        public ReportsController(
+            ApplicationDbContext context,
+            ILogger<ReportsController> logger,
+            IBusinessInsightsService insights,
+            IMlPredictionService ml,
+            IServiceScopeFactory scopeFactory)
         {
             _context = context;
             _logger = logger;
+            _insights = insights;
+            _ml = ml;
+            _scopeFactory = scopeFactory;
             ExcelPackage.License.SetNonCommercialPersonal("CarShowroom");
         }
 
@@ -35,6 +46,293 @@ namespace CarShowroom.Controllers
             _logger.LogInformation("===== REPORTS INDEX ACTION CALLED =====");
             ViewBag.Message = "Reports Index page loaded successfully";
             return View();
+        }
+
+        // ==================== بینش کسب‌وکار ====================
+        [HttpGet]
+        public async Task<IActionResult> Insights(string range = "1", string? from = null, string? to = null, bool refresh = false)
+        {
+            var query = new InsightQuery { Range = range, FromPersian = from, ToPersian = to };
+            ViewBag.InsightQuery = query;
+
+            if (refresh)
+            {
+                var model = await _insights.GetAsync(query, forceRefresh: true);
+                TempData["Success"] = "آمار بینش کسب‌وکار به‌روزرسانی شد";
+                ViewBag.DeferredInsights = false;
+                return View(model);
+            }
+
+            if (_insights.TryGetCached(query, out var cached) && cached != null)
+            {
+                ViewBag.DeferredInsights = false;
+                return View(cached);
+            }
+
+            ViewBag.DeferredInsights = true;
+            // Client fetch to InsightsData owns the compute (avoids duplicate lock contention)
+            var (_, _, label) = _insights.ResolveRange(query);
+            return View(new BusinessInsightsViewModel
+            {
+                GeneratedAt = DateTime.Now,
+                Range = query.Range,
+                FromPersian = from,
+                ToPersian = to,
+                RangeLabel = label
+            });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [Authorize(Roles = AppRoles.CanManageData)]
+        public async Task<IActionResult> SaveBusinessPlan(BusinessPlanEditModel model)
+        {
+            if (model == null) model = new BusinessPlanEditModel();
+            await _insights.SavePlanSettingsAsync(model);
+            TempData["Success"] = "اهداف و ظرفیت کسب‌وکار ذخیره شد";
+            return RedirectToAction(nameof(Insights), new
+            {
+                range = model.Range ?? "1",
+                from = model.From,
+                to = model.To,
+                refresh = true
+            });
+        }
+
+        // ==================== پیش‌بینی یادگیری ماشین ====================
+        [HttpGet]
+        public async Task<IActionResult> Predictions()
+        {
+            var model = await _ml.GetDashboardAsync();
+            return View(model);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [Authorize(Roles = AppRoles.CanManageData)]
+        [RequestSizeLimit(10_000_000)]
+        public async Task<IActionResult> TrainPredictions(bool force = true)
+        {
+            if (_ml.IsTraining)
+            {
+                TempData["Success"] = "محاسبه در حال انجام است — چند لحظه دیگر صفحه را تازه کنید";
+                return RedirectToAction(nameof(Predictions), new { waiting = 1 });
+            }
+
+            try
+            {
+                // Wait until finished so one click = calculate + show (no manual refresh)
+                await _ml.TrainAsync(force: force);
+                TempData["Success"] = "محاسبه تمام شد — نتیجه زیر نمایش داده شده است";
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "ML training failed");
+                TempData["Error"] = "محاسبه انجام نشد: " + ex.Message;
+            }
+
+            return RedirectToAction(nameof(Predictions));
+        }
+
+        [HttpGet]
+        public IActionResult PredictionsStatus()
+        {
+            return Json(new
+            {
+                ready = _ml.IsReady,
+                training = _ml.IsTraining,
+                trainedAt = _ml.TrainedAt
+            });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> PredictWhatIf(MlWhatIfForm form)
+        {
+            if (!_ml.IsReady)
+            {
+                TempData["Error"] = "ابتدا مدل را آموزش دهید";
+                return RedirectToAction(nameof(Predictions));
+            }
+
+            form ??= new MlWhatIfForm();
+            var dash = await _ml.GetDashboardAsync();
+            var agents = dash.WhatIf.Agents;
+            dash.WhatIf = form;
+            dash.WhatIf.Agents = agents;
+            dash.WhatIfResult = await _ml.PredictWhatIfAsync(form);
+            return View("Predictions", dash);
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> InsightsData(string range = "1", string? from = null, string? to = null)
+        {
+            var query = new InsightQuery { Range = range, FromPersian = from, ToPersian = to };
+            await _insights.GetAsync(query);
+            return Json(new { ready = true });
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> ExportInsightsExcel(string range = "1", string? from = null, string? to = null)
+        {
+            var query = new InsightQuery { Range = range, FromPersian = from, ToPersian = to };
+            var stats = await _insights.GetAsync(query);
+            using var package = new ExcelPackage();
+            var sheet = package.Workbook.Worksheets.Add("Insights");
+            sheet.View.RightToLeft = true;
+
+            sheet.Cells[1, 1].Value = "بینش کسب‌وکار — جهان خودرو";
+            sheet.Cells[1, 1].Style.Font.Bold = true;
+            sheet.Cells[2, 1].Value = "بازه";
+            sheet.Cells[2, 2].Value = stats.RangeLabel;
+            sheet.Cells[3, 1].Value = "زمان تولید";
+            sheet.Cells[3, 2].Value = stats.GeneratedAt.ToString("yyyy/MM/dd HH:mm");
+
+            var row = 5;
+            void Add(string label, object value)
+            {
+                sheet.Cells[row, 1].Value = label;
+                sheet.Cells[row, 2].Value = value;
+                row++;
+            }
+
+            Add("ورود در بازه", stats.FunnelEntered);
+            Add("در پارکینگ (فعلی)", stats.FunnelParked);
+            Add("خروج در بازه", stats.FunnelSold);
+            Add("مدارک در بازه", stats.FunnelDocumented);
+            Add("پوشش مدارک %", stats.DocumentCoveragePct);
+            Add("میانگین ماندگاری (روز)", stats.AvgParkingDays);
+            Add("میانگین تاخیر سند (روز)", stats.AvgDocDelayDays);
+            Add("پارکینگ طولانی‌مدت", stats.SlowParkedCount);
+            Add("پیش‌بینی پارکینگ ۳۰ روز", stats.ForecastParkedIn30Days);
+            Add("پیش‌بینی پارکینگ ۶۰ روز", stats.ForecastParkedIn60Days);
+            Add("پیش‌بینی پارکینگ ۹۰ روز", stats.ForecastParkedIn90Days);
+            Add("ظرفیت پارکینگ", stats.ParkingCapacity);
+            Add("روز تا ظرفیت", stats.DaysUntilCapacity ?? 0);
+            Add("انباشت مدارک", stats.DocBacklogCount);
+            Add("انباشت مدارک ۳۰روز", stats.DocBacklogForecast30);
+            Add("مشتری جدید", stats.NewCustomersInRange);
+            Add("مشتری تکراری", stats.RepeatCustomers);
+            Add("مشتری خاموش", stats.InactiveCustomersCount);
+            Add("فروشنده در بازه", stats.SellerCustomersInRange);
+            Add("خریدار در بازه", stats.BuyerCustomersInRange);
+
+            row += 1;
+            sheet.Cells[row, 1].Value = "کارگزاران";
+            sheet.Cells[row, 1].Style.Font.Bold = true;
+            row++;
+            foreach (var a in stats.TopAgents)
+            {
+                sheet.Cells[row, 1].Value = a.AgentName;
+                sheet.Cells[row, 2].Value = a.Entries;
+                sheet.Cells[row, 3].Value = a.Exits;
+                sheet.Cells[row, 4].Value = a.Documents;
+                row++;
+            }
+
+            if (sheet.Dimension != null)
+                sheet.Cells[sheet.Dimension.Address].AutoFitColumns();
+
+            var bytes = package.GetAsByteArray();
+            return File(bytes,
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                $"insights-{DateTime.Now:yyyyMMdd-HHmm}.xlsx");
+        }
+
+        /// <summary>Drill-down list for insights clicks.</summary>
+        [HttpGet]
+        public async Task<IActionResult> InsightDrilldown(
+            string? type,
+            int? agentId,
+            string? name,
+            string? model,
+            string? province,
+            bool slow = false,
+            string range = "1",
+            string? from = null,
+            string? to = null)
+        {
+            var query = new InsightQuery { Range = range, FromPersian = from, ToPersian = to };
+            var (start, end, label) = _insights.ResolveRange(query);
+            ViewBag.TitleText = "جزئیات بینش";
+            ViewBag.RangeLabel = label;
+            ViewBag.BackRange = range;
+            ViewBag.BackFrom = from;
+            ViewBag.BackTo = to;
+
+            if (type == "inactive")
+            {
+                var inactiveBefore = DateTime.Today.AddMonths(-6);
+                var recentIds = await _context.CustomerCars.AsNoTracking()
+                    .Where(cc => cc.AssignedAt != null && cc.AssignedAt >= inactiveBefore)
+                    .Select(cc => cc.CustomerId).Distinct().ToListAsync();
+                var customers = await _context.Customers.AsNoTracking()
+                    .Where(c => (c.CreateAt == null || c.CreateAt < inactiveBefore) && !recentIds.Contains(c.Id))
+                    .OrderBy(c => c.CreateAt).Take(100).ToListAsync();
+                ViewBag.TitleText = "مشتریان خاموش";
+                return View("InsightDrilldownCustomers", customers);
+            }
+
+            var cars = _context.Cars.AsNoTracking().AsQueryable();
+            if (slow)
+            {
+                var slowBefore = DateTime.Today.AddDays(-60);
+                cars = cars.Where(c => c.CarPositionId == 1 && c.EntryDate != null && c.EntryDate < slowBefore);
+                ViewBag.TitleText = "خودروهای راکد پارکینگ";
+            }
+            else
+            {
+                cars = cars.Where(c => c.EntryDate != null && c.EntryDate >= start && c.EntryDate <= end);
+            }
+
+            if (agentId.HasValue)
+            {
+                cars = cars.Where(c => c.AgentId == agentId);
+                var agentName = await _context.Agents.AsNoTracking()
+                    .Where(a => a.Id == agentId).Select(a => a.Name).FirstOrDefaultAsync();
+                ViewBag.TitleText = $"خودروهای کارگزار: {agentName}";
+            }
+            if (!string.IsNullOrWhiteSpace(name))
+            {
+                cars = cars.Where(c => c.Name == name);
+                ViewBag.TitleText = $"خودروها با نام: {name}";
+            }
+            if (!string.IsNullOrWhiteSpace(model))
+            {
+                cars = cars.Where(c => c.Model == model);
+                ViewBag.TitleText = $"خودروها با مدل: {model}";
+            }
+            if (!string.IsNullOrWhiteSpace(province))
+            {
+                var code = province.Replace("کد ", "").Trim();
+                cars = cars.Where(c => c.LicensePlate != null && c.LicensePlate.EndsWith(" " + code));
+                ViewBag.TitleText = $"پلاک‌های استان {code}";
+            }
+
+            var list = await cars
+                .Include(c => c.Agent)
+                .Include(c => c.CarPosition)
+                .OrderByDescending(c => c.EntryDate)
+                .Take(100)
+                .ToListAsync();
+            return View(list);
+        }
+
+        private void WarmInsightsInBackground(InsightQuery query)
+        {
+            _ = Task.Run(async () =>
+            {
+                try
+                {
+                    await using var scope = _scopeFactory.CreateAsyncScope();
+                    var svc = scope.ServiceProvider.GetRequiredService<IBusinessInsightsService>();
+                    await svc.GetAsync(query);
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogWarning(ex, "Background insights warm-up failed");
+                }
+            });
         }
 
         // ==================== گزارش مدارک (با تاریخ شمسی) ====================

@@ -589,7 +589,7 @@
 
 <div class="container-fluid mt-4">
     <!-- Page Header -->
-    <div class="page-header">
+    <div class="page-header no-print">
         <a asp-action="Index" class="btn-back-header">
             <i class="bi bi-arrow-right"></i> بازگشت
         </a>
@@ -599,6 +599,10 @@
             </h1>
             <p>مشاهده اطلاعات کامل سند</p>
         </div>
+    </div>
+    <div class="print-only" style="margin-bottom:12px;padding-bottom:8px;border-bottom:2px solid #0f172a;">
+        <strong>جهان خودرو</strong> — جزئیات سند
+        <span style="float:left;direction:ltr;font-size:.85rem;">@DateTime.Now.ToString("yyyy/MM/dd HH:mm")</span>
     </div>
 
     <!-- Details Card -->
@@ -813,7 +817,10 @@
     }
 
     <!-- Action Buttons — same pattern as Cars / Customers -->
-    <div class="action-buttons">
+    <div class="action-buttons no-print">
+        <button type="button" class="btn-print" onclick="window.print()">
+            <i class="bi bi-printer"></i> پرینت
+        </button>
         @if (User.IsInRole("Admin") || User.IsInRole("Manager"))
         {
             <a asp-action="Edit" asp-route-id="@Model.Id" class="btn-edit">

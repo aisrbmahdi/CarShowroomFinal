@@ -9,7 +9,9 @@ using CarShowroom.Helpers;
 var builder = WebApplication.CreateBuilder(args);
 
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
-builder.Services.AddDbContext<ApplicationDbContext>(options =>
+
+// Factory is Singleton with its own options; scoped DbContext is created per request from the factory.
+builder.Services.AddDbContextFactory<ApplicationDbContext>(options =>
 {
     options.UseSqlServer(connectionString, sql =>
     {
@@ -17,6 +19,8 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
         sql.CommandTimeout(60);
     });
 });
+builder.Services.AddScoped(sp =>
+    sp.GetRequiredService<IDbContextFactory<ApplicationDbContext>>().CreateDbContext());
 
 builder.Services.AddResponseCompression(options =>
 {
@@ -43,6 +47,9 @@ builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
 builder.Services.AddMemoryCache();
 builder.Services.AddScoped<IParkedCarsCounter, ParkedCarsCounter>();
 builder.Services.AddScoped<IListCountCache, ListCountCache>();
+builder.Services.AddScoped<IDashboardStatsService, DashboardStatsService>();
+builder.Services.AddScoped<IBusinessInsightsService, BusinessInsightsService>();
+builder.Services.AddSingleton<IMlPredictionService, MlPredictionService>();
 
 builder.Services.AddControllersWithViews(options =>
 {

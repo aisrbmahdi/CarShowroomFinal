@@ -19,10 +19,24 @@ namespace CarShowroom.Data
         public DbSet<PowerOfAttorneyType> PowerOfAttorneyTypes { get; set; }
         public DbSet<Note> Notes { get; set; }
         public DbSet<CustomerCar> CustomerCars { get; set; }
+        public DbSet<BusinessPlanSettings> BusinessPlanSettings { get; set; }
 
         protected override void OnModelCreating(ModelBuilder builder)
         {
             base.OnModelCreating(builder);
+
+            builder.Entity<BusinessPlanSettings>()
+                .HasData(new BusinessPlanSettings
+                {
+                    Id = 1,
+                    ParkingCapacity = 0,
+                    TargetEntries = 0,
+                    TargetExits = 0,
+                    TargetDocuments = 0,
+                    PersianYear = 1404,
+                    PersianMonth = 1,
+                    UpdatedAt = new DateTime(2026, 8, 5, 0, 0, 0, DateTimeKind.Utc)
+                });
 
             // ============================================================
             //  رابطه جدید Many-to-Many (CustomerCar)
@@ -85,6 +99,9 @@ namespace CarShowroom.Data
                 .HasIndex(c => c.SoldAt);
 
             builder.Entity<Car>()
+                .HasIndex(c => c.EntryDate);
+
+            builder.Entity<Car>()
                 .HasIndex(c => c.CreateAt);
 
             builder.Entity<Car>()
@@ -92,6 +109,15 @@ namespace CarShowroom.Data
 
             builder.Entity<Car>()
                 .HasIndex(c => new { c.CarPositionId, c.CreateAt });
+
+            builder.Entity<Car>()
+                .HasIndex(c => new { c.CarPositionId, c.EntryDate });
+
+            builder.Entity<CustomerCar>()
+                .HasIndex(cc => cc.AssignedAt);
+
+            builder.Entity<CustomerCar>()
+                .HasIndex(cc => new { cc.CustomerId, cc.AssignedAt });
 
             builder.Entity<Document>()
                 .HasIndex(d => d.CreateAt);

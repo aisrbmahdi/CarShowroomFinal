@@ -48,6 +48,50 @@ namespace CarShowroom.Migrations
                     b.ToTable("Agents");
                 });
 
+            modelBuilder.Entity("CarShowroom.Models.BusinessPlanSettings", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ParkingCapacity")
+                        .HasColumnType("int");
+
+                    b.Property<int>("PersianMonth")
+                        .HasColumnType("int");
+
+                    b.Property<int>("PersianYear")
+                        .HasColumnType("int");
+
+                    b.Property<int>("TargetDocuments")
+                        .HasColumnType("int");
+
+                    b.Property<int>("TargetEntries")
+                        .HasColumnType("int");
+
+                    b.Property<int>("TargetExits")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("BusinessPlanSettings");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            ParkingCapacity = 0,
+                            PersianMonth = 1,
+                            PersianYear = 1404,
+                            TargetDocuments = 0,
+                            TargetEntries = 0,
+                            TargetExits = 0,
+                            UpdatedAt = new DateTime(2026, 8, 5, 0, 0, 0, 0, DateTimeKind.Utc)
+                        });
+                });
+
             modelBuilder.Entity("CarShowroom.Models.ApplicationUser", b =>
                 {
                     b.Property<string>("Id")
@@ -173,11 +217,15 @@ namespace CarShowroom.Migrations
                         .IsUnique()
                         .HasFilter("[CustomerId] IS NOT NULL");
 
+                    b.HasIndex("EntryDate");
+
                     b.HasIndex("Name");
 
                     b.HasIndex("SoldAt");
 
                     b.HasIndex("CarPositionId", "CreateAt");
+
+                    b.HasIndex("CarPositionId", "EntryDate");
 
                     b.ToTable("Cars");
                 });
@@ -310,6 +358,10 @@ namespace CarShowroom.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("CarChassisNumber");
+
+                    b.HasIndex("AssignedAt");
+
+                    b.HasIndex("CustomerId", "AssignedAt");
 
                     b.HasIndex("CustomerId", "CarChassisNumber", "RelationType")
                         .IsUnique();

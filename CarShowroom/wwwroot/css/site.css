@@ -424,3 +424,251 @@ button.is-busy::after,
     to { transform: rotate(360deg); }
 }
 
+/* ——— Print (Details & elsewhere) ——— */
+.btn-print {
+    background: linear-gradient(135deg, #0f766e, #14b8a6);
+    color: #fff;
+    border: none;
+    padding: 10px 24px;
+    border-radius: 10px;
+    font-weight: 600;
+    font-size: 14px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    text-decoration: none;
+}
+.btn-print:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(15, 118, 110, 0.3);
+    color: #fff;
+}
+
+.print-only { display: none !important; }
+
+@media print {
+    .no-print,
+    header,
+    footer,
+    .navbar,
+    .mobile-bottom-nav,
+    .action-buttons,
+    .page-header,
+    .btn-back-header,
+    .btn-print,
+    .btn-edit,
+    .btn-delete,
+    .btn-back,
+    .btn-parking-toggle,
+    .parking-toggle-btn {
+        display: none !important;
+    }
+
+    .print-only {
+        display: block !important;
+        margin: 0 0 16px !important;
+        padding: 0 0 10px !important;
+        border-bottom: 2px solid #0f172a !important;
+        font-size: 14pt;
+        color: #000 !important;
+    }
+
+    html, body {
+        background: #fff !important;
+        color: #000 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+    }
+
+    .main-content,
+    .main-content > .container,
+    .container-fluid,
+    main {
+        max-width: 100% !important;
+        width: 100% !important;
+        padding: 12mm !important;
+        margin: 0 !important;
+        background: #fff !important;
+    }
+
+    .details-card,
+    .info-card,
+    .customer-card,
+    .car-card,
+    .desc-card,
+    .details-card-header,
+    .details-card-body {
+        box-shadow: none !important;
+        border-color: #ccc !important;
+        background: #fff !important;
+        break-inside: avoid;
+        color: #000 !important;
+    }
+
+    .details-card {
+        border: 1px solid #ccc !important;
+        border-radius: 0 !important;
+        margin: 0 0 12px !important;
+    }
+
+    a {
+        color: #000 !important;
+        text-decoration: none !important;
+    }
+
+    a[href]::after {
+        content: none !important;
+    }
+}
+
+
+
+/* —— Print (details & dashboards) —— */
+.btn-print {
+    background: linear-gradient(135deg, #0f766e, #14b8a6);
+    color: #fff;
+    border: none;
+    padding: 10px 24px;
+    border-radius: 10px;
+    font-weight: 600;
+    font-size: 14px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    text-decoration: none;
+}
+.btn-print:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(15, 118, 110, 0.3);
+    color: #fff;
+}
+
+@media print {
+    .no-print,
+    header,
+    footer,
+    .navbar,
+    .mobile-bottom-nav,
+    .action-buttons {
+        display: none !important;
+    }
+
+    body {
+        background: #fff !important;
+        padding: 0 !important;
+        margin: 0 !important;
+    }
+
+    .main-content,
+    .main-content > .container,
+    .container-fluid {
+        max-width: 100% !important;
+        width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+    }
+
+    main {
+        padding: 0 !important;
+    }
+
+    a {
+        text-decoration: none !important;
+        color: inherit !important;
+    }
+
+    .page-header {
+        box-shadow: none !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+        break-after: avoid;
+    }
+
+    .details-card,
+    .info-card,
+    .customer-card,
+    .car-card,
+    .desc-card {
+        box-shadow: none !important;
+        break-inside: avoid;
+    }
+}
+
+
+/* —— Print: details pages —— */
+.btn-print {
+    background: linear-gradient(135deg, #0f766e, #14b8a6);
+    color: #fff;
+    border: none;
+    padding: 10px 24px;
+    border-radius: 10px;
+    font-weight: 600;
+    font-size: 14px;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+.btn-print:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(15, 118, 110, 0.35);
+    color: #fff;
+}
+.print-only { display: none !important; }
+
+@media print {
+    .no-print,
+    .navbar,
+    header,
+    footer,
+    .mobile-bottom-nav,
+    .action-buttons,
+    .btn-back-header,
+    .parking-toggle-btn {
+        display: none !important;
+    }
+
+    .print-only { display: block !important; }
+
+    body {
+        background: #fff !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+
+    .main-content,
+    .main-content > .container,
+    .container-fluid {
+        max-width: none !important;
+        width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+    }
+
+    .page-header {
+        box-shadow: none !important;
+        border-radius: 0 !important;
+        margin-bottom: 16px !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+
+    .details-card,
+    .info-card,
+    .customer-card,
+    .car-card,
+    .desc-card {
+        box-shadow: none !important;
+        break-inside: avoid;
+    }
+
+    a[href]::after { content: none !important; }
+}
+
+

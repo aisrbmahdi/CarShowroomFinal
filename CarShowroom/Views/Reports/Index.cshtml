@@ -596,6 +596,51 @@
 
     <!-- ===== REPORTS GRID ===== -->
     <div class="reports-grid">
+        <div class="report-card" onclick="location.href='@Url.Action("Predictions")'">
+            <div class="accent-line"></div>
+            <div class="icon-wrapper">
+                <i class="bi bi-cpu"></i>
+            </div>
+            <h5 class="report-title">پیش‌بینی آینده</h5>
+            <p class="report-description">ببینید پارکینگ چطور می‌شود و کدام خودروها را پیگیری کنید — بدون فرمول پیچیده</p>
+            <div class="report-stats">
+                <span><i class="bi bi-robot"></i> FastTree + SSA</span>
+            </div>
+            <a asp-action="Predictions" class="btn-report">
+                مشاهده پیش‌بینی <i class="bi bi-arrow-left"></i>
+            </a>
+        </div>
+
+        <div class="report-card" onclick="location.href='@Url.Action("Insights")'">
+            <div class="accent-line"></div>
+            <div class="icon-wrapper">
+                <i class="bi bi-lightbulb"></i>
+            </div>
+            <h5 class="report-title">بینش کسب‌وکار</h5>
+            <p class="report-description">کارگزاران، خودروهای پرتقاضا، قیف فروش، ماندگاری پارکینگ و کیفیت مدارک</p>
+            <div class="report-stats">
+                <span><i class="bi bi-graph-up-arrow"></i> تحلیل ۶ ماهه</span>
+            </div>
+            <a asp-action="Insights" class="btn-report">
+                مشاهده بینش <i class="bi bi-arrow-left"></i>
+            </a>
+        </div>
+
+        <div class="report-card" onclick="location.href='@Url.Action("Index", "Home")'">
+            <div class="accent-line"></div>
+            <div class="icon-wrapper">
+                <i class="bi bi-speedometer2"></i>
+            </div>
+            <h5 class="report-title">داشبورد تحلیلی</h5>
+            <p class="report-description">نمای درصدها، آمار ماهانه ورود و خروج خودرو، مشتریان و مدارک</p>
+            <div class="report-stats">
+                <span><i class="bi bi-pie-chart"></i> درصد و روند</span>
+            </div>
+            <a asp-controller="Home" asp-action="Index" class="btn-report">
+                مشاهده داشبورد <i class="bi bi-arrow-left"></i>
+            </a>
+        </div>
+
         <!-- 1. Sales Report Card -->
         <div class="report-card" onclick="location.href='@Url.Action("SalesReport")'">
             <div class="accent-line"></div>

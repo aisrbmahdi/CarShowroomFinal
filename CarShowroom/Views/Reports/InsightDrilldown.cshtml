@@ -1,0 +1,55 @@
+@model List<CarShowroom.Models.Car>
+@{
+    ViewData["Title"] = ViewBag.TitleText ?? "جزئیات بینش";
+    var range = ViewBag.BackRange as string ?? "6";
+    var from = ViewBag.BackFrom as string;
+    var to = ViewBag.BackTo as string;
+}
+
+<div class="container mt-4 mb-4">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+        <div>
+            <h2 style="font-size:1.3rem;font-weight:800;margin:0;">@ViewBag.TitleText</h2>
+            <p class="text-muted mb-0" style="font-size:.85rem;">@ViewBag.RangeLabel · حداکثر ۱۰۰ مورد</p>
+        </div>
+        <a class="btn btn-outline-secondary btn-sm"
+           asp-action="Insights" asp-route-range="@range" asp-route-from="@from" asp-route-to="@to">
+            <i class="bi bi-arrow-right"></i> بازگشت به بینش
+        </a>
+    </div>
+
+    <div class="table-responsive bg-white rounded-3 border shadow-sm">
+        <table class="table table-hover mb-0" style="font-size:.88rem;">
+            <thead class="table-light">
+                <tr>
+                    <th>شاسی</th>
+                    <th>نام</th>
+                    <th>مدل</th>
+                    <th>کارگزار</th>
+                    <th>موقعیت</th>
+                    <th>پلاک</th>
+                </tr>
+            </thead>
+            <tbody>
+            @if (Model.Any())
+            {
+                foreach (var c in Model)
+                {
+                    <tr style="cursor:pointer;" onclick="location.href='@Url.Action("Details", "Cars", new { id = c.ChassisNumber })'">
+                        <td class="font-monospace" dir="ltr">@c.ChassisNumber</td>
+                        <td>@c.Name</td>
+                        <td>@(c.Model ?? "—")</td>
+                        <td>@(c.Agent?.Name ?? "—")</td>
+                        <td>@(c.CarPosition?.Name ?? "—")</td>
+                        <td dir="ltr">@(c.LicensePlate ?? "—")</td>
+                    </tr>
+                }
+            }
+            else
+            {
+                <tr><td colspan="6" class="text-center text-muted py-4">موردی یافت نشد</td></tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</div>

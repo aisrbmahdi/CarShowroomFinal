@@ -1,0 +1,573 @@
+@model CarShowroom.Models.MlPredictionsViewModel
+@{
+    ViewData["Title"] = "پیش‌بینی آینده";
+    string Fmt(double n) => n.ToString("N0");
+    string FmtInt(int n) => n.ToString("N0");
+
+    string SaleLabel(float p) => p < 0.35f ? "کم" : p < 0.55f ? "متوسط" : "خوب";
+    string SaleClass(float p) => p < 0.35f ? "bad" : p < 0.55f ? "warn" : "good";
+
+    var delta = Model.ForecastNetParkedDelta30;
+    string TrendText = !Model.IsReady ? "—"
+        : delta > 5 ? "پارکینگ پرتر می‌شود"
+        : delta < -5 ? "پارکینگ خالی‌تر می‌شود"
+        : "پارکینگ تقریباً ثابت می‌ماند";
+    string TrendIcon = delta > 5 ? "bi-arrow-up-circle" : delta < -5 ? "bi-arrow-down-circle" : "bi-dash-circle";
+    string TrendClass = delta > 5 ? "trend-up" : delta < -5 ? "trend-down" : "trend-flat";
+
+    var histIn = Model.HistoryEntries.Sum(x => x.Value);
+    var histOut = Model.HistoryExits.Sum(x => x.Value);
+}
+
+<style>
+    .ml-hero {
+        background: linear-gradient(135deg, #1e3a5f 0%, #0f766e 55%, #14b8a6 100%);
+        border-radius: 22px; padding: 22px 26px; color: #fff; margin-bottom: 16px;
+        box-shadow: 0 16px 40px rgba(15, 118, 110, .25);
+    }
+    .ml-hero h1 { margin: 0; font-size: 1.35rem; font-weight: 800; }
+    .ml-hero p { margin: 4px 0 0; opacity: .9; font-size: .88rem; }
+    .ml-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .ml-btn {
+        background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.25); color: #fff;
+        border-radius: 12px; padding: 8px 14px; font-size: .88rem; text-decoration: none;
+        display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
+    }
+    .ml-btn:hover { background: rgba(255,255,255,.22); color: #fff; }
+    .ml-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 14px; }
+    .ml-kpi {
+        background: #fff; border: 1px solid #e8edf3; border-radius: 16px; padding: 14px;
+        box-shadow: 0 4px 14px rgba(15,40,60,.04);
+    }
+    .ml-kpi .lbl { font-size: .75rem; color: #64748b; }
+    .ml-kpi .val { font-size: 1.35rem; font-weight: 800; color: #0f172a; direction: ltr; }
+    .ml-kpi .sub { font-size: .72rem; color: #94a3b8; margin-top: 4px; }
+    .ml-panel {
+        background: #fff; border: 1px solid #e8edf3; border-radius: 18px; padding: 16px 18px;
+        box-shadow: 0 6px 18px rgba(15,40,60,.04); margin-bottom: 14px;
+    }
+    .ml-panel h3 { margin: 0 0 6px; font-size: 1rem; font-weight: 800; color: #0f172a; }
+    .ml-sub { font-size: .8rem; color: #64748b; margin: 0 0 12px; }
+    .ml-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .bars { display: grid; grid-template-columns: repeat(auto-fit, minmax(10px, 1fr)); gap: 3px; align-items: end; min-height: 110px; direction: ltr; }
+    .bar-col { display: flex; flex-direction: column; align-items: center; gap: 3px; }
+    .bar { width: 100%; max-width: 12px; border-radius: 4px 4px 1px 1px; min-height: 2px; }
+    .bar.e { background: #0ea5e9; } .bar.x { background: #f97316; }
+    .bar-lbl { font-size: .55rem; color: #94a3b8; writing-mode: horizontal-tb; }
+    .risk-table { width: 100%; border-collapse: collapse; font-size: .82rem; }
+    .risk-table th, .risk-table td { padding: 8px; border-bottom: 1px solid #eef2f7; }
+    .risk-table th { color: #64748b; font-weight: 600; }
+    .risk-table .num { direction: ltr; text-align: left; font-weight: 700; }
+    .badge-soft { border-radius: 999px; padding: 2px 8px; font-size: .72rem; font-weight: 700; }
+    .badge-soft.low { background: #fee2e2; color: #991b1b; }
+    .badge-soft.mid { background: #ffedd5; color: #9a3412; }
+    .badge-soft.hi { background: #dcfce7; color: #166534; }
+    .ml-empty {
+        background: #fff; border: 1px dashed #cbd5e1; border-radius: 18px; padding: 36px; text-align: center; color: #64748b;
+    }
+    .simple-summary-text { font-size: 1rem; line-height: 1.75; color: #334155; margin: 0; }
+    .pred-trend { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; margin-top: 10px; padding: 6px 14px; border-radius: 999px; font-size: .88rem; }
+    .trend-up { background: #fef3c7; color: #b45309; }
+    .trend-down { background: #d1fae5; color: #047857; }
+    .trend-flat { background: #e2e8f0; color: #475569; }
+    .ml-kpi.highlight { border-color: #3b82f6; background: #eff6ff; }
+    .compare-row { display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px; align-items: center; text-align: center; margin-top: 8px; }
+    .compare-box { padding: 12px; border-radius: 12px; background: #f1f5f9; }
+    .compare-box strong { display: block; font-size: 1.35rem; color: #0f172a; }
+    .compare-box span { font-size: .78rem; color: #64748b; }
+    .compare-arrow { font-size: 1.4rem; color: #94a3b8; }
+    .pred-tips { list-style: none; padding: 0; margin: 0; }
+    .pred-tips li { padding: 8px 0; border-bottom: 1px solid #f1f5f9; font-size: .88rem; display: flex; gap: 8px; align-items: flex-start; }
+    .pred-tips li:last-child { border-bottom: none; }
+    .pred-tips .bi { color: #2563eb; flex-shrink: 0; }
+    .pred-car-cards { display: grid; gap: 8px; }
+    .pred-car-card { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; border: 1px solid #e8edf3; background: #fafafa; }
+    .pred-car-card .light { width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; }
+    .pred-car-card .light.bad { background: #ef4444; box-shadow: 0 0 0 3px #fecaca; }
+    .pred-car-card .light.warn { background: #f59e0b; box-shadow: 0 0 0 3px #fde68a; }
+    .pred-car-card .light.good { background: #22c55e; box-shadow: 0 0 0 3px #bbf7d0; }
+    .pred-car-card .info { flex: 1; min-width: 0; }
+    .pred-car-card .name { font-weight: 700; font-size: .9rem; }
+    .pred-car-card .meta { font-size: .76rem; color: #64748b; }
+    .pred-badge { font-size: .72rem; font-weight: 700; padding: 3px 10px; border-radius: 999px; }
+    .pred-badge.bad { background: #fee2e2; color: #b91c1c; }
+    .pred-badge.warn { background: #fef3c7; color: #b45309; }
+    .pred-badge.good { background: #d1fae5; color: #047857; }
+    .whatif-result-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin-top: 12px; }
+    .whatif-box { text-align: center; padding: 14px; border-radius: 12px; background: #f8fafc; border: 1px solid #e2e8f0; }
+    .whatif-box .val { font-size: 1.4rem; font-weight: 800; color: #0f172a; }
+    .whatif-box .lbl { font-size: .75rem; color: #64748b; margin-top: 4px; }
+    .whatif-note { margin-top: 12px; padding: 12px; background: #eff6ff; border-radius: 10px; font-size: .88rem; color: #1e40af; line-height: 1.5; }
+    .pred-admin-box { background: #fffbeb; border: 1px dashed #f59e0b; border-radius: 14px; padding: 14px 16px; margin-bottom: 14px; }
+    .pred-steps { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .pred-step { background: rgba(255,255,255,.15); border-radius: 10px; padding: 8px 12px; font-size: .8rem; flex: 1; min-width: 130px; }
+    .pred-step strong { display: block; margin-bottom: 2px; }
+    .agent-leader { background:#fffbeb; border:2px solid #fbbf24; border-radius:14px; padding:14px 16px; margin-bottom:14px; }
+    .agent-leader-name { font-size:1.15rem; font-weight:800; color:#92400e; margin-top:4px; }
+    .agent-rank-list { display:grid; gap:6px; }
+    .agent-rank-row { display:flex; align-items:center; gap:10px; padding:8px 10px; border-radius:10px; background:#fafafa; border:1px solid #e8edf3; }
+    .agent-rank-num { width:28px; height:28px; border-radius:50%; background:#e2e8f0; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:.8rem; flex-shrink:0; }
+    .agent-rank-num.first { background:#fbbf24; color:#78350f; }
+    .agent-rank-info { flex:1; min-width:0; }
+    .agent-rank-info strong { font-size:.9rem; }
+    .agent-rank-info span { font-size:.76rem; color:#64748b; }
+    .agent-rank-count { font-weight:800; font-size:1rem; color:#0f172a; }
+    .sales-row { display:flex; align-items:center; gap:10px; padding:8px 10px; border-radius:10px; border:1px solid #e8edf3; background:#fafafa; }
+    .sales-row .rank { width:28px; height:28px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:.8rem; flex-shrink:0; }
+    .sales-row.top .rank { background:#d1fae5; color:#047857; }
+    .sales-row.low .rank { background:#fee2e2; color:#b91c1c; }
+    .sales-row .info { flex:1; min-width:0; }
+    .sales-row .info strong { font-size:.9rem; }
+    .sales-row .info span { font-size:.76rem; color:#64748b; }
+    .sales-row .count { font-weight:800; font-size:1rem; }
+    .sales-row.top .count { color:#047857; }
+    .sales-row.low .count { color:#b91c1c; }
+    .sales-grid { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:14px; }
+    .owner-leader { background:#eef2ff; border:2px solid #818cf8; border-radius:14px; padding:14px 16px; margin-bottom:14px; }
+    .owner-leader-name { font-size:1.15rem; font-weight:800; color:#3730a3; margin-top:4px; }
+    .calc-btn {
+        display:inline-flex; align-items:center; justify-content:center; gap:8px;
+        background:#f59e0b; color:#78350f; border:none; border-radius:14px;
+        padding:14px 22px; font-size:1.05rem; font-weight:800; cursor:pointer; width:100%;
+        box-shadow: 0 4px 14px rgba(245,158,11,.35);
+    }
+    .calc-btn:hover { background:#fbbf24; color:#78350f; }
+    .calc-btn:disabled { opacity:.7; cursor:wait; }
+    .calc-overlay {
+        display:none; position:fixed; inset:0; z-index:9999;
+        background:rgba(15,23,42,.72); align-items:center; justify-content:center; flex-direction:column;
+        color:#fff; text-align:center; padding:24px;
+    }
+    .calc-overlay.show { display:flex; }
+    .calc-overlay .spin {
+        width:48px; height:48px; border:4px solid rgba(255,255,255,.25);
+        border-top-color:#fff; border-radius:50%; animation: predspin 0.8s linear infinite; margin-bottom:16px;
+    }
+    @@keyframes predspin { to { transform: rotate(360deg); } }
+    @@media (max-width: 768px) { .sales-grid { grid-template-columns: 1fr; } }
+    @@media (max-width: 992px) {
+        .ml-grid, .ml-row { grid-template-columns: 1fr; }
+    }
+</style>
+
+<div class="container mt-4 mb-4">
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success" style="border-radius:14px;">@TempData["Success"]</div>
+    }
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger" style="border-radius:14px;">@TempData["Error"]</div>
+    }
+
+    <div class="ml-hero">
+        <h1><i class="bi bi-compass"></i> پیش‌بینی آینده نمایشگاه</h1>
+        <p>بدون فرمول پیچیده — ببینید پارکینگ چطور می‌شود و کدام خودروها را پیگیری کنید.</p>
+        <div class="ml-actions">
+            <a class="ml-btn" asp-action="Insights"><i class="bi bi-lightbulb"></i> بینش کسب‌وکار</a>
+            <a class="ml-btn" asp-action="Index"><i class="bi bi-arrow-right"></i> گزارشات</a>
+        </div>
+    </div>
+
+    @if (User.IsInRole("Admin") || User.IsInRole("Manager"))
+    {
+        <div class="pred-admin-box">
+            <form method="post" asp-action="TrainPredictions" id="calcForm">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="force" value="true" />
+                <button type="submit" class="calc-btn" id="calcBtn" @(Model.IsTraining ? "disabled" : null)>
+                    <i class="bi bi-play-circle-fill"></i>
+                    @(Model.IsTraining ? "در حال محاسبه…" : (Model.IsReady ? "محاسبه مجدد و نمایش" : "محاسبه و نمایش"))
+                </button>
+            </form>
+            <div class="small text-muted mt-2 text-center">
+                یک دکمه کافی است — بعد از اتمام محاسبه، همین صفحه نتیجه را نشان می‌دهد (ممکن است ۱ تا ۲ دقیقه طول بکشد).
+            </div>
+        </div>
+    }
+
+    <div class="calc-overlay" id="calcOverlay" aria-live="polite">
+        <div class="spin"></div>
+        <div style="font-size:1.15rem;font-weight:800;">در حال محاسبه…</div>
+        <div style="opacity:.85;margin-top:8px;font-size:.9rem;">لطفاً صفحه را نبندید — نتیجه خودکار نمایش داده می‌شود.</div>
+    </div>
+
+    @if (!string.IsNullOrEmpty(Model.StatusMessage))
+    {
+        <div class="alert @(Model.IsTraining ? "alert-info" : Model.IsReady ? "alert-success" : "alert-warning") py-2 small mb-3" style="border-radius:12px;">
+            @Model.StatusMessage
+            @if (Model.IsReady && Model.TrainedAt.HasValue)
+            {
+                <span class="text-muted"> · آخرین به‌روزرسانی: @Model.TrainedAt.Value.ToString("yyyy/MM/dd HH:mm")</span>
+            }
+        </div>
+    }
+
+    @if (Model.TopOwnersAtPeak.Any())
+    {
+        var peakOwner = Model.TopOwnersAtPeak[0];
+        <div class="owner-leader">
+            <div style="font-size:.85rem;color:#4338ca;font-weight:700;">
+                <i class="bi bi-person-badge-fill"></i>
+                @(Model.TopOwnersAtPeak.Count > 1 ? "مالکان با بیشترین خودرو (مساوی)" : "مالک با بیشترین خودرو")
+            </div>
+            @foreach (var o in Model.TopOwnersAtPeak)
+            {
+                <div class="owner-leader-name">@o.OwnerName</div>
+            }
+            <div style="font-size:.88rem;color:#3730a3;margin-top:4px;">
+                <strong>@Fmt(peakOwner.TotalCars)</strong> خودرو
+                @(Model.TopOwnersAtPeak.Count > 1 ? "برای هر کدام" : "به نام این مالک")
+                · الان در پارکینگ:
+                @if (Model.TopOwnersAtPeak.Count == 1)
+                {
+                    <strong>@Fmt(peakOwner.CurrentlyParked)</strong>
+                }
+                else
+                {
+                    @foreach (var o in Model.TopOwnersAtPeak)
+                    {
+                        <span><strong>@o.OwnerName</strong> @Fmt(o.CurrentlyParked)</span>
+                        @if (o != Model.TopOwnersAtPeak[^1]) { <text> · </text> }
+                    }
+                }
+            </div>
+        </div>
+
+        @if (Model.TopOwnersByCars.Count > Model.TopOwnersAtPeak.Count)
+        {
+            <div class="ml-panel">
+                <h3><i class="bi bi-person-lines-fill"></i> مالکان برتر</h3>
+                <p class="ml-sub">رتبه‌های اول — اگر مساوی باشند همه نشان داده می‌شوند (@Fmt(Model.TopOwnersByCars.Count) نفر)</p>
+                <div class="agent-rank-list">
+                    @{ var ownerRank = 0; }
+                    @foreach (var o in Model.TopOwnersByCars)
+                    {
+                        ownerRank++;
+                        <div class="agent-rank-row">
+                            <div class="agent-rank-num @(ownerRank == 1 ? "first" : "")">@ownerRank</div>
+                            <div class="agent-rank-info">
+                                <strong>@o.OwnerName</strong>
+                                <span>@Fmt(o.CurrentlyParked) الان در پارکینگ</span>
+                            </div>
+                            <div class="agent-rank-count">@Fmt(o.TotalCars)</div>
+                        </div>
+                    }
+                </div>
+            </div>
+        }
+    }
+
+    @if (Model.TopAgentsAtPeak.Any())
+    {
+        var peakAgent = Model.TopAgentsAtPeak[0];
+        <div class="agent-leader">
+            <div style="font-size:.85rem;color:#b45309;font-weight:700;">
+                <i class="bi bi-trophy-fill"></i>
+                @(Model.TopAgentsAtPeak.Count > 1 ? "کارگزاران با بیشترین خودرو (مساوی)" : "کارگزار با بیشترین خودرو")
+            </div>
+            @foreach (var a in Model.TopAgentsAtPeak)
+            {
+                <div class="agent-leader-name">@a.AgentName</div>
+            }
+            <div style="font-size:.88rem;color:#78350f;margin-top:4px;">
+                <strong>@Fmt(peakAgent.TotalCars)</strong> خودرو
+                @(Model.TopAgentsAtPeak.Count > 1 ? "برای هر کدام" : "با نام این کارگزار وارد نمایشگاه شده")
+                · الان در پارکینگ:
+                @if (Model.TopAgentsAtPeak.Count == 1)
+                {
+                    <strong>@Fmt(peakAgent.CurrentlyParked)</strong>
+                }
+                else
+                {
+                    @foreach (var a in Model.TopAgentsAtPeak)
+                    {
+                        <span><strong>@a.AgentName</strong> @Fmt(a.CurrentlyParked)</span>
+                        @if (a != Model.TopAgentsAtPeak[^1]) { <text> · </text> }
+                    }
+                }
+            </div>
+        </div>
+
+        @if (Model.TopAgentsByCars.Count > Model.TopAgentsAtPeak.Count)
+        {
+            <div class="ml-panel">
+                <h3><i class="bi bi-people"></i> کارگزاران برتر</h3>
+                <p class="ml-sub">رتبه‌های اول — اگر مساوی باشند همه نشان داده می‌شوند (@Fmt(Model.TopAgentsByCars.Count) نفر)</p>
+                <div class="agent-rank-list">
+                    @{ var rank = 0; }
+                    @foreach (var a in Model.TopAgentsByCars)
+                    {
+                        rank++;
+                        <div class="agent-rank-row">
+                            <div class="agent-rank-num @(rank == 1 ? "first" : "")">@rank</div>
+                            <div class="agent-rank-info">
+                                <strong>@a.AgentName</strong>
+                                <span>@Fmt(a.CurrentlyParked) الان در پارکینگ</span>
+                            </div>
+                            <div class="agent-rank-count">@Fmt(a.TotalCars)</div>
+                        </div>
+                    }
+                </div>
+            </div>
+        }
+    }
+
+    @if (Model.TopSellingCars.Any() || Model.LeastSellingCars.Any())
+    {
+        <div class="sales-grid">
+            @if (Model.TopSellingCars.Any())
+            {
+                <div class="ml-panel" style="border-color:#a7f3d0;">
+                    <h3><i class="bi bi-graph-up-arrow" style="color:#047857;"></i> پرفروش‌ترین خودروها</h3>
+                    <p class="ml-sub">بیشترین فروش در تاریخ نمایشگاه</p>
+                    <div class="agent-rank-list">
+                        @{ var sellRank = 0; }
+                        @foreach (var c in Model.TopSellingCars)
+                        {
+                            sellRank++;
+                            <div class="sales-row top">
+                                <div class="rank">@sellRank</div>
+                                <div class="info">
+                                    <strong>@c.Name</strong>
+                                    <span>@Fmt(c.EntryCount) ورود · @(c.ConversionPct.ToString("0.#"))٪ فروش</span>
+                                </div>
+                                <div class="count">@Fmt(c.SalesCount) فروش</div>
+                            </div>
+                        }
+                    </div>
+                </div>
+            }
+            @if (Model.LeastSellingCars.Any())
+            {
+                <div class="ml-panel" style="border-color:#fecaca;">
+                    <h3><i class="bi bi-graph-down-arrow" style="color:#b91c1c;"></i> کم‌فروش‌ترین خودروها</h3>
+                    <p class="ml-sub">خودروهایی که چند بار وارد شده‌اند اما کم فروش رفته‌اند</p>
+                    <div class="agent-rank-list">
+                        @{ var lowRank = 0; }
+                        @foreach (var c in Model.LeastSellingCars)
+                        {
+                            lowRank++;
+                            <div class="sales-row low">
+                                <div class="rank">@lowRank</div>
+                                <div class="info">
+                                    <strong>@c.Name</strong>
+                                    <span>@Fmt(c.EntryCount) ورود · @(c.ConversionPct.ToString("0.#"))٪ فروش</span>
+                                </div>
+                                <div class="count">@Fmt(c.SalesCount) فروش</div>
+                            </div>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+    }
+
+    @if (!Model.IsReady)
+    {
+        <div class="ml-empty">
+            <i class="bi bi-hourglass-split" style="font-size:2rem;display:block;margin-bottom:8px;"></i>
+            <p style="margin:0 0 8px;font-weight:700;color:#0f172a;">هنوز پیش‌بینی آماده نیست</p>
+            <p style="margin:0;">دکمه زرد «محاسبه و نمایش» را بزنید و صبر کنید تا نتیجه بیاید.</p>
+            @if (Model.IsTraining)
+            {
+                <p style="margin:12px 0 0;color:#0f766e;">در حال محاسبه — یک تا دو دقیقه دیگر رفرش کنید.</p>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="ml-panel simple-summary" style="background:#f8fafc;border-color:#cbd5e1;">
+            <h3><i class="bi bi-chat-square-text"></i> خلاصه برای شما</h3>
+            <p class="simple-summary-text">
+                الان <strong>@Fmt(Model.CurrentParked)</strong> خودرو در پارکینگ است.
+                تا یک ماه دیگر حدود <strong>@Fmt(Model.ForecastParkedIn30)</strong> خودرو خواهیم داشت.
+                در این ماه پیش‌بینی می‌شود <strong>@Fmt(Model.ForecastEntriesNext30)</strong> خودرو وارد و
+                <strong>@Fmt(Model.ForecastExitsNext30)</strong> خودرو خارج شود.
+            </p>
+            <div class="pred-trend @TrendClass">
+                <i class="bi @TrendIcon"></i> @TrendText
+            </div>
+        </div>
+
+        <div class="ml-grid">
+            <div class="ml-kpi highlight">
+                <div class="lbl">الان در پارکینگ</div>
+                <div class="val">@Fmt(Model.CurrentParked)</div>
+                <div class="sub">خودرو</div>
+            </div>
+            <div class="ml-kpi">
+                <div class="lbl">یک ماه دیگر</div>
+                <div class="val">@Fmt(Model.ForecastParkedIn30)</div>
+                <div class="sub">خودرو در پارکینگ</div>
+            </div>
+            <div class="ml-kpi">
+                <div class="lbl">ورود این ماه</div>
+                <div class="val">@Fmt(Model.ForecastEntriesNext30)</div>
+                <div class="sub">خودرو وارد می‌شود</div>
+            </div>
+            <div class="ml-kpi">
+                <div class="lbl">خروج این ماه</div>
+                <div class="val">@Fmt(Model.ForecastExitsNext30)</div>
+                <div class="sub">خودرو خارج می‌شود</div>
+            </div>
+        </div>
+
+        <div class="ml-panel">
+            <h3><i class="bi bi-bar-chart-line"></i> مقایسه ساده</h3>
+            <p class="ml-sub">۴۵ روز گذشته در مقابل ۳۰ روز آینده (جمع ورود و خروج)</p>
+            <div class="compare-row">
+                <div class="compare-box">
+                    <strong>@Fmt(histIn)</strong>
+                    <span>ورود (۴۵ روز گذشته)</span>
+                </div>
+                <div class="compare-arrow"><i class="bi bi-arrow-left"></i></div>
+                <div class="compare-box" style="background:#eff6ff;">
+                    <strong>@Fmt(Model.ForecastEntriesNext30)</strong>
+                    <span>ورود (۳۰ روز آینده)</span>
+                </div>
+            </div>
+            <div class="compare-row" style="margin-top:10px;">
+                <div class="compare-box">
+                    <strong>@Fmt(histOut)</strong>
+                    <span>خروج (۴۵ روز گذشته)</span>
+                </div>
+                <div class="compare-arrow"><i class="bi bi-arrow-left"></i></div>
+                <div class="compare-box" style="background:#ecfdf5;">
+                    <strong>@Fmt(Model.ForecastExitsNext30)</strong>
+                    <span>خروج (۳۰ روز آینده)</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="ml-panel">
+            <h3><i class="bi bi-check2-circle"></i> پیشنهاد عملی</h3>
+            <p class="ml-sub">کارهایی که امروز می‌توانید انجام دهید</p>
+            <ul class="pred-tips">
+                @if (delta > 5)
+                {
+                    <li><i class="bi bi-exclamation-circle"></i> پارکینگ پرتر می‌شود — روی فروش خودروهای راکد تمرکز کنید.</li>
+                }
+                else if (delta < -5)
+                {
+                    <li><i class="bi bi-info-circle"></i> پارکینگ خالی‌تر می‌شود — برای ورود خودروهای پرفروش آماده باشید.</li>
+                }
+                else
+                {
+                    <li><i class="bi bi-info-circle"></i> پارکینگ تقریباً ثابت می‌ماند — روی تعادل ورود و خروج کار کنید.</li>
+                }
+                @if (Model.HighRiskParked.Any())
+                {
+                    <li><i class="bi bi-telephone"></i> با مشتریان خودروهای لیست پایین تماس بگیرید — خروجشان احتمالاً دیرتر است.</li>
+                }
+                <li><i class="bi bi-arrow-repeat"></i> هر هفته یک‌بار این صفحه را ببینید تا از تغییرات باخبر شوید.</li>
+            </ul>
+        </div>
+
+        <div class="ml-panel">
+            <h3><i class="bi bi-car-front"></i> این خودروها را پیگیری کنید</h3>
+            <p class="ml-sub">احتمال خروج در یک ماه: <span class="pred-badge bad">کم</span> · <span class="pred-badge warn">متوسط</span> · <span class="pred-badge good">خوب</span></p>
+            @if (!Model.HighRiskParked.Any())
+            {
+                <p class="ml-sub" style="margin:0;">فعلاً خودروی پرریسک در پارکینگ نیست.</p>
+            }
+            else
+            {
+                <div class="pred-car-cards">
+                    @foreach (var r in Model.HighRiskParked)
+                    {
+                        var cls = SaleClass(r.SaleProb30Days);
+                        var lightCls = cls;
+                        <div class="pred-car-card">
+                            <div class="light @lightCls"></div>
+                            <div class="info">
+                                <div class="name">@r.Name @(r.Model != null ? "· " + r.Model : "")</div>
+                                <div class="meta">@r.DaysAlreadyParked روز در پارکینگ · حدود @r.PredictedTotalDwellDays.ToString("0") روز می‌ماند</div>
+                            </div>
+                            <span class="pred-badge @cls">@SaleLabel(r.SaleProb30Days)</span>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+
+        <div class="ml-panel">
+            <h3><i class="bi bi-plus-circle"></i> اگر خودروی جدید وارد شود</h3>
+            <p class="ml-sub">نام و مدل را بنویسید — ببینید چند روز می‌ماند و احتمال فروش چقدر است.</p>
+            <form method="post" asp-action="PredictWhatIf">
+                @Html.AntiForgeryToken()
+                <div class="row g-2">
+                    <div class="col-md-4">
+                        <label class="form-label" style="font-size:.8rem;">نام خودرو</label>
+                        <input class="form-control form-control-sm" name="Name" value="@Model.WhatIf.Name" required placeholder="مثلاً پژو ۲۰۷" />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label" style="font-size:.8rem;">مدل</label>
+                        <input class="form-control form-control-sm" name="Model" value="@Model.WhatIf.Model" placeholder="مثلاً اتومات" />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label" style="font-size:.8rem;">رنگ</label>
+                        <input class="form-control form-control-sm" name="Color" value="@Model.WhatIf.Color" />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label" style="font-size:.8rem;">کارگزار</label>
+                        <select class="form-select form-select-sm" name="AgentId" asp-items="Model.WhatIf.Agents"></select>
+                    </div>
+                    <div class="col-md-6 d-flex align-items-end">
+                        <button type="submit" class="btn btn-sm btn-primary w-100"><i class="bi bi-search"></i> ببین چه می‌شود</button>
+                    </div>
+                </div>
+            </form>
+            @if (Model.WhatIfResult != null)
+            {
+                var wCls = SaleClass(Model.WhatIfResult.SaleProb30Days);
+                <div class="whatif-result-grid">
+                    <div class="whatif-box">
+                        <div class="val">@Model.WhatIfResult.PredictedDwellDays.ToString("0")</div>
+                        <div class="lbl">روز در پارکینگ</div>
+                    </div>
+                    <div class="whatif-box">
+                        <div class="val"><span class="pred-badge @wCls" style="font-size:1rem;">@SaleLabel(Model.WhatIfResult.SaleProb30Days)</span></div>
+                        <div class="lbl">احتمال فروش در یک ماه</div>
+                    </div>
+                </div>
+                <div class="whatif-note">@Model.WhatIfResult.Summary</div>
+            }
+        </div>
+    }
+</div>
+
+<script>
+(function () {
+    var form = document.getElementById('calcForm');
+    var overlay = document.getElementById('calcOverlay');
+    var btn = document.getElementById('calcBtn');
+    if (form && overlay) {
+        form.addEventListener('submit', function () {
+            overlay.classList.add('show');
+            if (btn) { btn.disabled = true; btn.innerHTML = '<i class="bi bi-hourglass-split"></i> در حال محاسبه…'; }
+        });
+    }
+
+    // If calculation is already running (e.g. another tab), auto-check and reload when done
+    var training = @(Model.IsTraining ? "true" : "false");
+    var waiting = new URLSearchParams(window.location.search).get('waiting') === '1';
+    if (training || waiting) {
+        if (overlay) overlay.classList.add('show');
+        var tries = 0;
+        var timer = setInterval(function () {
+            tries++;
+            fetch('@Url.Action("PredictionsStatus")')
+                .then(function (r) { return r.json(); })
+                .then(function (s) {
+                    if (s.ready && !s.training) {
+                        clearInterval(timer);
+                        window.location.href = '@Url.Action("Predictions")';
+                    }
+                })
+                .catch(function () { /* ignore */ });
+            if (tries > 60) clearInterval(timer); // ~3 minutes
+        }, 3000);
+    }
+})();
+</script>
