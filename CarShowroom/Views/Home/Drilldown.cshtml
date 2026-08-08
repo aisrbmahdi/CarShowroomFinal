@@ -1,0 +1,103 @@
+@model CarShowroom.Helpers.PaginatedList<CarShowroom.Models.Car>
+@{
+    ViewData["Title"] = ViewBag.TitleText as string ?? "جزئیات داشبورد";
+    var showDays = ViewBag.ShowDaysParked as bool? == true;
+    var type = ViewBag.DrilldownType as string ?? "";
+    int DaysParked(DateTime? entry)
+    {
+        if (!entry.HasValue) return 0;
+        return Math.Max(0, (DateTime.Today - entry.Value.Date).Days);
+    }
+}
+
+<div class="container mt-4 mb-4">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+        <div>
+            <h2 style="font-size:1.3rem;font-weight:800;margin:0;">@ViewBag.TitleText</h2>
+            <p class="text-muted mb-0" style="font-size:.85rem;">@ViewBag.Subtitle</p>
+        </div>
+        <a class="btn btn-outline-secondary btn-sm" href="@(ViewBag.BackUrl ?? Url.Action("Index"))">
+            <i class="bi bi-arrow-right"></i> بازگشت به داشبورد
+        </a>
+    </div>
+
+    <div class="table-responsive bg-white rounded-3 border shadow-sm">
+        <table class="table table-hover mb-0" style="font-size:.88rem;">
+            <thead class="table-light">
+                <tr>
+                    <th>شاسی</th>
+                    <th>نام</th>
+                    <th>مدل</th>
+                    <th>کارگزار</th>
+                    <th>موقعیت</th>
+                    <th>پلاک</th>
+                    @if (showDays)
+                    {
+                        <th>روز در پارکینگ</th>
+                    }
+                </tr>
+            </thead>
+            <tbody>
+            @if (Model != null && Model.Any())
+            {
+                foreach (var c in Model)
+                {
+                    <tr style="cursor:pointer;" onclick="location.href='@Url.Action("Details", "Cars", new { id = c.ChassisNumber })'">
+                        <td class="font-monospace" dir="ltr">@c.ChassisNumber</td>
+                        <td>@c.Name</td>
+                        <td>@(c.Model ?? "—")</td>
+                        <td>@(c.Agent?.Name ?? "—")</td>
+                        <td>@(c.CarPosition?.Name ?? "—")</td>
+                        <td dir="ltr">@(c.LicensePlate ?? "—")</td>
+                        @if (showDays)
+                        {
+                            <td dir="ltr">@DaysParked(c.EntryDate)</td>
+                        }
+                    </tr>
+                }
+            }
+            else
+            {
+                <tr><td colspan="@(showDays ? 7 : 6)" class="text-center text-muted py-4">موردی یافت نشد</td></tr>
+            }
+            </tbody>
+        </table>
+    </div>
+
+    @if (Model != null && Model.TotalPages > 1)
+    {
+        <nav class="mt-3 d-flex justify-content-between align-items-center flex-wrap gap-2" aria-label="صفحه‌بندی">
+            <div class="text-muted" style="font-size:.85rem;">
+                نمایش @Model.StartItem.ToString("N0") تا @Model.EndItem.ToString("N0") از @Model.TotalCount.ToString("N0")
+            </div>
+            <ul class="pagination mb-0">
+                <li class="page-item @(Model.HasPreviousPage ? "" : "disabled")">
+                    <a class="page-link"
+                       asp-action="Drilldown"
+                       asp-route-type="@type"
+                       asp-route-page="@(Model.PageIndex - 1)">قبلی</a>
+                </li>
+                @{
+                    var startPage = Math.Max(1, Model.PageIndex - 2);
+                    var endPage = Math.Min(Model.TotalPages, startPage + 4);
+                    startPage = Math.Max(1, endPage - 4);
+                }
+                @for (var p = startPage; p <= endPage; p++)
+                {
+                    <li class="page-item @(p == Model.PageIndex ? "active" : "")">
+                        <a class="page-link"
+                           asp-action="Drilldown"
+                           asp-route-type="@type"
+                           asp-route-page="@p">@p</a>
+                    </li>
+                }
+                <li class="page-item @(Model.HasNextPage ? "" : "disabled")">
+                    <a class="page-link"
+                       asp-action="Drilldown"
+                       asp-route-type="@type"
+                       asp-route-page="@(Model.PageIndex + 1)">بعدی</a>
+                </li>
+            </ul>
+        </nav>
+    }
+</div>

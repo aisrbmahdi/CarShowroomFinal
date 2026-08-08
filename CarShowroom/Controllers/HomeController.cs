@@ -77,6 +77,116 @@ namespace CarShowroom.Controllers
             return Json(new { ready = true });
         }
 
+        /// <summary>
+        /// Drill-down lists for dashboard KPI / alert clicks (paginated — full set).
+        /// </summary>
+        [Authorize]
+        [HttpGet]
+        public async Task<IActionResult> Drilldown(string type, int page = 1)
+        {
+            type = (type ?? string.Empty).Trim().ToLowerInvariant();
+            const int longParkedDays = 45;
+            const int soldWithoutDocDays = 90;
+            const int pageSize = 50;
+
+            ViewBag.BackUrl = Url.Action(nameof(Index));
+            ViewBag.DrilldownType = type;
+            ViewBag.ShowDaysParked = false;
+
+            IQueryable<Car> query;
+            string title;
+
+            switch (type)
+            {
+                case "longparked":
+                {
+                    var before = DateTime.Today.AddDays(-longParkedDays);
+                    query = _context.Cars.AsNoTracking()
+                        .Where(c => c.CarPositionId == 1 && c.EntryDate != null && c.EntryDate < before)
+                        .OrderBy(c => c.EntryDate);
+                    title = $"خودروهای بیش از {longParkedDays} روز در پارکینگ";
+                    ViewBag.ShowDaysParked = true;
+                    break;
+                }
+                case "soldwithoutdoc":
+                {
+                    var since = DateTime.Today.AddDays(-soldWithoutDocDays);
+                    query = _context.Cars.AsNoTracking()
+                        .Where(c => c.CarPositionId == 2 && c.SoldAt != null && c.SoldAt >= since)
+                        .Where(c => !_context.Documents.Any(d => d.CarChassisNumber == c.ChassisNumber))
+                        .OrderByDescending(c => c.SoldAt);
+                    title = "خروج‌های اخیر بدون مدرک";
+                    break;
+                }
+                case "parked":
+                {
+                    query = _context.Cars.AsNoTracking()
+                        .Where(c => c.CarPositionId == 1)
+                        .OrderByDescending(c => c.EntryDate ?? c.CreateAt);
+                    title = "خودروهای داخل پارکینگ";
+                    ViewBag.ShowDaysParked = true;
+                    break;
+                }
+                case "sold":
+                {
+                    query = _context.Cars.AsNoTracking()
+                        .Where(c => c.CarPositionId == 2)
+                        .OrderByDescending(c => c.SoldAt ?? c.UpdateAt);
+                    title = "خودروهای خروجی / فروش";
+                    break;
+                }
+                case "monthentries":
+                {
+                    var (start, end) = GetCurrentPersianMonthBounds();
+                    query = _context.Cars.AsNoTracking()
+                        .Where(c => c.EntryDate != null && c.EntryDate >= start && c.EntryDate < end)
+                        .OrderByDescending(c => c.EntryDate);
+                    title = "ورود خودرو — این ماه";
+                    break;
+                }
+                case "monthsold":
+                {
+                    var (start, end) = GetCurrentPersianMonthBounds();
+                    query = _context.Cars.AsNoTracking()
+                        .Where(c => c.SoldAt != null && c.SoldAt >= start && c.SoldAt < end)
+                        .OrderByDescending(c => c.SoldAt);
+                    title = "فروش / خروج — این ماه";
+                    break;
+                }
+                default:
+                    return RedirectToAction(nameof(Index));
+            }
+
+            var result = await PaginatedList<Car>.CreateByKeysAsync(
+                query,
+                c => c.ChassisNumber,
+                async ids => await _context.Cars.AsNoTracking()
+                    .Where(c => ids.Contains(c.ChassisNumber))
+                    .Include(c => c.Agent)
+                    .Include(c => c.CarPosition)
+                    .AsSplitQuery()
+                    .ToListAsync(),
+                page,
+                pageSize);
+
+            ViewBag.TitleText = title;
+            ViewBag.Subtitle = $"مجموع {result.TotalCount:N0} مورد · صفحه {result.PageIndex} از {result.TotalPages}";
+            return View(result);
+        }
+
+        private static (DateTime Start, DateTime End) GetCurrentPersianMonthBounds()
+        {
+            var pc = new System.Globalization.PersianCalendar();
+            var now = DateTime.Now;
+            var year = pc.GetYear(now);
+            var month = pc.GetMonth(now);
+            var start = pc.ToDateTime(year, month, 1, 0, 0, 0, 0);
+            var nextMonth = month == 12 ? 1 : month + 1;
+            var nextYear = month == 12 ? year + 1 : year;
+            var end = pc.ToDateTime(nextYear, nextMonth, 1, 0, 0, 0, 0);
+            return (start, end);
+        }
+
         private void WarmDashboardInBackground()
         {
             _ = Task.Run(async () =>

@@ -23,7 +23,6 @@ namespace CarShowroom.Helpers
         private const string CacheKey = "perf:dashboard-stats";
         private const int LongParkedDays = 45;
         private const int SoldWithoutDocDays = 90;
-        private const int SoldWithoutDocSample = 500;
         private static readonly TimeSpan CacheDuration = TimeSpan.FromMinutes(5);
         private static readonly SemaphoreSlim BuildLock = new(1, 1);
         private static readonly string[] PersianMonths =
@@ -134,7 +133,7 @@ namespace CarShowroom.Helpers
                 enteredLastT, soldLastT, docsLastT, custLastT,
                 overdueT, longParkedT);
 
-            var soldWithoutDoc = await CountSoldWithoutDocumentSampleAsync(soldDocSince);
+            var soldWithoutDoc = await CountSoldWithoutDocumentAsync(soldDocSince);
 
             var model = new DashboardViewModel
             {
@@ -198,26 +197,13 @@ namespace CarShowroom.Helpers
             return model;
         }
 
-        private async Task<int> CountSoldWithoutDocumentSampleAsync(DateTime soldDocSince)
+        private async Task<int> CountSoldWithoutDocumentAsync(DateTime soldDocSince)
         {
             await using var db = await _dbFactory.CreateDbContextAsync();
-            var sample = await db.Cars.AsNoTracking()
+            return await db.Cars.AsNoTracking()
                 .Where(c => c.CarPositionId == 2 && c.SoldAt != null && c.SoldAt >= soldDocSince)
-                .OrderByDescending(c => c.SoldAt)
-                .Select(c => c.ChassisNumber)
-                .Take(SoldWithoutDocSample)
-                .ToListAsync();
-
-            if (sample.Count == 0)
-                return 0;
-
-            var withDoc = await db.Documents.AsNoTracking()
-                .Where(d => d.CarChassisNumber != null && sample.Contains(d.CarChassisNumber))
-                .Select(d => d.CarChassisNumber!)
-                .Distinct()
+                .Where(c => !db.Documents.Any(d => d.CarChassisNumber == c.ChassisNumber))
                 .CountAsync();
-
-            return Math.Max(0, sample.Count - withDoc);
         }
 
         private static List<DashboardAlertItem> BuildAlerts(DashboardViewModel model)
@@ -246,7 +232,7 @@ namespace CarShowroom.Helpers
                     Title = "خودروهای طولانی‌مدت در پارکینگ",
                     Detail = $"{model.LongParkedCarsCount:N0} خودرو بیش از {LongParkedDays} روز در پارکینگ است",
                     Count = model.LongParkedCarsCount,
-                    Url = "/Cars"
+                    Url = "/Home/Drilldown?type=longParked"
                 });
             }
 
@@ -257,9 +243,9 @@ namespace CarShowroom.Helpers
                     Level = "warn",
                     Icon = "bi-file-earmark-excel",
                     Title = "فروش بدون مدرک",
-                    Detail = $"{model.SoldWithoutDocumentCount:N0} مورد در نمونه خروج‌های اخیر بدون سند",
+                    Detail = $"{model.SoldWithoutDocumentCount:N0} خروج ۹۰ روز اخیر بدون سند",
                     Count = model.SoldWithoutDocumentCount,
-                    Url = "/Documents"
+                    Url = "/Home/Drilldown?type=soldWithoutDoc"
                 });
             }
 

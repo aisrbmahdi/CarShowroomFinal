@@ -71,26 +71,26 @@ namespace CarShowroom.Data
             if (!context.PowerOfAttorneyTypes.Any())
             {
                 context.PowerOfAttorneyTypes.AddRange(
-                    new PowerOfAttorneyType { Name = "وکالت رسمی" },
+                    new PowerOfAttorneyType { Name = "وکالت کاری" },
                     new PowerOfAttorneyType { Name = "وکالت قطعی" }
                 );
             }
 
             await context.SaveChangesAsync();
 
-            // Skip heavy maintenance on large databases (e.g. after bulk seed)
+            // Skip heavy maintenance on very large databases so the site can start quickly.
+            // Ownership for Documents already checks Car.CustomerId / Customer.CarChassisNumber
+            // even when CustomerCars is not fully backfilled.
             var carCount = await context.Cars.CountAsync();
             if (carCount > 20_000)
                 return;
 
-            // Backfill SoldAt for cars already marked as left parking
             await context.Cars
                 .Where(c => c.CarPositionId == 2 && c.SoldAt == null)
                 .ExecuteUpdateAsync(s => s.SetProperty(
                     c => c.SoldAt,
                     c => c.UpdateAt ?? c.CreateAt ?? DateTime.Now));
 
-            // Ensure legacy Customer↔Car links exist in CustomerCars
             await CustomerCarHelper.SyncLegacyRelationsAsync(context);
         }
     }

@@ -103,9 +103,19 @@
         border-radius: 16px; padding: 14px 16px; border: 1px solid #e8edf3;
         background: #fff; box-shadow: 0 4px 16px rgba(15,40,60,.04);
         text-decoration: none; color: inherit; display: flex; gap: 12px; align-items: flex-start;
-        cursor: default;
+        cursor: default; transition: transform .15s ease, box-shadow .15s ease, border-color .15s ease;
     }
-    .dash-alert:hover { color: inherit; }
+    a.dash-alert { cursor: pointer; }
+    a.dash-alert:hover {
+        color: inherit; transform: translateY(-2px);
+        box-shadow: 0 8px 22px rgba(15,40,60,.08); border-color: #cbd5e1;
+    }
+    a.dash-alert::after {
+        content: "مشاهده لیست";
+        position: absolute; bottom: 10px; left: 14px;
+        font-size: .68rem; font-weight: 700; color: #1c5a7a; opacity: .85;
+    }
+    a.dash-alert { position: relative; padding-bottom: 28px; }
     .dash-alert .a-icon {
         width: 40px; height: 40px; border-radius: 12px; display: inline-flex;
         align-items: center; justify-content: center; color: #fff; flex-shrink: 0; font-size: 1.1rem;
@@ -132,9 +142,11 @@
     .activity-item {
         display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px;
         border-radius: 12px; background: #f8fafc; border: 1px solid #eef2f7;
-        color: inherit; cursor: default;
+        color: inherit; cursor: default; text-decoration: none;
+        transition: background .15s ease, border-color .15s ease;
     }
-    .activity-item:hover { color: inherit; }
+    a.activity-item { cursor: pointer; }
+    a.activity-item:hover { color: inherit; background: #eef6fb; border-color: #cfe3f0; }
     .activity-item .act-icon {
         width: 34px; height: 34px; border-radius: 10px; display: inline-flex;
         align-items: center; justify-content: center; color: #fff; flex-shrink: 0; font-size: .95rem;
@@ -155,8 +167,13 @@
         background: #fff; border-radius: 18px; padding: 18px 16px;
         border: 1px solid #e8edf3; box-shadow: 0 6px 22px rgba(15, 40, 60, .05);
         color: inherit; display: block; min-height: 118px; cursor: default;
+        text-decoration: none; transition: transform .15s ease, box-shadow .15s ease, border-color .15s ease;
     }
-    .kpi-card:hover { color: inherit; }
+    a.kpi-card { cursor: pointer; }
+    a.kpi-card:hover {
+        color: inherit; transform: translateY(-2px);
+        box-shadow: 0 10px 26px rgba(15, 40, 60, .09); border-color: #cbd5e1;
+    }
     .kpi-card .kpi-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
     .kpi-card .kpi-icon {
         width: 42px; height: 42px; border-radius: 12px;
@@ -401,37 +418,54 @@
         <div class="alert-strip">
             @foreach (var alert in Model.Alerts)
             {
-                <div class="dash-alert @alert.Level">
-                    <div class="a-icon"><i class="bi @alert.Icon"></i></div>
-                    <div style="flex:1;min-width:0;">
-                        <p class="a-title">@alert.Title</p>
-                        <p class="a-detail">@alert.Detail</p>
+                if (!string.IsNullOrEmpty(alert.Url))
+                {
+                    <a class="dash-alert @alert.Level" href="@alert.Url">
+                        <div class="a-icon"><i class="bi @alert.Icon"></i></div>
+                        <div style="flex:1;min-width:0;">
+                            <p class="a-title">@alert.Title</p>
+                            <p class="a-detail">@alert.Detail</p>
+                        </div>
+                        @if (alert.Count > 0)
+                        {
+                            <div class="a-count">@Fmt(alert.Count)</div>
+                        }
+                    </a>
+                }
+                else
+                {
+                    <div class="dash-alert @alert.Level">
+                        <div class="a-icon"><i class="bi @alert.Icon"></i></div>
+                        <div style="flex:1;min-width:0;">
+                            <p class="a-title">@alert.Title</p>
+                            <p class="a-detail">@alert.Detail</p>
+                        </div>
+                        @if (alert.Count > 0)
+                        {
+                            <div class="a-count">@Fmt(alert.Count)</div>
+                        }
                     </div>
-                    @if (alert.Count > 0)
-                    {
-                        <div class="a-count">@Fmt(alert.Count)</div>
-                    }
-                </div>
+                }
             }
         </div>
     }
 
     <div class="kpi-grid">
-        <div class="kpi-card cars">
+        <a class="kpi-card cars" asp-controller="Cars" asp-action="Index">
             <div class="kpi-top">
                 <div><p class="kpi-label">کل خودروها</p><div class="kpi-value">@Fmt(Model.TotalCars)</div></div>
                 <div class="kpi-icon"><i class="bi bi-car-front"></i></div>
             </div>
             <div class="kpi-meta">موجودی کل نمایشگاه</div>
-        </div>
-        <div class="kpi-card parked">
+        </a>
+        <a class="kpi-card parked" asp-action="Drilldown" asp-route-type="parked">
             <div class="kpi-top">
                 <div><p class="kpi-label">در پارکینگ</p><div class="kpi-value">@Fmt(Model.ParkedCars)</div></div>
                 <div class="kpi-icon"><i class="bi bi-p-square"></i></div>
             </div>
             <div class="kpi-meta">@Model.ParkingPercent.ToString("0.#")٪ از کل خودروها</div>
-        </div>
-        <div class="kpi-card sold">
+        </a>
+        <a class="kpi-card sold" asp-action="Drilldown" asp-route-type="sold">
             <div class="kpi-top">
                 <div><p class="kpi-label">خروج / فروش</p><div class="kpi-value">@Fmt(Model.SoldCars)</div></div>
                 <div class="kpi-icon"><i class="bi bi-box-arrow-right"></i></div>
@@ -440,15 +474,15 @@
                 <span class="kpi-change @(Model.SoldMonthChangePercent > 0 ? "up" : Model.SoldMonthChangePercent < 0 ? "down" : "flat")">@ChangeLabel(Model.SoldMonthChangePercent)</span>
                 نسبت به ماه قبل
             </div>
-        </div>
-        <div class="kpi-card customers">
+        </a>
+        <a class="kpi-card customers" asp-controller="Customers" asp-action="Index">
             <div class="kpi-top">
                 <div><p class="kpi-label">مشتریان</p><div class="kpi-value">@Fmt(Model.TotalCustomers)</div></div>
                 <div class="kpi-icon"><i class="bi bi-people"></i></div>
             </div>
             <div class="kpi-meta">@Fmt(Model.CustomersThisMonth) ثبت این ماه</div>
-        </div>
-        <div class="kpi-card docs">
+        </a>
+        <a class="kpi-card docs" asp-controller="Documents" asp-action="Index">
             <div class="kpi-top">
                 <div><p class="kpi-label">مدارک</p><div class="kpi-value">@Fmt(Model.TotalDocuments)</div></div>
                 <div class="kpi-icon"><i class="bi bi-file-earmark-text"></i></div>
@@ -457,15 +491,15 @@
                 <span class="kpi-change @(Model.DocumentsMonthChangePercent > 0 ? "up" : Model.DocumentsMonthChangePercent < 0 ? "down" : "flat")">@ChangeLabel(Model.DocumentsMonthChangePercent)</span>
                 نسبت به ماه قبل
             </div>
-        </div>
-        <div class="kpi-card notes">
+        </a>
+        <a class="kpi-card notes" asp-controller="Notes" asp-action="Index">
             <div class="kpi-top">
                 <div><p class="kpi-label">یادداشت امروز</p><div class="kpi-value">@Fmt(Model.TodayNotesCount)</div></div>
                 <div class="kpi-icon"><i class="bi bi-journal-text"></i></div>
             </div>
             <div class="kpi-meta">سررسید امروز</div>
-        </div>
-        <div class="kpi-card month-in">
+        </a>
+        <a class="kpi-card month-in" asp-action="Drilldown" asp-route-type="monthEntries">
             <div class="kpi-top">
                 <div><p class="kpi-label">ورود این ماه</p><div class="kpi-value">@Fmt(Model.CarsEnteredThisMonth)</div></div>
                 <div class="kpi-icon"><i class="bi bi-box-arrow-in-down"></i></div>
@@ -474,14 +508,14 @@
                 <span class="kpi-change @(Model.EntriesMonthChangePercent > 0 ? "up" : Model.EntriesMonthChangePercent < 0 ? "down" : "flat")">@ChangeLabel(Model.EntriesMonthChangePercent)</span>
                 نسبت به ماه قبل
             </div>
-        </div>
-        <div class="kpi-card month-doc">
+        </a>
+        <a class="kpi-card month-doc" asp-action="Drilldown" asp-route-type="monthSold">
             <div class="kpi-top">
                 <div><p class="kpi-label">فروش این ماه</p><div class="kpi-value">@Fmt(Model.CarsSoldThisMonth)</div></div>
                 <div class="kpi-icon"><i class="bi bi-graph-up-arrow"></i></div>
             </div>
             <div class="kpi-meta">@Fmt(Model.DocumentsThisMonth) سند ثبت‌شده این ماه</div>
-        </div>
+        </a>
     </div>
 
     <div class="analytics-row">
@@ -659,14 +693,28 @@
                             "customer" => "bi-person-plus",
                             _ => "bi-journal"
                         };
-                        <div class="activity-item @act.Kind">
-                            <div class="act-icon"><i class="bi @icon"></i></div>
-                            <div>
-                                <p class="act-title">@act.Title</p>
-                                <p class="act-sub">@act.Subtitle</p>
-                                <p class="act-time">@GetPersianDateTime(act.At)</p>
+                        if (!string.IsNullOrEmpty(act.Url))
+                        {
+                            <a class="activity-item @act.Kind" href="@act.Url">
+                                <div class="act-icon"><i class="bi @icon"></i></div>
+                                <div>
+                                    <p class="act-title">@act.Title</p>
+                                    <p class="act-sub">@act.Subtitle</p>
+                                    <p class="act-time">@GetPersianDateTime(act.At)</p>
+                                </div>
+                            </a>
+                        }
+                        else
+                        {
+                            <div class="activity-item @act.Kind">
+                                <div class="act-icon"><i class="bi @icon"></i></div>
+                                <div>
+                                    <p class="act-title">@act.Title</p>
+                                    <p class="act-sub">@act.Subtitle</p>
+                                    <p class="act-time">@GetPersianDateTime(act.At)</p>
+                                </div>
                             </div>
-                        </div>
+                        }
                     }
                 }
                 else

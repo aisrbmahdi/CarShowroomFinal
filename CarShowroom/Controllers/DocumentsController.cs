@@ -44,7 +44,8 @@ namespace CarShowroom.Controllers
                 ViewData["CurrentChassisFilter"] = searchChassisNumber;
             }
 
-            var ordered = filtered.OrderByDescending(d => d.CreateAt);
+            // Newest first by Id (CreateAt can be null on older rows and sorts them off page 1)
+            var ordered = filtered.OrderByDescending(d => d.Id);
 
             int? cachedCount = null;
             if (string.IsNullOrEmpty(national) && string.IsNullOrEmpty(chassis))
@@ -135,8 +136,9 @@ namespace CarShowroom.Controllers
             // Validate Car - Check if it exists AND belongs to the customer
             if (!string.IsNullOrEmpty(document.CarChassisNumber))
             {
+                document.CarChassisNumber = document.CarChassisNumber.Trim();
                 var car = await _context.Cars
-                    .FirstOrDefaultAsync(c => c.ChassisNumber == document.CarChassisNumber);
+                    .FirstOrDefaultAsync(c => c.ChassisNumber.Trim() == document.CarChassisNumber);
 
                 if (car == null)
                 {
@@ -144,30 +146,28 @@ namespace CarShowroom.Controllers
                 }
                 else
                 {
-                    // بررسی تعلق خودرو به مشتری با استفاده از کد ملی
-                    var customer = await _context.Customers
-                        .FirstOrDefaultAsync(c => c.Id == document.CustomerId);
+                    document.CarChassisNumber = car.ChassisNumber;
 
-                    if (customer != null)
+                    // UI may pick the first customer row for a national code while the car
+                    // is linked to another row with the same code — resolve the real owner.
+                    var owningCustomerId = await CustomerCarHelper.ResolveOwningCustomerIdAsync(
+                        _context, document.CustomerId, document.CarChassisNumber);
+
+                    if (owningCustomerId == null)
                     {
-                        var ownsCar = await CustomerCarHelper.CustomerOwnsCarAsync(
-                            _context, document.CustomerId, document.CarChassisNumber);
+                        ModelState.AddModelError("CarChassisNumber", "این خودرو به مشتری انتخاب شده تعلق ندارد");
+                    }
+                    else
+                    {
+                        document.CustomerId = owningCustomerId.Value;
 
-                        if (!ownsCar)
-                        {
-                            ModelState.AddModelError("CarChassisNumber", "این خودرو به مشتری انتخاب شده تعلق ندارد");
-                        }
-                        else
-                        {
-                            // Check if car already has a document for this customer
-                            var hasDocument = await _context.Documents
-                                .AnyAsync(d => d.CarChassisNumber == document.CarChassisNumber &&
-                                              d.CustomerId == document.CustomerId);
+                        var hasDocument = await _context.Documents
+                            .AnyAsync(d => d.CarChassisNumber == document.CarChassisNumber &&
+                                          d.CustomerId == document.CustomerId);
 
-                            if (hasDocument)
-                            {
-                                ModelState.AddModelError("CarChassisNumber", "برای این خودرو قبلاً سند ثبت شده است");
-                            }
+                        if (hasDocument)
+                        {
+                            ModelState.AddModelError("CarChassisNumber", "برای این خودرو قبلاً سند ثبت شده است");
                         }
                     }
                 }
@@ -185,8 +185,11 @@ namespace CarShowroom.Controllers
 
             if (ModelState.IsValid)
             {
+                document.CreateAt = DateTime.Now;
+                document.RegisteredAt ??= document.CreateAt;
                 _context.Add(document);
                 await _context.SaveChangesAsync();
+                _countCache.InvalidatePrefix(ListCountKeys.DocumentsAll);
                 TempData["Success"] = "سند با موفقیت ثبت شد";
                 return RedirectToAction(nameof(Index));
             }
@@ -270,8 +273,9 @@ namespace CarShowroom.Controllers
             // Validate Car
             if (!string.IsNullOrEmpty(existingDocument.CarChassisNumber))
             {
+                existingDocument.CarChassisNumber = existingDocument.CarChassisNumber.Trim();
                 var car = await _context.Cars
-                    .FirstOrDefaultAsync(c => c.ChassisNumber == existingDocument.CarChassisNumber);
+                    .FirstOrDefaultAsync(c => c.ChassisNumber.Trim() == existingDocument.CarChassisNumber);
 
                 if (car == null)
                 {
@@ -279,31 +283,27 @@ namespace CarShowroom.Controllers
                 }
                 else
                 {
-                    // بررسی تعلق خودرو به مشتری
-                    var customer = await _context.Customers
-                        .FirstOrDefaultAsync(c => c.Id == existingDocument.CustomerId);
+                    existingDocument.CarChassisNumber = car.ChassisNumber;
 
-                    if (customer != null)
+                    var owningCustomerId = await CustomerCarHelper.ResolveOwningCustomerIdAsync(
+                        _context, existingDocument.CustomerId, existingDocument.CarChassisNumber);
+
+                    if (owningCustomerId == null)
                     {
-                        var ownsCar = await CustomerCarHelper.CustomerOwnsCarAsync(
-                            _context, existingDocument.CustomerId, existingDocument.CarChassisNumber);
+                        ModelState.AddModelError("CarChassisNumber", "این خودرو به مشتری انتخاب شده تعلق ندارد");
+                    }
+                    else
+                    {
+                        existingDocument.CustomerId = owningCustomerId.Value;
 
-                        if (!ownsCar)
-                        {
-                            ModelState.AddModelError("CarChassisNumber", "این خودرو به مشتری انتخاب شده تعلق ندارد");
-                        }
-                        else
-                        {
-                            // Check if car already has a document (excluding current document)
-                            var hasDocument = await _context.Documents
-                                .AnyAsync(d => d.CarChassisNumber == existingDocument.CarChassisNumber &&
-                                              d.CustomerId == existingDocument.CustomerId &&
-                                              d.Id != existingDocument.Id);
+                        var hasDocument = await _context.Documents
+                            .AnyAsync(d => d.CarChassisNumber == existingDocument.CarChassisNumber &&
+                                          d.CustomerId == existingDocument.CustomerId &&
+                                          d.Id != existingDocument.Id);
 
-                            if (hasDocument)
-                            {
-                                ModelState.AddModelError("CarChassisNumber", "برای این خودرو قبلاً سند ثبت شده است");
-                            }
+                        if (hasDocument)
+                        {
+                            ModelState.AddModelError("CarChassisNumber", "برای این خودرو قبلاً سند ثبت شده است");
                         }
                     }
                 }
@@ -322,8 +322,12 @@ namespace CarShowroom.Controllers
             {
                 try
                 {
+                    existingDocument.UpdateAt = DateTime.Now;
+                    if (existingDocument.CreateAt == null)
+                        existingDocument.CreateAt = DateTime.Now;
                     _context.Update(existingDocument);
                     await _context.SaveChangesAsync();
+                    _countCache.InvalidatePrefix(ListCountKeys.DocumentsAll);
                     TempData["Success"] = "سند با موفقیت ویرایش شد";
                     return RedirectToAction(nameof(Index));
                 }
@@ -370,6 +374,7 @@ namespace CarShowroom.Controllers
             {
                 _context.Documents.Remove(document);
                 await _context.SaveChangesAsync();
+                _countCache.InvalidatePrefix(ListCountKeys.DocumentsAll);
                 TempData["Success"] = "سند با موفقیت حذف شد";
             }
             return RedirectToAction(nameof(Index));
@@ -484,11 +489,14 @@ namespace CarShowroom.Controllers
             if (car == null)
                 return Json(new { exists = false });
 
-            // Find all customers who own this car (CustomerCar + legacy)
+            // Find all customers who own this car (CustomerCar + legacy on Customer + legacy on Car)
             var ownerIdsFromRelations = await _context.CustomerCars
                 .Where(cc => cc.CarChassisNumber == chassisNumber)
                 .Select(cc => cc.CustomerId)
                 .ToListAsync();
+
+            if (car.CustomerId.HasValue && !ownerIdsFromRelations.Contains(car.CustomerId.Value))
+                ownerIdsFromRelations.Add(car.CustomerId.Value);
 
             var owners = await _context.Customers
                 .Where(c => c.CarChassisNumber == chassisNumber || ownerIdsFromRelations.Contains(c.Id))

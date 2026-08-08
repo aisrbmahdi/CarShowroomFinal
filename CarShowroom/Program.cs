@@ -76,21 +76,6 @@ var app = builder.Build();
 
 EntertainmentCultureLibrary.Initialize(app.Environment.ContentRootPath);
 
-// Usage: dotnet run -- --bulk-seed 1000000
-if (args.Any(a => string.Equals(a, "--bulk-seed", StringComparison.OrdinalIgnoreCase)))
-{
-    var idx = Array.FindIndex(args, a => string.Equals(a, "--bulk-seed", StringComparison.OrdinalIgnoreCase));
-    var count = 1_000_000;
-    if (idx >= 0 && idx + 1 < args.Length && int.TryParse(args[idx + 1], out var parsed) && parsed > 0)
-        count = parsed;
-
-    var logger = app.Services.GetRequiredService<ILoggerFactory>().CreateLogger("BulkDataSeeder");
-    Console.WriteLine($"Starting bulk seed for ~{count:N0} rows per main table (Persian sample data)…");
-    Console.WriteLine("This can take a long time and use several GB of disk. Do not stop mid-run if possible.");
-    await BulkDataSeeder.SeedAsync(app.Services, count, logger);
-    return;
-}
-
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Home/Error");

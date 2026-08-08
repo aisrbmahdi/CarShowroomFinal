@@ -836,8 +836,44 @@ namespace CarShowroom.Controllers
             ViewBag.SearchChassis = searchChassis;
             ViewBag.SearchName = searchName;
             ViewBag.RecordCount = result.TotalCount;
+            ViewBag.CanEditSoldDate = User.IsInRole(AppRoles.Admin) || User.IsInRole(AppRoles.Manager);
 
             return View(result);
+        }
+
+        /// <summary>
+        /// Update exit-from-parking date (SoldAt) from the sold-cars report.
+        /// </summary>
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [Authorize(Roles = AppRoles.CanManageData)]
+        public async Task<IActionResult> UpdateSoldExitDate(string chassisNumber, string persianDateTime)
+        {
+            if (string.IsNullOrWhiteSpace(chassisNumber))
+                return Json(new { success = false, message = "شماره شاسی نامعتبر است" });
+
+            persianDateTime = (persianDateTime ?? string.Empty).Trim();
+            if (string.IsNullOrEmpty(persianDateTime) || !PersianDateHelper.IsValidPersianDateTime(persianDateTime))
+                return Json(new { success = false, message = "تاریخ نامعتبر است. مثال: 1404/01/15 14:30:00" });
+
+            var car = await _context.Cars.FirstOrDefaultAsync(c => c.ChassisNumber == chassisNumber);
+            if (car == null)
+                return Json(new { success = false, message = "خودرو یافت نشد" });
+
+            var soldAt = PersianDateHelper.ConvertToGregorian(persianDateTime);
+            car.SoldAt = soldAt;
+            car.UpdateAt = DateTime.Now;
+            if (car.CarPositionId != 2)
+                car.CarPositionId = 2;
+
+            await _context.SaveChangesAsync();
+
+            return Json(new
+            {
+                success = true,
+                message = "تاریخ خروج ذخیره شد",
+                display = PersianDateHelper.ConvertToPersian(soldAt)
+            });
         }
 
         [HttpGet]
@@ -901,7 +937,7 @@ namespace CarShowroom.Controllers
                 worksheet.Cells["A3"].Style.Font.Bold = true;
 
                 string[] headers = { "ردیف", "شماره شاسی", "نام خودرو", "پلاک", "مدل", "رنگ",
-                                     "تاریخ ورود (شمسی)", "کارگزار", "مشتری", "تاریخ آخرین تغییر وضعیت (شمسی)" };
+                                     "تاریخ ورود (شمسی)", "کارگزار", "مشتری", "تاریخ خروج از پارکینگ (شمسی)" };
 
                 for (int i = 0; i < headers.Length; i++)
                 {
@@ -926,7 +962,8 @@ namespace CarShowroom.Controllers
                     worksheet.Cells[row, 7].Value = car.EntryDate.HasValue ? ConvertToPersianDate(car.EntryDate.Value) : "—";
                     worksheet.Cells[row, 8].Value = car.Agent?.Name ?? "—";
                     worksheet.Cells[row, 9].Value = car.Customer != null ? $"{car.Customer.FirstName} {car.Customer.LastName}" : "—";
-                    worksheet.Cells[row, 10].Value = car.UpdateAt.HasValue ? ConvertToPersianDate(car.UpdateAt.Value) : "—";
+                    var exitAt = car.SoldAt ?? car.UpdateAt;
+                    worksheet.Cells[row, 10].Value = exitAt.HasValue ? ConvertToPersianDate(exitAt.Value) : "—";
                     row++;
                 }
 

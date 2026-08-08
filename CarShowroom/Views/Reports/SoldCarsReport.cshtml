@@ -26,8 +26,26 @@
             return "—";
         var dt = date.Value;
         var pc = new System.Globalization.PersianCalendar();
-        return $"{pc.GetYear(dt)}/{pc.GetMonth(dt):D2}/{pc.GetDayOfMonth(dt):D2} {dt.Hour:D2}:{dt.Minute:D2}:{dt.Second:D2}";
+        return $"{pc.GetYear(dt)}/{pc.GetMonth(dt):D2}/{pc.GetDayOfMonth(dt):D2} {ToTime12(dt)} {AmPm(dt)}";
     }
+
+    public string ToPersianDateOnly(DateTime? date)
+    {
+        if (!date.HasValue || date.Value == DateTime.MinValue || date.Value == DateTime.MaxValue)
+            return "";
+        var dt = date.Value;
+        var pc = new System.Globalization.PersianCalendar();
+        return $"{pc.GetYear(dt)}/{pc.GetMonth(dt):D2}/{pc.GetDayOfMonth(dt):D2}";
+    }
+
+    public string ToTime12(DateTime dt)
+    {
+        var hour = dt.Hour % 12;
+        if (hour == 0) hour = 12;
+        return $"{hour:D2}:{dt.Minute:D2}:{dt.Second:D2}";
+    }
+
+    public string AmPm(DateTime dt) => dt.Hour >= 12 ? "PM" : "AM";
 }
 
 <style>
@@ -333,6 +351,84 @@
         direction: ltr;
         text-align: center;
     }
+
+    .sold-exit-editor {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        max-width: 100%;
+        flex-wrap: wrap;
+        justify-content: center;
+    }
+    .sold-exit-date {
+        width: 110px;
+        padding: 7px 8px;
+        border: 1px solid #e2e8f0;
+        border-radius: 8px;
+        font-size: 12px;
+        direction: ltr;
+        text-align: center;
+        background: #fff;
+    }
+    .sold-exit-time {
+        width: 88px;
+        padding: 7px 8px;
+        border: 1px solid #e2e8f0;
+        border-radius: 8px;
+        font-size: 12px;
+        direction: ltr;
+        text-align: center;
+        background: #fff;
+    }
+    .sold-exit-ampm {
+        width: 64px;
+        padding: 7px 6px;
+        border: 1px solid #e2e8f0;
+        border-radius: 8px;
+        font-size: 12px;
+        font-weight: 700;
+        background: #fff;
+        color: #0f172a;
+        cursor: pointer;
+    }
+    .sold-exit-date:focus,
+    .sold-exit-time:focus,
+    .sold-exit-ampm:focus {
+        outline: none;
+        border-color: #f59e0b;
+        box-shadow: 0 0 0 3px rgba(245,158,11,0.15);
+    }
+    .btn-save-exit {
+        border: none;
+        background: linear-gradient(135deg, #16a34a, #15803d);
+        color: #fff;
+        min-width: 72px;
+        height: 34px;
+        padding: 0 12px;
+        border-radius: 8px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+        cursor: pointer;
+        font-size: 13px;
+        font-weight: 700;
+        box-shadow: 0 2px 8px rgba(22, 163, 74, 0.35);
+        white-space: nowrap;
+    }
+    .btn-save-exit:hover {
+        filter: brightness(1.08);
+        box-shadow: 0 4px 12px rgba(22, 163, 74, 0.45);
+    }
+    .sold-exit-msg {
+        font-size: 11px;
+        margin-top: 4px;
+        min-height: 14px;
+        width: 100%;
+    }
+    .sold-exit-msg.ok { color: #15803d; }
+    .sold-exit-msg.err { color: #b91c1c; }
+    .sold-exit-msg.pending { color: #64748b; }
 </style>
 
 <div class="container-fluid mt-4">
@@ -436,15 +532,17 @@
                         <th><i class="bi bi-person-badge"></i> کارگزار</th>
                         <th><i class="bi bi-check-circle"></i> وضعیت</th>
                         <!-- ✅ NEW: Show time along with date -->
-                        <th><i class="bi bi-clock-history"></i> تاریخ خروج از پارکینگ)</th>
+                        <th><i class="bi bi-clock-history"></i> تاریخ خروج از پارکینگ</th>
                     </tr>
                 </thead>
                 <tbody>
                     @{
-                        int rowNumber = 1;
+                        int rowNumber = ((Model.PageIndex - 1) * Model.PageSize) + 1;
+                        var canEdit = ViewBag.CanEditSoldDate as bool? == true;
                     }
                     @foreach (var car in Model)
                     {
+                        var exitAt = car.SoldAt ?? car.UpdateAt;
                         <tr>
                             <td class="text-center">@rowNumber</td>
                             <td class="text-center"><span class="dir-ltr">@car.ChassisNumber</span></td>
@@ -478,8 +576,40 @@
                                     <i class="bi bi-check-circle"></i> فروخته شده
                                 </span>
                             </td>
-                            <!-- ✅ Display date + time -->
-                            <td class="text-center">@ToPersianDateTime(car.UpdateAt)</td>
+                            <td class="text-center sold-exit-cell" data-chassis="@car.ChassisNumber">
+                                @if (canEdit)
+                                {
+                                    var dateVal = exitAt.HasValue ? ToPersianDateOnly(exitAt) : "";
+                                    var timeVal = exitAt.HasValue ? ToTime12(exitAt.Value) : "";
+                                    var ampmVal = exitAt.HasValue ? AmPm(exitAt.Value) : "AM";
+                                    <div class="sold-exit-editor">
+                                        <input type="text"
+                                               class="sold-exit-date"
+                                               value="@dateVal"
+                                               placeholder="1404/01/15"
+                                               dir="ltr"
+                                               title="تاریخ خروج (شمسی)" />
+                                        <input type="text"
+                                               class="sold-exit-time"
+                                               value="@timeVal"
+                                               placeholder="02:30:00"
+                                               dir="ltr"
+                                               title="ساعت خروج" />
+                                        <select class="sold-exit-ampm" title="قبل/بعد از ظهر">
+                                            <option value="AM" selected="@(ampmVal == "AM")">AM</option>
+                                            <option value="PM" selected="@(ampmVal == "PM")">PM</option>
+                                        </select>
+                                        <button type="button" class="btn-save-exit" title="ذخیره تاریخ خروج">
+                                            <i class="bi bi-check-lg"></i> ذخیره
+                                        </button>
+                                    </div>
+                                    <div class="sold-exit-msg"></div>
+                                }
+                                else
+                                {
+                                    @ToPersianDateTime(exitAt)
+                                }
+                            </td>
                         </tr>
                         rowNumber++;
                     }
@@ -497,3 +627,135 @@
         </div>
     }
 </div>
+
+@if (ViewBag.CanEditSoldDate as bool? == true)
+{
+    @Html.AntiForgeryToken()
+    <script>
+        (function () {
+            function getToken() {
+                return document.querySelector('input[name="__RequestVerificationToken"]')?.value || '';
+            }
+
+            function pad2(n) {
+                n = parseInt(n, 10);
+                if (isNaN(n)) n = 0;
+                return (n < 10 ? '0' : '') + n;
+            }
+
+            function to24Hour(timeStr, ampm) {
+                var parts = (timeStr || '').trim().split(':');
+                if (parts.length < 2) return null;
+                var h = parseInt(parts[0], 10);
+                var m = parseInt(parts[1], 10);
+                var s = parts.length > 2 ? parseInt(parts[2], 10) : 0;
+                if (isNaN(h) || isNaN(m) || isNaN(s)) return null;
+                if (h < 1 || h > 12 || m < 0 || m > 59 || s < 0 || s > 59) return null;
+
+                if (ampm === 'AM') {
+                    if (h === 12) h = 0;
+                } else {
+                    if (h !== 12) h += 12;
+                }
+                return pad2(h) + ':' + pad2(m) + ':' + pad2(s);
+            }
+
+            function from24Hour(time24) {
+                var parts = (time24 || '').split(':');
+                var h = parseInt(parts[0], 10) || 0;
+                var m = parseInt(parts[1], 10) || 0;
+                var s = parseInt(parts[2], 10) || 0;
+                var ampm = h >= 12 ? 'PM' : 'AM';
+                var h12 = h % 12;
+                if (h12 === 0) h12 = 12;
+                return { time: pad2(h12) + ':' + pad2(m) + ':' + pad2(s), ampm: ampm };
+            }
+
+            function applyServerDisplay(cell, display) {
+                // Server returns "yyyy/MM/dd HH:mm:ss" (24h)
+                var raw = (display || '').trim();
+                var bits = raw.split(/\s+/);
+                if (bits.length < 1) return;
+                var dateInput = cell.querySelector('.sold-exit-date');
+                var timeInput = cell.querySelector('.sold-exit-time');
+                var ampmSelect = cell.querySelector('.sold-exit-ampm');
+                if (dateInput) dateInput.value = bits[0];
+                if (bits.length > 1 && timeInput && ampmSelect) {
+                    var converted = from24Hour(bits[1]);
+                    timeInput.value = converted.time;
+                    ampmSelect.value = converted.ampm;
+                }
+            }
+
+            document.querySelectorAll('.sold-exit-cell').forEach(function (cell) {
+                var btn = cell.querySelector('.btn-save-exit');
+                var dateInput = cell.querySelector('.sold-exit-date');
+                var timeInput = cell.querySelector('.sold-exit-time');
+                var ampmSelect = cell.querySelector('.sold-exit-ampm');
+                var msg = cell.querySelector('.sold-exit-msg');
+                if (!btn || !dateInput || !timeInput || !ampmSelect) return;
+
+                function save() {
+                    var chassis = cell.getAttribute('data-chassis');
+                    var dateVal = (dateInput.value || '').trim();
+                    var timeVal = (timeInput.value || '').trim();
+                    var ampm = ampmSelect.value || 'AM';
+
+                    if (!dateVal) {
+                        msg.textContent = 'تاریخ را وارد کنید';
+                        msg.className = 'sold-exit-msg err';
+                        return;
+                    }
+                    if (!timeVal) timeVal = '12:00:00';
+
+                    var time24 = to24Hour(timeVal, ampm);
+                    if (!time24) {
+                        msg.textContent = 'ساعت نامعتبر است. مثال: 02:30:00';
+                        msg.className = 'sold-exit-msg err';
+                        return;
+                    }
+
+                    var value = dateVal + ' ' + time24;
+                    msg.textContent = 'در حال ذخیره…';
+                    msg.className = 'sold-exit-msg pending';
+
+                    var formData = new FormData();
+                    formData.append('chassisNumber', chassis);
+                    formData.append('persianDateTime', value);
+                    formData.append('__RequestVerificationToken', getToken());
+
+                    fetch('@Url.Action("UpdateSoldExitDate", "Reports")', {
+                        method: 'POST',
+                        body: formData,
+                        credentials: 'same-origin'
+                    })
+                    .then(function (r) { return r.json(); })
+                    .then(function (data) {
+                        if (data.success) {
+                            if (data.display) applyServerDisplay(cell, data.display);
+                            msg.textContent = data.message || 'ذخیره شد';
+                            msg.className = 'sold-exit-msg ok';
+                        } else {
+                            msg.textContent = data.message || 'خطا در ذخیره';
+                            msg.className = 'sold-exit-msg err';
+                        }
+                    })
+                    .catch(function () {
+                        msg.textContent = 'خطا در ارتباط با سرور';
+                        msg.className = 'sold-exit-msg err';
+                    });
+                }
+
+                btn.addEventListener('click', save);
+                [dateInput, timeInput].forEach(function (el) {
+                    el.addEventListener('keydown', function (e) {
+                        if (e.key === 'Enter') {
+                            e.preventDefault();
+                            save();
+                        }
+                    });
+                });
+            });
+        })();
+    </script>
+}

@@ -5,8 +5,8 @@ using Microsoft.EntityFrameworkCore;
 namespace CarShowroom.Helpers
 {
     /// <summary>
-    /// Centralizes Customer↔Car ownership checks using CustomerCar (primary)
-    /// with fallback to the legacy one-to-one fields.
+    /// Customer↔Car ownership: CustomerCars (primary) + legacy Customer.CarChassisNumber
+    /// + legacy Car.CustomerId (common in older production data).
     /// </summary>
     public static class CustomerCarHelper
     {
@@ -18,13 +18,64 @@ namespace CarShowroom.Helpers
             if (string.IsNullOrWhiteSpace(chassisNumber) || customerId <= 0)
                 return false;
 
+            chassisNumber = chassisNumber.Trim();
+
+            // 1) New many-to-many table
             if (await context.CustomerCars.AnyAsync(cc =>
                     cc.CustomerId == customerId &&
-                    cc.CarChassisNumber == chassisNumber))
+                    cc.CarChassisNumber.Trim() == chassisNumber))
                 return true;
 
-            return await context.Customers.AnyAsync(c =>
-                c.Id == customerId && c.CarChassisNumber == chassisNumber);
+            // 2) Legacy field on Customer
+            if (await context.Customers.AnyAsync(c =>
+                    c.Id == customerId &&
+                    c.CarChassisNumber != null &&
+                    c.CarChassisNumber.Trim() == chassisNumber))
+                return true;
+
+            // 3) Legacy field on Car (often set in production, missing from CustomerCars)
+            if (await context.Cars.AnyAsync(c =>
+                    c.ChassisNumber.Trim() == chassisNumber && c.CustomerId == customerId))
+                return true;
+
+            return false;
+        }
+
+        /// <summary>
+        /// Documents UI picks the first Customer row for a national code, but the car may
+        /// be linked to another row with the same national code. Returns an owning customer
+        /// id when any matching row owns the car (preferring preferredCustomerId).
+        /// </summary>
+        public static async Task<int?> ResolveOwningCustomerIdAsync(
+            ApplicationDbContext context,
+            int preferredCustomerId,
+            string chassisNumber)
+        {
+            if (string.IsNullOrWhiteSpace(chassisNumber) || preferredCustomerId <= 0)
+                return null;
+
+            chassisNumber = chassisNumber.Trim();
+
+            if (await CustomerOwnsCarAsync(context, preferredCustomerId, chassisNumber))
+                return preferredCustomerId;
+
+            var preferred = await context.Customers.AsNoTracking()
+                .FirstOrDefaultAsync(c => c.Id == preferredCustomerId);
+            if (preferred == null || string.IsNullOrWhiteSpace(preferred.NationalCode))
+                return null;
+
+            var siblingIds = await context.Customers
+                .Where(c => c.NationalCode == preferred.NationalCode && c.Id != preferredCustomerId)
+                .Select(c => c.Id)
+                .ToListAsync();
+
+            foreach (var id in siblingIds)
+            {
+                if (await CustomerOwnsCarAsync(context, id, chassisNumber))
+                    return id;
+            }
+
+            return null;
         }
 
         public static async Task<bool> NationalCodeOwnsCarAsync(
@@ -34,6 +85,8 @@ namespace CarShowroom.Helpers
         {
             if (string.IsNullOrWhiteSpace(nationalCode) || string.IsNullOrWhiteSpace(chassisNumber))
                 return false;
+
+            chassisNumber = chassisNumber.Trim();
 
             var customerIds = await context.Customers
                 .Where(c => c.NationalCode == nationalCode)
@@ -45,11 +98,22 @@ namespace CarShowroom.Helpers
 
             if (await context.CustomerCars.AnyAsync(cc =>
                     customerIds.Contains(cc.CustomerId) &&
-                    cc.CarChassisNumber == chassisNumber))
+                    cc.CarChassisNumber.Trim() == chassisNumber))
                 return true;
 
-            return await context.Customers.AnyAsync(c =>
-                customerIds.Contains(c.Id) && c.CarChassisNumber == chassisNumber);
+            if (await context.Customers.AnyAsync(c =>
+                    customerIds.Contains(c.Id) &&
+                    c.CarChassisNumber != null &&
+                    c.CarChassisNumber.Trim() == chassisNumber))
+                return true;
+
+            if (await context.Cars.AnyAsync(c =>
+                    c.ChassisNumber.Trim() == chassisNumber &&
+                    c.CustomerId != null &&
+                    customerIds.Contains(c.CustomerId.Value)))
+                return true;
+
+            return false;
         }
 
         public static async Task<List<string>> GetChassisNumbersForNationalCodeAsync(
@@ -70,13 +134,21 @@ namespace CarShowroom.Helpers
                 .Select(cc => cc.CarChassisNumber)
                 .ToListAsync();
 
-            var fromLegacy = customers
+            var fromLegacyCustomer = customers
                 .Where(c => !string.IsNullOrEmpty(c.CarChassisNumber))
                 .Select(c => c.CarChassisNumber!)
                 .ToList();
 
+            var fromLegacyCar = await context.Cars
+                .Where(c => c.CustomerId != null && ids.Contains(c.CustomerId.Value))
+                .Select(c => c.ChassisNumber)
+                .ToListAsync();
+
             return fromRelations
-                .Concat(fromLegacy)
+                .Concat(fromLegacyCustomer)
+                .Concat(fromLegacyCar)
+                .Where(x => !string.IsNullOrWhiteSpace(x))
+                .Select(x => x.Trim())
                 .Distinct()
                 .ToList();
         }
@@ -90,51 +162,108 @@ namespace CarShowroom.Helpers
                 .Select(cc => cc.CarChassisNumber)
                 .ToListAsync();
 
-            var legacy = await context.Customers
+            var legacyOnCustomer = await context.Customers
                 .Where(c => c.Id == customerId && c.CarChassisNumber != null)
                 .Select(c => c.CarChassisNumber!)
                 .FirstOrDefaultAsync();
 
-            if (!string.IsNullOrEmpty(legacy) && !fromRelations.Contains(legacy))
-                fromRelations.Add(legacy);
+            if (!string.IsNullOrEmpty(legacyOnCustomer) && !fromRelations.Contains(legacyOnCustomer))
+                fromRelations.Add(legacyOnCustomer);
+
+            var fromLegacyCar = await context.Cars
+                .Where(c => c.CustomerId == customerId)
+                .Select(c => c.ChassisNumber)
+                .ToListAsync();
+
+            foreach (var chassis in fromLegacyCar)
+            {
+                if (!string.IsNullOrWhiteSpace(chassis) && !fromRelations.Contains(chassis))
+                    fromRelations.Add(chassis);
+            }
 
             return fromRelations;
         }
 
         /// <summary>
-        /// Backfill CustomerCar rows from legacy one-to-one links.
+        /// Fast backfill of CustomerCars from legacy fields (few queries, no N+1).
+        /// Safe to skip on huge DBs — ownership checks already cover legacy fields.
         /// </summary>
         public static async Task SyncLegacyRelationsAsync(ApplicationDbContext context)
         {
+            var existingKeys = (await context.CustomerCars
+                    .AsNoTracking()
+                    .Select(cc => new { cc.CustomerId, cc.CarChassisNumber })
+                    .ToListAsync())
+                .Select(x => (x.CustomerId, Chassis: x.CarChassisNumber.Trim()))
+                .ToHashSet();
+
+            var validChassis = (await context.Cars
+                    .AsNoTracking()
+                    .Select(c => c.ChassisNumber)
+                    .ToListAsync())
+                .Select(c => c.Trim())
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+            var toAdd = new List<CustomerCar>();
+
             var legacyCustomers = await context.Customers
+                .AsNoTracking()
                 .Where(c => c.CarChassisNumber != null && c.CarChassisNumber != "")
+                .Select(c => new { c.Id, c.CarChassisNumber, c.Type, c.BuyAt, c.CreateAt })
                 .ToListAsync();
 
             foreach (var customer in legacyCustomers)
             {
-                var relationType = customer.Type == CustomerType.Buyer ? "Buyer" : "Seller";
-                var exists = await context.CustomerCars.AnyAsync(cc =>
-                    cc.CustomerId == customer.Id &&
-                    cc.CarChassisNumber == customer.CarChassisNumber &&
-                    cc.RelationType == relationType);
+                var chassis = customer.CarChassisNumber!.Trim();
+                if (string.IsNullOrEmpty(chassis) || !validChassis.Contains(chassis))
+                    continue;
+                if (!existingKeys.Add((customer.Id, chassis)))
+                    continue;
 
-                if (!exists)
+                toAdd.Add(new CustomerCar
                 {
-                    var carExists = await context.Cars.AnyAsync(c =>
-                        c.ChassisNumber == customer.CarChassisNumber);
-                    if (!carExists)
-                        continue;
-
-                    context.CustomerCars.Add(new CustomerCar
-                    {
-                        CustomerId = customer.Id,
-                        CarChassisNumber = customer.CarChassisNumber!,
-                        RelationType = relationType,
-                        AssignedAt = customer.BuyAt ?? customer.CreateAt ?? DateTime.Now
-                    });
-                }
+                    CustomerId = customer.Id,
+                    CarChassisNumber = chassis,
+                    RelationType = customer.Type == CustomerType.Buyer ? "Buyer" : "Seller",
+                    AssignedAt = customer.BuyAt ?? customer.CreateAt ?? DateTime.Now
+                });
             }
 
+            var legacyCars = await context.Cars
+                .AsNoTracking()
+                .Where(c => c.CustomerId != null)
+                .Select(c => new { c.ChassisNumber, CustomerId = c.CustomerId!.Value, c.CreateAt })
+                .ToListAsync();
+
+            var customerMeta = await context.Customers
+                .AsNoTracking()
+                .Select(c => new { c.Id, c.Type })
+                .ToDictionaryAsync(c => c.Id, c => c.Type);
+
+            foreach (var car in legacyCars)
+            {
+                if (!customerMeta.TryGetValue(car.CustomerId, out var type))
+                    continue;
+
+                var chassis = car.ChassisNumber.Trim();
+                if (string.IsNullOrEmpty(chassis) || !validChassis.Contains(chassis))
+                    continue;
+                if (!existingKeys.Add((car.CustomerId, chassis)))
+                    continue;
+
+                toAdd.Add(new CustomerCar
+                {
+                    CustomerId = car.CustomerId,
+                    CarChassisNumber = chassis,
+                    RelationType = type == CustomerType.Buyer ? "Buyer" : "Seller",
+                    AssignedAt = car.CreateAt ?? DateTime.Now
+                });
+            }
+
+            if (toAdd.Count == 0)
+                return;
+
+            context.CustomerCars.AddRange(toAdd);
             await context.SaveChangesAsync();
         }
     }
