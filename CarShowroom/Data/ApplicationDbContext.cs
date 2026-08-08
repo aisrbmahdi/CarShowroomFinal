@@ -22,6 +22,9 @@ namespace CarShowroom.Data
         public DbSet<BusinessPlanSettings> BusinessPlanSettings { get; set; }
         public DbSet<EntertainmentUserStats> EntertainmentUserStats { get; set; }
         public DbSet<EntertainmentScoreLog> EntertainmentScoreLogs { get; set; }
+        public DbSet<SocialTelegramSettings> SocialTelegramSettings { get; set; }
+        public DbSet<SocialTelegramChannel> SocialTelegramChannels { get; set; }
+        public DbSet<SocialTelegramMessage> SocialTelegramMessages { get; set; }
 
         protected override void OnModelCreating(ModelBuilder builder)
         {
@@ -175,9 +178,29 @@ namespace CarShowroom.Data
             );
 
             builder.Entity<PowerOfAttorneyType>().HasData(
-                new PowerOfAttorneyType { Id = 1, Name = "وکالت رسمی" },
+                new PowerOfAttorneyType { Id = 1, Name = "وکالت کاری" },
                 new PowerOfAttorneyType { Id = 2, Name = "وکالت قطعی" }
             );
+
+            builder.Entity<SocialTelegramSettings>()
+                .HasKey(s => s.Id);
+
+            builder.Entity<SocialTelegramChannel>()
+                .HasIndex(c => c.TelegramChannelId)
+                .IsUnique();
+
+            builder.Entity<SocialTelegramMessage>()
+                .HasOne(m => m.Channel)
+                .WithMany(c => c.Messages)
+                .HasForeignKey(m => m.ChannelId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            builder.Entity<SocialTelegramMessage>()
+                .HasIndex(m => new { m.ChannelId, m.TelegramMessageId })
+                .IsUnique();
+
+            builder.Entity<SocialTelegramMessage>()
+                .HasIndex(m => m.MessageDate);
         }
     }
 }

@@ -59,6 +59,22 @@ namespace CarShowroom.Helpers
             return $"{year}/{month:D2}/{day:D2} {hour:D2}:{minute:D2}:{second:D2}";
         }
 
+        /// <summary>Shamsi date+time without seconds, e.g. 1405/05/17 10:53</summary>
+        public static string ConvertToPersianDateTime(DateTime? gregorianDate)
+        {
+            if (!gregorianDate.HasValue || gregorianDate.Value == DateTime.MinValue)
+                return "";
+
+            var d = gregorianDate.Value.Kind == DateTimeKind.Utc
+                ? gregorianDate.Value.ToLocalTime()
+                : gregorianDate.Value;
+
+            var year = pc.GetYear(d);
+            var month = pc.GetMonth(d);
+            var day = pc.GetDayOfMonth(d);
+            return $"{year}/{month:D2}/{day:D2} {d.Hour:D2}:{d.Minute:D2}";
+        }
+
         public static string ConvertToPersianDateOnly(DateTime gregorianDate)
         {
             if (gregorianDate == DateTime.MinValue)

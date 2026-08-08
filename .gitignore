@@ -482,3 +482,6 @@ $RECYCLE.BIN/
 
 # Vim temporary swap files
 *.swp
+
+# Telegram session secrets
+CarShowroom/App_Data/telegram/

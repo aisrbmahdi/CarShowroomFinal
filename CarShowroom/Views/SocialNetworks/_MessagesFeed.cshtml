@@ -1,0 +1,100 @@
+@model CarShowroom.Models.SocialNetworksIndexViewModel
+@using CarShowroom.Helpers
+@{
+    bool hasQuery = !string.IsNullOrWhiteSpace(Model.SearchQuery);
+    int totalCount = Model.SearchResults.Count + Model.RelatedSearchResults.Count;
+}
+
+@if (Model.LastSyncAt.HasValue)
+{
+    <p class="hint mb-2" id="social-last-sync" data-sync-text="@PersianDateHelper.ConvertToPersianDateTime(Model.LastSyncAt)">
+        آخرین دریافت پیام از تلگرام: @PersianDateHelper.ConvertToPersianDateTime(Model.LastSyncAt)
+        — @Model.MessageCount.ToString("N0") پیام ذخیره‌شده
+    </p>
+}
+
+@if (totalCount == 0)
+{
+    <p class="text-muted mt-3">
+        @(hasQuery
+            ? "در ۷ روز اخیر نتیجه‌ای برای این عبارت یافت نشد."
+            : "هنوز پیامی از ۷ روز اخیر نیست. چند لحظه صبر کنید تا به‌روزرسانی خودکار انجام شود.")
+    </p>
+}
+else
+{
+    <p class="mb-2" style="font-size:.85rem;color:#475569;">
+        @Model.SearchResults.Count نتیجه دقیق
+        @if (Model.RelatedSearchResults.Count > 0)
+        {
+            <span>+ @Model.RelatedSearchResults.Count مرتبط</span>
+        }
+        @if (hasQuery)
+        {
+            <span>(جستجو: @Model.SearchQuery)</span>
+        }
+    </p>
+
+    @if (hasQuery && Model.SearchResults.Count > 0)
+    {
+        <div class="msg-section-title">نتایج دقیق (همه کلمه‌ها در پیام)</div>
+    }
+
+    @foreach (var m in Model.SearchResults)
+    {
+        <div class="msg-card">
+            <div class="msg-ch">@(m.Channel?.Title ?? "کانال")</div>
+            <div class="msg-text">@Html.Raw(TelegramSocialService.FormatMessageHtml(m.Text, Model.SearchQuery))</div>
+            <div class="msg-meta">
+                <span class="msg-chip">@PersianDateHelper.ConvertToPersianDateTime(m.MessageDate)</span>
+                @if (!string.IsNullOrEmpty(m.ExtractedPhone))
+                {
+                    <span class="msg-chip">📞 @m.ExtractedPhone</span>
+                }
+                @if (!string.IsNullOrEmpty(m.ExtractedPrice))
+                {
+                    <span class="msg-chip">💰 @m.ExtractedPrice</span>
+                }
+                @if (!string.IsNullOrEmpty(m.ExtractedModel))
+                {
+                    <span class="msg-chip">مدل @m.ExtractedModel</span>
+                }
+                @if (!string.IsNullOrEmpty(m.Channel?.Username))
+                {
+                    <a class="msg-chip" href="https://t.me/@(m.Channel.Username)/@(m.TelegramMessageId)" target="_blank" rel="noopener">باز کردن در تلگرام</a>
+                }
+            </div>
+        </div>
+    }
+
+    @if (Model.RelatedSearchResults.Count > 0)
+    {
+        <div class="msg-section-title">مرتبط (بخشی از کلمه‌ها)</div>
+        @foreach (var m in Model.RelatedSearchResults)
+        {
+            <div class="msg-card" style="opacity:.95;border-style:dashed;">
+                <div class="msg-ch">@(m.Channel?.Title ?? "کانال")</div>
+                <div class="msg-text">@Html.Raw(TelegramSocialService.FormatMessageHtml(m.Text, Model.SearchQuery))</div>
+                <div class="msg-meta">
+                    <span class="msg-chip">@PersianDateHelper.ConvertToPersianDateTime(m.MessageDate)</span>
+                    @if (!string.IsNullOrEmpty(m.ExtractedPhone))
+                    {
+                        <span class="msg-chip">📞 @m.ExtractedPhone</span>
+                    }
+                    @if (!string.IsNullOrEmpty(m.ExtractedPrice))
+                    {
+                        <span class="msg-chip">💰 @m.ExtractedPrice</span>
+                    }
+                    @if (!string.IsNullOrEmpty(m.ExtractedModel))
+                    {
+                        <span class="msg-chip">مدل @m.ExtractedModel</span>
+                    }
+                    @if (!string.IsNullOrEmpty(m.Channel?.Username))
+                    {
+                        <a class="msg-chip" href="https://t.me/@(m.Channel.Username)/@(m.TelegramMessageId)" target="_blank" rel="noopener">باز کردن در تلگرام</a>
+                    }
+                </div>
+            </div>
+        }
+    }
+}

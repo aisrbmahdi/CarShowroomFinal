@@ -54,6 +54,10 @@ builder.Services.AddScoped<IEntertainmentHubService, EntertainmentHubService>();
 builder.Services.AddScoped<IBackupService, BackupService>();
 builder.Services.AddHostedService<BackupDailyHostedService>();
 builder.Services.AddSingleton<IMlPredictionService, MlPredictionService>();
+builder.Services.AddSingleton<TelegramHttpOptions>();
+builder.Services.AddSingleton<TelegramPublicWebSync>();
+builder.Services.AddSingleton<ITelegramSocialService, TelegramSocialService>();
+builder.Services.AddHostedService<TelegramSocialSyncHostedService>();
 
 builder.Services.AddControllersWithViews(options =>
 {

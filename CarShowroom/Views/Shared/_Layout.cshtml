@@ -815,6 +815,11 @@
                                     <i class="bi bi-emoji-smile"></i> سرگرمی
                                 </a>
                             </li>
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" asp-area="" asp-controller="SocialNetworks" asp-action="Index">
+                                    <i class="bi bi-share"></i> شبکه‌های اجتماعی
+                                </a>
+                            </li>
                             @if (User.IsInRole("Admin"))
                             {
                                 <li class="nav-item">
@@ -841,6 +846,11 @@
                             <li class="nav-item d-lg-none">
                                 <a class="nav-link text-dark" asp-controller="Home" asp-action="QuickSearch">
                                     <i class="bi bi-search"></i> جستجوی سریع
+                                </a>
+                            </li>
+                            <li class="nav-item d-lg-none">
+                                <a class="nav-link text-dark" asp-controller="SocialNetworks" asp-action="Index">
+                                    <i class="bi bi-share"></i> شبکه‌های اجتماعی
                                 </a>
                             </li>
                             @if (User.IsInRole("Admin"))

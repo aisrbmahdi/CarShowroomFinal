@@ -21,6 +21,7 @@
     <PackageReference Include="Microsoft.ML.TimeSeries" Version="3.0.1" />
     <PackageReference Include="Microsoft.VisualStudio.Web.CodeGeneration.Design" Version="8.0.23" />
     <PackageReference Include="Swashbuckle.AspNetCore" Version="8.1.0" />
+    <PackageReference Include="WTelegramClient" Version="4.3.14" />
   </ItemGroup>
 
   <ItemGroup>
