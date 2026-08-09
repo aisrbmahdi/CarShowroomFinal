@@ -125,30 +125,7 @@
             }
         </div>
         <div class="social-status-bar" id="social-status-bar">
-            @if (Model.ConnectivityOk == true)
-            {
-                <span class="social-pill ok">اتصال تلگرام: سالم</span>
-            }
-            else if (Model.ConnectivityOk == false)
-            {
-                <span class="social-pill bad">اتصال تلگرام: قطع — VPN/پروکسی لازم است</span>
-            }
-            else
-            {
-                <span class="social-pill warn">اتصال تلگرام: هنوز تست نشده</span>
-            }
-            @if (Model.HasProxyConfigured)
-            {
-                <span class="social-pill ok">پروکسی فعال</span>
-            }
-            else
-            {
-                <span class="social-pill warn">بدون پروکسی</span>
-            }
-            @if (Model.ChannelsWithErrors > 0)
-            {
-                <span class="social-pill bad">@Model.ChannelsWithErrors کانال با خطای همگام‌سازی</span>
-            }
+            <partial name="_StatusBar" model="Model" />
         </div>
     </div>
 
@@ -199,8 +176,16 @@
                             <i class="bi bi-arrow-clockwise"></i> به‌روزرسانی فوری (اختیاری)
                         </button>
                     </form>
+                    <form asp-action="ClearSyncErrors" method="post" class="mt-2">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="q" value="@Model.SearchQuery" />
+                        <button class="btn-s btn-s-warn" type="submit" @(Model.ChannelsWithErrors > 0 ? null : "disabled")>
+                            <i class="bi bi-eraser"></i> پاک کردن خطاها و تلاش مجدد
+                        </button>
+                    </form>
                     <p class="hint mb-0 mt-2">
-                        پیام‌ها هر @Model.AutoSyncMinutes دقیقه خودکار گرفته می‌شوند؛ این دکمه فقط برای عجله است.
+                        پیام‌ها هر @Model.AutoSyncMinutes دقیقه خودکار گرفته می‌شوند.
+                        اگر «کانال با خطا» ماند، VPN را چک کنید و «پاک کردن خطاها و تلاش مجدد» را بزنید.
                     </p>
                 }
                 else
@@ -339,6 +324,7 @@
         var minutes = @Model.AutoSyncMinutes;
         if (!minutes || minutes < 1) minutes = 1;
         var feedUrl = '@Url.Action("MessagesFeed", "SocialNetworks")';
+        var statusUrl = '@Url.Action("StatusBar", "SocialNetworks")';
         var alertsUrl = '@Url.Action("AlertsJson", "SocialNetworks")';
         var hideUrl = '@Url.Action("HideMessage", "SocialNetworks")';
         var addSavedUrl = '@Url.Action("AddSavedSearch", "SocialNetworks")';
@@ -425,9 +411,19 @@
                         hero.textContent = 'آخرین به‌روزرسانی: ' + syncEl.getAttribute('data-sync-text');
                     }
                     bindFeedActions();
+                    refreshStatusBar();
                     checkAlerts();
                 })
                 .catch(function () { /* keep current list */ });
+        }
+
+        function refreshStatusBar() {
+            var bar = document.getElementById('social-status-bar');
+            if (!bar) return;
+            fetch(statusUrl, { credentials: 'same-origin', headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+                .then(function (r) { return r.ok ? r.text() : Promise.reject(); })
+                .then(function (html) { bar.innerHTML = html; })
+                .catch(function () { });
         }
 
         function checkAlerts() {

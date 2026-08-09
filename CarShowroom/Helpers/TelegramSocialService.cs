@@ -34,6 +34,8 @@ namespace CarShowroom.Helpers
         Task<List<SocialSearchAlertDto>> ConsumeNewSearchAlertsAsync();
         /// <summary>Hard-delete messages older than the search window (24 hours).</summary>
         Task<int> DeleteExpiredMessagesAsync();
+        /// <summary>Clear stuck LastSyncError flags (optionally only selected channels).</summary>
+        Task<int> ClearChannelSyncErrorsAsync(bool selectedOnly = true);
     }
 
     public class TelegramSocialService : ITelegramSocialService, IAsyncDisposable
@@ -550,13 +552,14 @@ namespace CarShowroom.Helpers
                         var n = await _webSync.SyncChannelAsync(db, ch, maxPerChannel, SyncWindowDays);
                         saved += n;
                         webCount++;
-                        ch.LastSyncError = null;
+                        ClearChannelError(db, ch);
                         ch.LastSyncedAt = DateTime.Now;
                     }
                     catch (Exception ex)
                     {
                         _logger.LogWarning(ex, "Web sync failed for {User}", ch.Username);
                         ch.LastSyncError = TruncateError(ex.Message);
+                        db.Entry(ch).Property(x => x.LastSyncError).IsModified = true;
                     }
                 }
                 await db.SaveChangesAsync();
@@ -578,6 +581,8 @@ namespace CarShowroom.Helpers
                         {
                             foreach (var ch in accountChannels)
                             {
+                                try
+                                {
                                 var peer = new InputPeerChannel(ch.TelegramChannelId, ch.AccessHash);
                                 var offsetId = 0;
                                 var batchSaved = 0;
@@ -631,8 +636,17 @@ namespace CarShowroom.Helpers
 
                                 ch.LastSyncedMessageId = highestId > 0 ? highestId : ch.LastSyncedMessageId;
                                 ch.LastSyncedAt = DateTime.Now;
+                                ClearChannelError(db, ch);
                                 await db.SaveChangesAsync();
                                 accountCount++;
+                                }
+                                catch (Exception ex)
+                                {
+                                    _logger.LogWarning(ex, "Account sync failed for channel {Id}", ch.Id);
+                                    ch.LastSyncError = TruncateError(ex.Message);
+                                    db.Entry(ch).Property(x => x.LastSyncError).IsModified = true;
+                                    await db.SaveChangesAsync();
+                                }
                             }
                         }
                     }
@@ -772,6 +786,27 @@ namespace CarShowroom.Helpers
             msg = (msg ?? "").Trim();
             if (msg.Length <= 400) return msg;
             return msg[..400];
+        }
+
+        private static void ClearChannelError(ApplicationDbContext db, SocialTelegramChannel ch)
+        {
+            ch.LastSyncError = null;
+            db.Entry(ch).Property(x => x.LastSyncError).IsModified = true;
+        }
+
+        public async Task<int> ClearChannelSyncErrorsAsync(bool selectedOnly = true)
+        {
+            await using var db = await _dbFactory.CreateDbContextAsync();
+            var q = db.SocialTelegramChannels.Where(c => c.LastSyncError != null && c.LastSyncError != "");
+            if (selectedOnly)
+                q = q.Where(c => c.IsSelected);
+
+            var list = await q.ToListAsync();
+            foreach (var ch in list)
+                ClearChannelError(db, ch);
+
+            await db.SaveChangesAsync();
+            return list.Count;
         }
 
         public async Task<(bool Ok, string Message)> AddSavedSearchAsync(string query)

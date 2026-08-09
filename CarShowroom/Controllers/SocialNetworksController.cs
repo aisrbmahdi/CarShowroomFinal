@@ -40,6 +40,13 @@ namespace CarShowroom.Controllers
         }
 
         [HttpGet]
+        public async Task<IActionResult> StatusBar()
+        {
+            var model = await _telegram.GetStatusLiteAsync();
+            return PartialView("_StatusBar", model);
+        }
+
+        [HttpGet]
         public async Task<IActionResult> AlertsJson()
         {
             var alerts = await _telegram.ConsumeNewSearchAlertsAsync();
@@ -86,6 +93,19 @@ namespace CarShowroom.Controllers
         {
             var (ok, message) = await _telegram.HideMessageAsync(id, true);
             return Json(new { ok, message });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [Authorize(Roles = AppRoles.CanManageData)]
+        public async Task<IActionResult> ClearSyncErrors(string? q)
+        {
+            var cleared = await _telegram.ClearChannelSyncErrorsAsync(selectedOnly: true);
+            _telegram.RequestBackgroundSyncIfStale(TimeSpan.Zero);
+            TempData["Success"] = cleared > 0
+                ? $"{cleared} خطای کانال پاک شد و همگام‌سازی دوباره شروع شد."
+                : "خطای ذخیره‌شده‌ای نبود؛ همگام‌سازی دوباره شروع شد.";
+            return RedirectToAction(nameof(Index), new { q });
         }
 
         [HttpPost]
