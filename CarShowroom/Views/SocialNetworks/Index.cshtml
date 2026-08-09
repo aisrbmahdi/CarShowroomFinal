@@ -67,9 +67,36 @@
     }
     .msg-card .msg-meta { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 8px; font-size: .75rem; color: #64748b; }
     .msg-chip { background: #fff; border: 1px solid #e2e8f0; border-radius: 999px; padding: 2px 8px; }
+    .msg-chip.msg-action {
+        cursor: pointer; font: inherit; color: #0f766e; background: #ecfdf5; border-color: #a7f3d0;
+    }
+    .msg-chip.msg-action:hover { background: #d1fae5; }
     .pending-box {
         background: #fff7ed; border: 1px solid #fed7aa; border-radius: 14px; padding: 14px; margin-bottom: 14px;
     }
+    .social-status-bar {
+        display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px;
+    }
+    .social-pill {
+        border-radius: 999px; padding: 4px 12px; font-size: .78rem; font-weight: 700;
+        border: 1px solid rgba(255,255,255,.25); background: rgba(255,255,255,.1);
+    }
+    .social-pill.ok { background: #dcfce7; color: #166534; border-color: #bbf7d0; }
+    .social-pill.bad { background: #fee2e2; color: #991b1b; border-color: #fecaca; }
+    .social-pill.warn { background: #ffedd5; color: #9a3412; border-color: #fed7aa; }
+    .saved-search-row {
+        display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px;
+    }
+    .saved-chip {
+        display: inline-flex; align-items: center; gap: 6px;
+        background: #f0fdfa; border: 1px solid #99f6e4; border-radius: 999px;
+        padding: 4px 10px; font-size: .8rem; font-weight: 600; color: #0f766e;
+    }
+    .saved-chip a { color: inherit; text-decoration: none; }
+    .saved-chip button {
+        border: none; background: transparent; cursor: pointer; color: #64748b; padding: 0 2px; font-size: .85rem;
+    }
+    .channel-error { color: #b91c1c; font-size: .75rem; margin: 2px 0 0; }
 </style>
 
 <div class="container mt-4 mb-5">
@@ -85,8 +112,8 @@
     <div class="social-hero">
         <h1><i class="bi bi-share"></i> شبکه‌های اجتماعی من</h1>
         <p>
-            کانال را <strong>یک‌بار</strong> اضافه کنید؛ پیام‌های ۷ روز اخیر هر @Model.AutoSyncMinutes دقیقه خودکار به‌روز می‌شوند.
-            هر روز نیازی به افزودن دوباره نیست.
+            کانال را <strong>یک‌بار</strong> اضافه کنید؛ پیام‌های اخیر هر @Model.AutoSyncMinutes دقیقه خودکار به‌روز می‌شوند.
+            در لیست و جستجو فقط <strong>۲۴ ساعت اخیر</strong> نمایش داده می‌شود.
         </p>
         <div class="social-stats">
             <div class="social-stat">@Model.SelectedChannelCount کانال فعال</div>
@@ -97,7 +124,35 @@
                 <div class="social-stat" id="social-hero-sync">آخرین به‌روزرسانی: @PersianDateHelper.ConvertToPersianDateTime(Model.LastSyncAt)</div>
             }
         </div>
+        <div class="social-status-bar" id="social-status-bar">
+            @if (Model.ConnectivityOk == true)
+            {
+                <span class="social-pill ok">اتصال تلگرام: سالم</span>
+            }
+            else if (Model.ConnectivityOk == false)
+            {
+                <span class="social-pill bad">اتصال تلگرام: قطع — VPN/پروکسی لازم است</span>
+            }
+            else
+            {
+                <span class="social-pill warn">اتصال تلگرام: هنوز تست نشده</span>
+            }
+            @if (Model.HasProxyConfigured)
+            {
+                <span class="social-pill ok">پروکسی فعال</span>
+            }
+            else
+            {
+                <span class="social-pill warn">بدون پروکسی</span>
+            }
+            @if (Model.ChannelsWithErrors > 0)
+            {
+                <span class="social-pill bad">@Model.ChannelsWithErrors کانال با خطای همگام‌سازی</span>
+            }
+        </div>
     </div>
+
+    <div style="display:none">@Html.AntiForgeryToken()</div>
 
     <div class="row g-3">
         <div class="col-lg-5">
@@ -214,6 +269,10 @@
                                     @(string.IsNullOrEmpty(ch.Username) ? ch.TelegramChannelId.ToString() : "@" + ch.Username)
                                     @(ch.AccessHash == 0 ? " · عمومی (وب)" : " · اکانت")
                                 </p>
+                                @if (!string.IsNullOrWhiteSpace(ch.LastSyncError))
+                                {
+                                    <p class="channel-error">خطا: @ch.LastSyncError</p>
+                                }
                             </div>
                             <div class="d-flex align-items-center gap-2">
                                 <span class="@(ch.IsSelected ? "badge-on" : "badge-off")">@(ch.IsSelected ? "فعال" : "غیرفعال")</span>
@@ -237,20 +296,34 @@
 
         <div class="col-lg-7">
             <div class="social-card">
-                <h3><i class="bi bi-search"></i> پیام‌های ۷ روز اخیر</h3>
-                <form method="get" asp-action="Index" class="d-flex gap-2 flex-wrap mb-3" id="social-search-form">
+                <h3><i class="bi bi-search"></i> پیام‌های ۲۴ ساعت اخیر</h3>
+                <form method="get" asp-action="Index" class="d-flex gap-2 flex-wrap mb-2" id="social-search-form">
                     <input id="social-search-q" class="form-control-s" style="flex:1;min-width:200px;" name="q" value="@Model.SearchQuery"
-                           placeholder="جستجو در پیام‌های یک هفته اخیر: نام، قیمت، مدل، تلفن…" autocomplete="off" />
+                           placeholder="جستجو در پیام‌های ۲۴ ساعت اخیر: نام، قیمت، مدل، تلفن…" autocomplete="off" />
                     <button class="btn-s btn-s-primary" type="submit"><i class="bi bi-search"></i> جستجو</button>
+                    <button class="btn-s btn-s-secondary" type="button" id="social-save-search" title="ذخیره این جستجو">
+                        <i class="bi bi-bookmark-plus"></i> ذخیره جستجو
+                    </button>
                     @if (!string.IsNullOrWhiteSpace(Model.SearchQuery))
                     {
                         <a class="btn-s btn-s-secondary" asp-action="Index">پاک کردن</a>
                     }
                 </form>
+                <div class="saved-search-row" id="social-saved-searches">
+                    @foreach (var s in Model.SavedSearches)
+                    {
+                        <span class="saved-chip" data-id="@s.Id">
+                            <a href="@Url.Action("Index", new { q = s.Query })">@s.Query</a>
+                            <button type="button" class="js-toggle-alert" data-id="@s.Id" data-enabled="@(s.AlertEnabled ? "1" : "0")"
+                                    title="@(s.AlertEnabled ? "هشدار روشن" : "هشدار خاموش")">@(s.AlertEnabled ? "🔔" : "🔕")</button>
+                            <button type="button" class="js-remove-saved" data-id="@s.Id" title="حذف">×</button>
+                        </span>
+                    }
+                </div>
                 <p class="hint">
-                    فقط پیام‌های <strong>@Model.SearchWindowDays روز اخیر</strong> از کانال‌های فعال.
+                    فقط پیام‌های <strong>@Model.SearchWindowHours ساعت اخیر</strong> از کانال‌های فعال.
                     چند کلمه = همه باید در همان پیام باشند (مثال: <code>پانا 405</code>).
-                    متن کامل پیام نمایش داده می‌شود. لیست هر دقیقه بدون رفرش صفحه تازه می‌شود.
+                    جستجوهای ذخیره‌شده با 🔔 برای آگهی جدید هشدار می‌دهند.
                 </p>
 
                 <div id="social-messages-feed">
@@ -266,14 +339,70 @@
         var minutes = @Model.AutoSyncMinutes;
         if (!minutes || minutes < 1) minutes = 1;
         var feedUrl = '@Url.Action("MessagesFeed", "SocialNetworks")';
+        var alertsUrl = '@Url.Action("AlertsJson", "SocialNetworks")';
+        var hideUrl = '@Url.Action("HideMessage", "SocialNetworks")';
+        var addSavedUrl = '@Url.Action("AddSavedSearch", "SocialNetworks")';
+        var removeSavedUrl = '@Url.Action("RemoveSavedSearch", "SocialNetworks")';
+        var toggleAlertUrl = '@Url.Action("ToggleSavedSearchAlert", "SocialNetworks")';
         var feed = document.getElementById('social-messages-feed');
         var searchInput = document.getElementById('social-search-q');
         var syncQ = document.getElementById('social-sync-q');
         var syncForm = document.getElementById('social-sync-form');
 
+        function toast(msg, type) {
+            if (window.showAppToast) window.showAppToast(msg, type || 'success');
+            else alert(msg);
+        }
+
+        function antiforgery() {
+            var el = document.querySelector('input[name="__RequestVerificationToken"]');
+            return el ? el.value : '';
+        }
+
         function currentQuery() {
             if (searchInput && searchInput.value) return searchInput.value.trim();
             return new URLSearchParams(window.location.search).get('q') || '';
+        }
+
+        function postForm(url, fields) {
+            var fd = new FormData();
+            fd.append('__RequestVerificationToken', antiforgery());
+            Object.keys(fields || {}).forEach(function (k) { fd.append(k, fields[k]); });
+            return fetch(url, {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                body: fd
+            }).then(function (r) { return r.json(); });
+        }
+
+        function bindFeedActions() {
+            if (!feed) return;
+            feed.querySelectorAll('.js-copy-phone').forEach(function (btn) {
+                btn.onclick = function () {
+                    var phone = btn.getAttribute('data-phone') || '';
+                    if (!phone) return;
+                    if (navigator.clipboard && navigator.clipboard.writeText) {
+                        navigator.clipboard.writeText(phone).then(function () {
+                            toast('شماره کپی شد: ' + phone, 'success');
+                        }).catch(function () { toast('کپی نشد', 'error'); });
+                    } else {
+                        toast(phone, 'success');
+                    }
+                };
+            });
+            feed.querySelectorAll('.js-hide-msg').forEach(function (btn) {
+                btn.onclick = function () {
+                    var id = btn.getAttribute('data-id');
+                    postForm(hideUrl, { id: id }).then(function (res) {
+                        toast(res.message || (res.ok ? 'مخفی شد' : 'خطا'), res.ok ? 'success' : 'error');
+                        if (res.ok) {
+                            var card = btn.closest('.msg-card');
+                            if (card) card.remove();
+                        }
+                    }).catch(function () { toast('خطا در مخفی‌سازی', 'error'); });
+                };
+            });
         }
 
         function refreshFeed() {
@@ -284,7 +413,6 @@
                 .then(function (r) { return r.ok ? r.text() : Promise.reject(r.status); })
                 .then(function (html) {
                     feed.innerHTML = html;
-                    // Keep search text (input is outside the feed)
                     if (searchInput) searchInput.value = q;
                     if (syncQ) syncQ.value = q;
                     var path = window.location.pathname + (q ? ('?q=' + encodeURIComponent(q)) : '');
@@ -296,8 +424,26 @@
                     if (syncEl && hero && syncEl.getAttribute('data-sync-text')) {
                         hero.textContent = 'آخرین به‌روزرسانی: ' + syncEl.getAttribute('data-sync-text');
                     }
+                    bindFeedActions();
+                    checkAlerts();
                 })
                 .catch(function () { /* keep current list */ });
+        }
+
+        function checkAlerts() {
+            fetch(alertsUrl, { credentials: 'same-origin' })
+                .then(function (r) { return r.json(); })
+                .then(function (data) {
+                    var list = (data && data.alerts) || [];
+                    list.forEach(function (a) {
+                        var msg = a.newCount + ' آگهی جدید برای «' + a.query + '»';
+                        toast(msg, 'success');
+                        if (window.Notification && Notification.permission === 'granted') {
+                            try { new Notification('شبکه‌های اجتماعی', { body: msg }); } catch (e) { }
+                        }
+                    });
+                })
+                .catch(function () { });
         }
 
         if (syncForm && searchInput) {
@@ -306,8 +452,52 @@
             });
         }
 
-        // Every 1 minute — always refresh list with current search (do not clear search)
+        var saveBtn = document.getElementById('social-save-search');
+        if (saveBtn) {
+            saveBtn.addEventListener('click', function () {
+                var q = currentQuery();
+                if (!q) { toast('ابتدا عبارتی برای جستجو بنویسید', 'error'); return; }
+                postForm(addSavedUrl, { query: q }).then(function (res) {
+                    toast(res.message || '', res.ok ? 'success' : 'error');
+                    if (res.ok) setTimeout(function () { window.location.href = '@Url.Action("Index")' + '?q=' + encodeURIComponent(q); }, 400);
+                }).catch(function () { toast('ذخیره نشد', 'error'); });
+            });
+        }
+
+        document.getElementById('social-saved-searches')?.addEventListener('click', function (e) {
+            var t = e.target;
+            if (!(t instanceof HTMLElement)) return;
+            if (t.classList.contains('js-remove-saved')) {
+                var id = t.getAttribute('data-id');
+                postForm(removeSavedUrl, { id: id, q: currentQuery() }).then(function (res) {
+                    toast(res.message || '', res.ok ? 'success' : 'error');
+                    if (res.ok) {
+                        var chip = t.closest('.saved-chip');
+                        if (chip) chip.remove();
+                    }
+                });
+            }
+            if (t.classList.contains('js-toggle-alert')) {
+                var sid = t.getAttribute('data-id');
+                var enabled = t.getAttribute('data-enabled') !== '1';
+                postForm(toggleAlertUrl, { id: sid, enabled: enabled, q: currentQuery() }).then(function (res) {
+                    toast(res.message || '', res.ok ? 'success' : 'error');
+                    if (res.ok) {
+                        t.setAttribute('data-enabled', enabled ? '1' : '0');
+                        t.textContent = enabled ? '🔔' : '🔕';
+                        t.title = enabled ? 'هشدار روشن' : 'هشدار خاموش';
+                    }
+                });
+            }
+        });
+
+        if (window.Notification && Notification.permission === 'default') {
+            try { Notification.requestPermission(); } catch (e) { }
+        }
+
+        bindFeedActions();
         setInterval(refreshFeed, minutes * 60 * 1000);
         setTimeout(refreshFeed, 15000);
+        setTimeout(checkAlerts, 5000);
     })();
 </script>

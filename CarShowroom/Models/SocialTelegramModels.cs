@@ -22,6 +22,14 @@ namespace CarShowroom.Models
 
         public DateTime? LastSyncAt { get; set; }
 
+        /// <summary>Last successful/failed connectivity probe to t.me.</summary>
+        public bool? LastConnectivityOk { get; set; }
+
+        public DateTime? LastConnectivityAt { get; set; }
+
+        [MaxLength(400)]
+        public string? LastConnectivityMessage { get; set; }
+
         public DateTime UpdatedAt { get; set; } = DateTime.Now;
     }
 
@@ -44,6 +52,9 @@ namespace CarShowroom.Models
         public int? LastSyncedMessageId { get; set; }
 
         public DateTime? LastSyncedAt { get; set; }
+
+        [MaxLength(400)]
+        public string? LastSyncError { get; set; }
 
         public DateTime AddedAt { get; set; } = DateTime.Now;
 
@@ -73,5 +84,24 @@ namespace CarShowroom.Models
         public DateTime MessageDate { get; set; }
 
         public DateTime SyncedAt { get; set; } = DateTime.Now;
+
+        /// <summary>User hid this ad from the feed (فروخته شد / نادیده).</summary>
+        public bool IsHidden { get; set; }
+    }
+
+    /// <summary>Pinned search phrases with optional new-match alerts.</summary>
+    public class SocialTelegramSavedSearch
+    {
+        public int Id { get; set; }
+
+        [MaxLength(200)]
+        public string Query { get; set; } = string.Empty;
+
+        public bool AlertEnabled { get; set; } = true;
+
+        /// <summary>Highest SocialTelegramMessage.Id already notified for this search.</summary>
+        public long LastNotifiedMessageId { get; set; }
+
+        public DateTime CreatedAt { get; set; } = DateTime.Now;
     }
 }

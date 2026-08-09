@@ -18,27 +18,74 @@ namespace CarShowroom.Controllers
         [HttpGet]
         public async Task<IActionResult> Index(string? q)
         {
-            // Fast DB-only load — never wait on Telegram sync/login
             var model = await _telegram.GetStatusLiteAsync();
             model.SearchQuery = q;
-            model.SearchWindowDays = TelegramSocialService.SearchWindowDays;
+            model.SearchWindowHours = TelegramSocialService.SearchWindowHours;
             var (matches, related) = await _telegram.GetLastWeekMessagesAsync(q);
             model.SearchResults = matches;
             model.RelatedSearchResults = related;
             return View(model);
         }
 
-        /// <summary>Lightweight HTML fragment for auto-refresh (DB read only).</summary>
         [HttpGet]
         public async Task<IActionResult> MessagesFeed(string? q)
         {
             var model = await _telegram.GetStatusLiteAsync();
             model.SearchQuery = q;
-            model.SearchWindowDays = TelegramSocialService.SearchWindowDays;
+            model.SearchWindowHours = TelegramSocialService.SearchWindowHours;
             var (matches, related) = await _telegram.GetLastWeekMessagesAsync(q);
             model.SearchResults = matches;
             model.RelatedSearchResults = related;
             return PartialView("_MessagesFeed", model);
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> AlertsJson()
+        {
+            var alerts = await _telegram.ConsumeNewSearchAlertsAsync();
+            return Json(new { alerts });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> AddSavedSearch(string? q, string? query)
+        {
+            var text = !string.IsNullOrWhiteSpace(query) ? query : q;
+            var (ok, message) = await _telegram.AddSavedSearchAsync(text ?? "");
+            if (Request.Headers["X-Requested-With"] == "XMLHttpRequest")
+                return Json(new { ok, message });
+            TempData[ok ? "Success" : "Error"] = message;
+            return RedirectToAction(nameof(Index), new { q = text });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> RemoveSavedSearch(int id, string? q)
+        {
+            var (ok, message) = await _telegram.RemoveSavedSearchAsync(id);
+            if (Request.Headers["X-Requested-With"] == "XMLHttpRequest")
+                return Json(new { ok, message });
+            TempData[ok ? "Success" : "Error"] = message;
+            return RedirectToAction(nameof(Index), new { q });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> ToggleSavedSearchAlert(int id, bool enabled, string? q)
+        {
+            var (ok, message) = await _telegram.ToggleSavedSearchAlertAsync(id, enabled);
+            if (Request.Headers["X-Requested-With"] == "XMLHttpRequest")
+                return Json(new { ok, message });
+            TempData[ok ? "Success" : "Error"] = message;
+            return RedirectToAction(nameof(Index), new { q });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> HideMessage(long id)
+        {
+            var (ok, message) = await _telegram.HideMessageAsync(id, true);
+            return Json(new { ok, message });
         }
 
         [HttpPost]
@@ -135,7 +182,6 @@ namespace CarShowroom.Controllers
         [Authorize(Roles = AppRoles.CanManageData)]
         public IActionResult SyncNow(string? q)
         {
-            // Non-blocking — page stays responsive
             _telegram.RequestBackgroundSyncIfStale(TimeSpan.Zero);
             TempData["Success"] = "به‌روزرسانی در پس‌زمینه شروع شد. لیست تا یک دقیقه دیگر تازه می‌شود.";
             return RedirectToAction(nameof(Index), new { q });

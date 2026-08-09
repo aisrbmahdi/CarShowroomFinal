@@ -25,6 +25,7 @@ namespace CarShowroom.Data
         public DbSet<SocialTelegramSettings> SocialTelegramSettings { get; set; }
         public DbSet<SocialTelegramChannel> SocialTelegramChannels { get; set; }
         public DbSet<SocialTelegramMessage> SocialTelegramMessages { get; set; }
+        public DbSet<SocialTelegramSavedSearch> SocialTelegramSavedSearches { get; set; }
 
         protected override void OnModelCreating(ModelBuilder builder)
         {
@@ -201,6 +202,10 @@ namespace CarShowroom.Data
 
             builder.Entity<SocialTelegramMessage>()
                 .HasIndex(m => m.MessageDate);
+
+            builder.Entity<SocialTelegramSavedSearch>()
+                .HasIndex(s => s.Query)
+                .IsUnique();
         }
     }
 }

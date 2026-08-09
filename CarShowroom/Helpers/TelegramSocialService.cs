@@ -24,8 +24,16 @@ namespace CarShowroom.Helpers
         void RequestBackgroundSyncIfStale(TimeSpan minAge);
         Task<(bool Ok, string Message, int Saved)> SyncSelectedChannelsAsync(int maxPerChannel = 300);
         Task<List<SocialTelegramMessage>> SearchAsync(string? query = null, int take = 150);
-        /// <summary>Messages from selected channels in the last 7 days (newest first). Multi-word = AND; related = partial matches.</summary>
+        /// <summary>Messages from selected channels in the last 24 hours (newest first). Multi-word = AND; related = partial matches.</summary>
         Task<(List<SocialTelegramMessage> Matches, List<SocialTelegramMessage> Related)> GetLastWeekMessagesAsync(string? query = null, int take = 150);
+
+        Task<(bool Ok, string Message)> AddSavedSearchAsync(string query);
+        Task<(bool Ok, string Message)> RemoveSavedSearchAsync(int id);
+        Task<(bool Ok, string Message)> ToggleSavedSearchAlertAsync(int id, bool enabled);
+        Task<(bool Ok, string Message)> HideMessageAsync(long messageId, bool hidden = true);
+        Task<List<SocialSearchAlertDto>> ConsumeNewSearchAlertsAsync();
+        /// <summary>Hard-delete messages older than the search window (24 hours).</summary>
+        Task<int> DeleteExpiredMessagesAsync();
     }
 
     public class TelegramSocialService : ITelegramSocialService, IAsyncDisposable
@@ -124,8 +132,14 @@ namespace CarShowroom.Helpers
                 .OrderByDescending(c => c.IsSelected)
                 .ThenBy(c => c.Title)
                 .ToListAsync();
-            var msgCount = await db.SocialTelegramMessages.AsNoTracking().CountAsync();
+            var msgCount = await db.SocialTelegramMessages.AsNoTracking().CountAsync(m => !m.IsHidden);
+            var savedSearches = await db.SocialTelegramSavedSearches
+                .AsNoTracking()
+                .OrderByDescending(s => s.CreatedAt)
+                .Take(30)
+                .ToListAsync();
 
+            var proxy = _httpOptions.ProxyUrl ?? string.Empty;
             return new SocialNetworksIndexViewModel
             {
                 HasCredentials = settings != null && settings.ApiId > 0 && !string.IsNullOrWhiteSpace(settings.ApiHash),
@@ -141,8 +155,14 @@ namespace CarShowroom.Helpers
                 PhoneInput = settings?.PhoneNumber ?? string.Empty,
                 Channels = channels,
                 HasSavedSession = File.Exists(_sessionPath),
-                HttpProxy = _httpOptions.ProxyUrl ?? string.Empty,
-                AutoSyncMinutes = Math.Clamp(_config.GetValue("Telegram:AutoSyncMinutes", 1), 1, 60)
+                HttpProxy = proxy,
+                HasProxyConfigured = !string.IsNullOrWhiteSpace(proxy),
+                AutoSyncMinutes = Math.Clamp(_config.GetValue("Telegram:AutoSyncMinutes", 1), 1, 60),
+                ConnectivityOk = settings?.LastConnectivityOk,
+                ConnectivityAt = settings?.LastConnectivityAt,
+                ConnectivityMessage = settings?.LastConnectivityMessage,
+                ChannelsWithErrors = channels.Count(c => c.IsSelected && !string.IsNullOrWhiteSpace(c.LastSyncError)),
+                SavedSearches = savedSearches
             };
         }
 
@@ -166,8 +186,18 @@ namespace CarShowroom.Helpers
                     : $"پروکسی ذخیره شد: {proxyUrl}"));
         }
 
-        public Task<(bool Ok, string Message)> TestTelegramConnectivityAsync()
-            => _webSync.TestConnectivityAsync();
+        public async Task<(bool Ok, string Message)> TestTelegramConnectivityAsync()
+        {
+            var (ok, message) = await _webSync.TestConnectivityAsync();
+            await using var db = await _dbFactory.CreateDbContextAsync();
+            var settings = await GetOrCreateSettingsAsync(db);
+            settings.LastConnectivityOk = ok;
+            settings.LastConnectivityAt = DateTime.Now;
+            settings.LastConnectivityMessage = message.Length > 400 ? message[..400] : message;
+            settings.UpdatedAt = DateTime.Now;
+            await db.SaveChangesAsync();
+            return (ok, message);
+        }
 
         public async Task<(bool Ok, string Message)> SaveApiSettingsAsync(int apiId, string apiHash)
         {
@@ -517,15 +547,19 @@ namespace CarShowroom.Helpers
                 {
                     try
                     {
-                        var n = await _webSync.SyncChannelAsync(db, ch, maxPerChannel, SearchWindowDays);
+                        var n = await _webSync.SyncChannelAsync(db, ch, maxPerChannel, SyncWindowDays);
                         saved += n;
                         webCount++;
+                        ch.LastSyncError = null;
+                        ch.LastSyncedAt = DateTime.Now;
                     }
                     catch (Exception ex)
                     {
                         _logger.LogWarning(ex, "Web sync failed for {User}", ch.Username);
+                        ch.LastSyncError = TruncateError(ex.Message);
                     }
                 }
+                await db.SaveChangesAsync();
 
                 // 2) Account-linked channels (optional) — only these need the client lock
                 var accountChannels = selected.Where(c => c.AccessHash != 0).ToList();
@@ -548,7 +582,7 @@ namespace CarShowroom.Helpers
                                 var offsetId = 0;
                                 var batchSaved = 0;
                                 var highestId = ch.LastSyncedMessageId ?? 0;
-                                var since = DateTime.UtcNow.AddDays(-SearchWindowDays);
+                                var since = DateTime.UtcNow.AddDays(-SyncWindowDays);
 
                                 for (var page = 0; page < 25 && batchSaved < maxPerChannel; page++)
                                 {
@@ -629,7 +663,11 @@ namespace CarShowroom.Helpers
             }
         }
 
-        public const int SearchWindowDays = 7;
+        /// <summary>How far back sync pulls messages into storage (days).</summary>
+        public const int SyncWindowDays = 1;
+
+        /// <summary>How far back Index search/list shows messages (hours). Also used for DB cleanup.</summary>
+        public const int SearchWindowHours = 24;
 
         public async Task<List<SocialTelegramMessage>> SearchAsync(string? query = null, int take = 150)
         {
@@ -641,7 +679,7 @@ namespace CarShowroom.Helpers
             string? query = null, int take = 150)
         {
             query = (query ?? string.Empty).Trim();
-            var since = DateTime.UtcNow.AddDays(-SearchWindowDays);
+            var since = DateTime.UtcNow.AddHours(-SearchWindowHours);
             var terms = SplitSearchTerms(query);
 
             await using var db = await _dbFactory.CreateDbContextAsync();
@@ -650,6 +688,7 @@ namespace CarShowroom.Helpers
                 .AsNoTracking()
                 .Include(m => m.Channel)
                 .Where(m => m.Channel != null && m.Channel.IsSelected)
+                .Where(m => !m.IsHidden)
                 .Where(m => m.MessageDate >= since);
 
             if (terms.Count == 0)
@@ -726,6 +765,134 @@ namespace CarShowroom.Helpers
                 m.ExtractedPhone ?? "",
                 m.ExtractedPrice ?? "",
                 m.ExtractedModel ?? "");
+        }
+
+        private static string TruncateError(string? msg)
+        {
+            msg = (msg ?? "").Trim();
+            if (msg.Length <= 400) return msg;
+            return msg[..400];
+        }
+
+        public async Task<(bool Ok, string Message)> AddSavedSearchAsync(string query)
+        {
+            query = (query ?? "").Trim();
+            if (query.Length < 2)
+                return (false, "عبارت جستجو خیلی کوتاه است.");
+            if (query.Length > 200)
+                query = query[..200];
+
+            await using var db = await _dbFactory.CreateDbContextAsync();
+            var exists = await db.SocialTelegramSavedSearches
+                .FirstOrDefaultAsync(s => s.Query.ToLower() == query.ToLower());
+            if (exists != null)
+                return (true, "این جستجو از قبل ذخیره شده است.");
+
+            db.SocialTelegramSavedSearches.Add(new SocialTelegramSavedSearch
+            {
+                Query = query,
+                AlertEnabled = true,
+                LastNotifiedMessageId = 0,
+                CreatedAt = DateTime.Now
+            });
+            await db.SaveChangesAsync();
+            return (true, "جستجو ذخیره شد. اگر آگهی جدید بیاید خبر می‌دهیم.");
+        }
+
+        public async Task<(bool Ok, string Message)> RemoveSavedSearchAsync(int id)
+        {
+            await using var db = await _dbFactory.CreateDbContextAsync();
+            var row = await db.SocialTelegramSavedSearches.FirstOrDefaultAsync(s => s.Id == id);
+            if (row == null) return (false, "جستجو پیدا نشد.");
+            db.SocialTelegramSavedSearches.Remove(row);
+            await db.SaveChangesAsync();
+            return (true, "جستجوی ذخیره‌شده حذف شد.");
+        }
+
+        public async Task<(bool Ok, string Message)> ToggleSavedSearchAlertAsync(int id, bool enabled)
+        {
+            await using var db = await _dbFactory.CreateDbContextAsync();
+            var row = await db.SocialTelegramSavedSearches.FirstOrDefaultAsync(s => s.Id == id);
+            if (row == null) return (false, "جستجو پیدا نشد.");
+            row.AlertEnabled = enabled;
+            await db.SaveChangesAsync();
+            return (true, enabled ? "هشدار روشن شد." : "هشدار خاموش شد.");
+        }
+
+        public async Task<(bool Ok, string Message)> HideMessageAsync(long messageId, bool hidden = true)
+        {
+            await using var db = await _dbFactory.CreateDbContextAsync();
+            var msg = await db.SocialTelegramMessages.FirstOrDefaultAsync(m => m.Id == messageId);
+            if (msg == null) return (false, "پیام پیدا نشد.");
+            msg.IsHidden = hidden;
+            await db.SaveChangesAsync();
+            return (true, hidden ? "آگهی مخفی شد." : "آگهی دوباره نمایش داده می‌شود.");
+        }
+
+        /// <summary>Find new matches for alert-enabled saved searches and mark them as notified.</summary>
+        public async Task<List<SocialSearchAlertDto>> ConsumeNewSearchAlertsAsync()
+        {
+            await using var db = await _dbFactory.CreateDbContextAsync();
+            var searches = await db.SocialTelegramSavedSearches
+                .Where(s => s.AlertEnabled)
+                .ToListAsync();
+            if (searches.Count == 0)
+                return new List<SocialSearchAlertDto>();
+
+            var since = DateTime.UtcNow.AddHours(-SearchWindowHours);
+            var recent = await db.SocialTelegramMessages
+                .AsNoTracking()
+                .Where(m => !m.IsHidden && m.MessageDate >= since)
+                .Select(m => new { m.Id, m.Text, m.ExtractedPhone, m.ExtractedPrice, m.ExtractedModel })
+                .ToListAsync();
+
+            var alerts = new List<SocialSearchAlertDto>();
+            foreach (var s in searches)
+            {
+                var terms = SplitSearchTerms(s.Query);
+                if (terms.Count == 0) continue;
+
+                var hits = recent
+                    .Where(m => m.Id > s.LastNotifiedMessageId)
+                    .Where(m =>
+                    {
+                        var hay = string.Join('\n', m.Text ?? "", m.ExtractedPhone ?? "", m.ExtractedPrice ?? "", m.ExtractedModel ?? "");
+                        return terms.All(t => hay.Contains(t, StringComparison.OrdinalIgnoreCase));
+                    })
+                    .ToList();
+
+                if (hits.Count == 0) continue;
+
+                var maxId = hits.Max(h => h.Id);
+                s.LastNotifiedMessageId = maxId;
+                alerts.Add(new SocialSearchAlertDto
+                {
+                    SearchId = s.Id,
+                    Query = s.Query,
+                    NewCount = hits.Count,
+                    MaxMessageId = maxId
+                });
+            }
+
+            if (alerts.Count > 0)
+                await db.SaveChangesAsync();
+
+            return alerts;
+        }
+
+        public async Task<int> DeleteExpiredMessagesAsync()
+        {
+            var cutoff = DateTime.UtcNow.AddHours(-SearchWindowHours);
+            await using var db = await _dbFactory.CreateDbContextAsync();
+            // MessageDate from Telegram is UTC; also drop very old SyncedAt rows if date parsing was wrong
+            var deleted = await db.SocialTelegramMessages
+                .Where(m => m.MessageDate < cutoff)
+                .ExecuteDeleteAsync();
+
+            if (deleted > 0)
+                _logger.LogInformation("Deleted {Count} Telegram messages older than {Hours}h", deleted, SearchWindowHours);
+
+            return deleted;
         }
 
         /// <summary>HTML-safe full message with search terms highlighted.</summary>
@@ -957,6 +1124,10 @@ namespace CarShowroom.Helpers
                         _logger.LogInformation("Telegram auto-sync saved {Count} messages", saved);
                     else if (!ok)
                         _logger.LogDebug("Telegram auto-sync: {Msg}", msg);
+
+                    var purged = await svc.DeleteExpiredMessagesAsync();
+                    if (purged > 0)
+                        _logger.LogInformation("Telegram cleanup removed {Count} old messages", purged);
                 }
                 catch (Exception ex)
                 {

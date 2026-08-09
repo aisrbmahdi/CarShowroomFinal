@@ -10,6 +10,10 @@
     <p class="hint mb-2" id="social-last-sync" data-sync-text="@PersianDateHelper.ConvertToPersianDateTime(Model.LastSyncAt)">
         آخرین دریافت پیام از تلگرام: @PersianDateHelper.ConvertToPersianDateTime(Model.LastSyncAt)
         — @Model.MessageCount.ToString("N0") پیام ذخیره‌شده
+        @if (Model.LastSyncAt.Value < DateTime.Now.AddMinutes(-10))
+        {
+            <span class="text-warning"> · ممکن است آفلاین باشد (دادهٔ ذخیره‌شده)</span>
+        }
     </p>
 }
 
@@ -17,8 +21,8 @@
 {
     <p class="text-muted mt-3">
         @(hasQuery
-            ? "در ۷ روز اخیر نتیجه‌ای برای این عبارت یافت نشد."
-            : "هنوز پیامی از ۷ روز اخیر نیست. چند لحظه صبر کنید تا به‌روزرسانی خودکار انجام شود.")
+            ? "در ۲۴ ساعت اخیر نتیجه‌ای برای این عبارت یافت نشد."
+            : "هنوز پیامی از ۲۴ ساعت اخیر نیست. چند لحظه صبر کنید تا به‌روزرسانی خودکار انجام شود.")
     </p>
 }
 else
@@ -42,14 +46,14 @@ else
 
     @foreach (var m in Model.SearchResults)
     {
-        <div class="msg-card">
+        <div class="msg-card" data-msg-id="@m.Id">
             <div class="msg-ch">@(m.Channel?.Title ?? "کانال")</div>
             <div class="msg-text">@Html.Raw(TelegramSocialService.FormatMessageHtml(m.Text, Model.SearchQuery))</div>
             <div class="msg-meta">
                 <span class="msg-chip">@PersianDateHelper.ConvertToPersianDateTime(m.MessageDate)</span>
                 @if (!string.IsNullOrEmpty(m.ExtractedPhone))
                 {
-                    <span class="msg-chip">📞 @m.ExtractedPhone</span>
+                    <button type="button" class="msg-chip msg-action js-copy-phone" data-phone="@m.ExtractedPhone" title="کپی شماره">📞 @m.ExtractedPhone · کپی</button>
                 }
                 @if (!string.IsNullOrEmpty(m.ExtractedPrice))
                 {
@@ -63,6 +67,7 @@ else
                 {
                     <a class="msg-chip" href="https://t.me/@(m.Channel.Username)/@(m.TelegramMessageId)" target="_blank" rel="noopener">باز کردن در تلگرام</a>
                 }
+                <button type="button" class="msg-chip msg-action js-hide-msg" data-id="@m.Id">مخفی / فروخته</button>
             </div>
         </div>
     }
@@ -72,14 +77,14 @@ else
         <div class="msg-section-title">مرتبط (بخشی از کلمه‌ها)</div>
         @foreach (var m in Model.RelatedSearchResults)
         {
-            <div class="msg-card" style="opacity:.95;border-style:dashed;">
+            <div class="msg-card" style="opacity:.95;border-style:dashed;" data-msg-id="@m.Id">
                 <div class="msg-ch">@(m.Channel?.Title ?? "کانال")</div>
                 <div class="msg-text">@Html.Raw(TelegramSocialService.FormatMessageHtml(m.Text, Model.SearchQuery))</div>
                 <div class="msg-meta">
                     <span class="msg-chip">@PersianDateHelper.ConvertToPersianDateTime(m.MessageDate)</span>
                     @if (!string.IsNullOrEmpty(m.ExtractedPhone))
                     {
-                        <span class="msg-chip">📞 @m.ExtractedPhone</span>
+                        <button type="button" class="msg-chip msg-action js-copy-phone" data-phone="@m.ExtractedPhone" title="کپی شماره">📞 @m.ExtractedPhone · کپی</button>
                     }
                     @if (!string.IsNullOrEmpty(m.ExtractedPrice))
                     {
@@ -93,6 +98,7 @@ else
                     {
                         <a class="msg-chip" href="https://t.me/@(m.Channel.Username)/@(m.TelegramMessageId)" target="_blank" rel="noopener">باز کردن در تلگرام</a>
                     }
+                    <button type="button" class="msg-chip msg-action js-hide-msg" data-id="@m.Id">مخفی / فروخته</button>
                 </div>
             </div>
         }
