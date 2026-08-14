@@ -4,6 +4,7 @@ using CarShowroom.Models;
 
 namespace CarShowroom.Data
 {
+    /// <summary>EF Core context: showroom tables plus ASP.NET Identity.</summary>
     public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
     {
         public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options)

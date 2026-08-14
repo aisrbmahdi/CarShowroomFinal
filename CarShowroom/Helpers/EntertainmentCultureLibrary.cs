@@ -5,6 +5,7 @@ using CarShowroom.Models;
 
 namespace CarShowroom.Helpers
 {
+    /// <summary>Loads proverbs/culture JSON from App_Data/entertainment.</summary>
     public static class EntertainmentCultureLibrary
     {
         private static string? _contentRoot;

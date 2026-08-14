@@ -2,6 +2,7 @@ using System.Collections.Generic;
 
 namespace CarShowroom.Models
 {
+    /// <summary>One Iranian radio/TV channel with optional stream URLs.</summary>
     public class IranMediaChannel
     {
         public const string TelewebionWebBase = "https://telewebion.ir";

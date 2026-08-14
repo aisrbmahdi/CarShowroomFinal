@@ -6,6 +6,10 @@ using Microsoft.AspNetCore.Mvc.Authorization;
 using Microsoft.EntityFrameworkCore;
 using CarShowroom.Helpers;
 
+/// <summary>
+/// جهان خودرو (CarShowroom) — ASP.NET Core 8 MVC entry point.
+/// Wires SQL Server, Identity (login required by default), caches, ML, Telegram, and daily backup.
+/// </summary>
 var builder = WebApplication.CreateBuilder(args);
 
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");

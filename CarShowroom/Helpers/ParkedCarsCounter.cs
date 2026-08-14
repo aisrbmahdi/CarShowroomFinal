@@ -4,6 +4,7 @@ using Microsoft.Extensions.Caching.Memory;
 
 namespace CarShowroom.Helpers
 {
+    /// <summary>Cached count of cars with CarPositionId = 1 (پارکینگ).</summary>
     public interface IParkedCarsCounter
     {
         Task<int> GetCountAsync();

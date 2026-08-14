@@ -2,6 +2,7 @@ using System.Collections.Generic;
 
 namespace CarShowroom.Models
 {
+    /// <summary>Combined results for the dashboard search box.</summary>
     public class QuickSearchViewModel
     {
         public string Query { get; set; } = string.Empty;

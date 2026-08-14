@@ -3,6 +3,8 @@ using System.ComponentModel.DataAnnotations;
 
 namespace CarShowroom.Models
 {
+    /// <summary>Staff reminder with a due date. The browser polls for due items.</summary>
+    /// <summary>Staff reminder with a due date/time (stored as Gregorian DateTime).</summary>
     public class Note
     {
         public int Id { get; set; }

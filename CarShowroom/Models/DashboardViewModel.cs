@@ -3,6 +3,7 @@ using System.Collections.Generic;
 
 namespace CarShowroom.Models
 {
+    /// <summary>One month on a dashboard bar chart.</summary>
     public class DashboardMonthPoint
     {
         public string Label { get; set; } = string.Empty;
@@ -28,6 +29,7 @@ namespace CarShowroom.Models
         public int Count { get; set; }
     }
 
+    /// <summary>Home dashboard totals, charts, recent activity, and alerts.</summary>
     public class DashboardViewModel
     {
         public DateTime GeneratedAt { get; set; } = DateTime.Now;

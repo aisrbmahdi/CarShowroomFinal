@@ -3,6 +3,8 @@ using System.ComponentModel.DataAnnotations.Schema;
 
 namespace CarShowroom.Models
 {
+    /// <summary>Power of attorney (وکالت) for a customer and usually a specific car.</summary>
+    /// <summary>Power-of-attorney row: customer + chassis + type and dates.</summary>
     public class Document
     {
         [Key]

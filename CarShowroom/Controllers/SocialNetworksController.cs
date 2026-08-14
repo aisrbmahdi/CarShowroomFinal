@@ -5,6 +5,8 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace CarShowroom.Controllers
 {
+    /// <summary>Telegram follow: login, channel pick, message search, saved alerts.</summary>
+    /// <summary>Telegram follow: login, channel pick, message search, saved alerts.</summary>
     [Authorize]
     public class SocialNetworksController : Controller
     {
@@ -15,6 +17,7 @@ namespace CarShowroom.Controllers
             _telegram = telegram;
         }
 
+        /// <summary>Telegram home: connection status and last-window message search.</summary>
         [HttpGet]
         public async Task<IActionResult> Index(string? q)
         {

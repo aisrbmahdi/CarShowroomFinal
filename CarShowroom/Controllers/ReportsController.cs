@@ -15,6 +15,8 @@ using Microsoft.Extensions.Logging;
 
 namespace CarShowroom.Controllers
 {
+    /// <summary>Excel reports, business insights, and ML predictions.</summary>
+    /// <summary>Excel reports, business insights, and ML predictions.</summary>
     [Authorize]
     public class ReportsController : Controller
     {
@@ -40,6 +42,7 @@ namespace CarShowroom.Controllers
         }
 
         // ==================== صفحه اصلی گزارشات ====================
+        /// <summary>Report hub (sales, cars, customers, sold, insights, predictions).</summary>
         [HttpGet]
         public IActionResult Index()
         {

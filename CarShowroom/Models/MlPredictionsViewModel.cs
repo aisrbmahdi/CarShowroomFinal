@@ -3,6 +3,7 @@ using System.Collections.Generic;
 
 namespace CarShowroom.Models
 {
+    /// <summary>ML prediction dashboard: dwell-time estimates and 30-day outlook.</summary>
     public class MlPredictionsViewModel
     {
         public bool IsReady { get; set; }

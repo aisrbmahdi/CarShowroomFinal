@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace CarShowroom.Models
 {
+    /// <summary>Forms for creating and editing staff users.</summary>
     public class UserListItemViewModel
     {
         public string Id { get; set; } = string.Empty;

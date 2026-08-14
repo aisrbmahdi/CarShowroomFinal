@@ -13,6 +13,7 @@ using Microsoft.Extensions.Logging;
 
 namespace CarShowroom.Helpers
 {
+    /// <summary>Builds the entertainment home page and records game points.</summary>
     public interface IEntertainmentHubService
     {
         Task<EntertainmentHubViewModel> BuildHubAsync(string userId, string displayName);

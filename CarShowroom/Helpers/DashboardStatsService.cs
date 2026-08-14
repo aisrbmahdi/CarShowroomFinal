@@ -11,6 +11,7 @@ using Microsoft.Extensions.Caching.Memory;
 
 namespace CarShowroom.Helpers
 {
+    /// <summary>Cached home-dashboard totals, month comparisons, and alerts.</summary>
     public interface IDashboardStatsService
     {
         Task<DashboardViewModel> GetAsync(bool forceRefresh = false);

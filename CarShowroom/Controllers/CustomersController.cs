@@ -11,6 +11,8 @@ using System.Threading.Tasks;
 
 namespace CarShowroom.Controllers
 {
+    /// <summary>Customers (seller/buyer) and their cars. Writes require Admin or Manager.</summary>
+    /// <summary>Customers (seller/buyer) and their cars. Writes require Admin or Manager.</summary>
     [Authorize]
     public class CustomersController : Controller
     {

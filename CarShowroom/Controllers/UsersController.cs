@@ -8,6 +8,9 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CarShowroom.Controllers
 {
+    /// <summary>Staff accounts. Only Admin. The jahankhodro user cannot be deleted.</summary>
+    /// <summary>Staff accounts. Only Admin. The jahankhodro user cannot be deleted.</summary>
+    /// <summary>Staff accounts. Only Admin. The jahankhodro user cannot be deleted.</summary>
     [Authorize(Roles = AppRoles.Admin)]
     public class UsersController : Controller
     {
@@ -24,6 +27,7 @@ namespace CarShowroom.Controllers
             _roleManager = roleManager;
         }
 
+        /// <summary>Staff list with roles.</summary>
         public async Task<IActionResult> Index()
         {
             var users = await _userManager.Users
@@ -50,6 +54,7 @@ namespace CarShowroom.Controllers
         }
 
         [HttpGet]
+        /// <summary>Form to create a staff account and assign a role.</summary>
         public IActionResult Create()
         {
             LoadRoleOptions(AppRoles.User);

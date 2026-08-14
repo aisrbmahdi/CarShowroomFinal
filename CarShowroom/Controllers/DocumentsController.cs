@@ -12,6 +12,7 @@ using CarShowroom.Helpers;
 
 namespace CarShowroom.Controllers
 {
+    /// <summary>Power-of-attorney documents linked to a customer and a chassis number.</summary>
     [Authorize]
     public class DocumentsController : Controller
     {

@@ -1,5 +1,7 @@
 ﻿namespace CarShowroom.Models
 {
+    /// <summary>Broker / intermediary shown on a car.</summary>
+    /// <summary>Broker / intermediary shown on a car.</summary>
     public class Agent
     {
         public int Id { get; set; }

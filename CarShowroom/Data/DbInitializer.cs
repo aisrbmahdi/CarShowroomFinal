@@ -5,6 +5,10 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CarShowroom.Data
 {
+    /// <summary>
+    /// Runs migrations, seeds roles and the default admin (jahankhodro),
+    /// and backfills SoldAt / CustomerCar on smaller databases.
+    /// </summary>
     public static class DbInitializer
     {
         public static async Task InitializeAsync(IServiceProvider serviceProvider)

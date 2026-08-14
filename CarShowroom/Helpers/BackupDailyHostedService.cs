@@ -1,43 +1,53 @@
-using System;
-using System.Threading;
-using System.Threading.Tasks;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Logging;
-
 namespace CarShowroom.Helpers
 {
     /// <summary>
-    /// Runs while the web app is running; triggers daily overwrite backup at the configured local time.
+    /// Background worker: once per day at Backup:DailyTime, overwrite CarShowroom-daily.bak.
     /// </summary>
     public class BackupDailyHostedService : BackgroundService
     {
-        private readonly IServiceScopeFactory _scopeFactory;
+        private readonly IServiceScopeFactory _scopes;
+        private readonly IConfiguration _config;
         private readonly ILogger<BackupDailyHostedService> _logger;
+        private DateTime _lastRunDate = DateTime.MinValue;
 
-        public BackupDailyHostedService(IServiceScopeFactory scopeFactory, ILogger<BackupDailyHostedService> logger)
+        public BackupDailyHostedService(
+            IServiceScopeFactory scopes,
+            IConfiguration config,
+            ILogger<BackupDailyHostedService> logger)
         {
-            _scopeFactory = scopeFactory;
+            _scopes = scopes;
+            _config = config;
             _logger = logger;
         }
 
         protected override async Task ExecuteAsync(CancellationToken stoppingToken)
         {
-            // Small delay so the app finishes starting
-            try { await Task.Delay(TimeSpan.FromSeconds(20), stoppingToken); }
-            catch (OperationCanceledException) { return; }
-
             while (!stoppingToken.IsCancellationRequested)
             {
                 try
                 {
-                    using var scope = _scopeFactory.CreateScope();
+                    await Task.Delay(TimeSpan.FromMinutes(1), stoppingToken);
+                    if (!_config.GetValue("Backup:AutoDaily", true))
+                        continue;
+
+                    var timeText = _config["Backup:DailyTime"] ?? "23:00";
+                    if (!TimeSpan.TryParse(timeText, out var due))
+                        due = new TimeSpan(23, 0, 0);
+
+                    var now = DateTime.Now;
+                    if (now.Date == _lastRunDate.Date)
+                        continue;
+                    if (now.TimeOfDay < due)
+                        continue;
+
+                    using var scope = _scopes.CreateScope();
                     var backup = scope.ServiceProvider.GetRequiredService<IBackupService>();
-                    var (ok, message) = await backup.TryRunDailyBackupIfDueAsync(stoppingToken);
-                    if (ok)
-                        _logger.LogInformation("Daily backup succeeded: {Message}", message);
-                    else if (message is not ("غیرفعال" or "امروز انجام شده" or "هنوز به ساعت نرسیده"))
-                        _logger.LogWarning("Daily backup skipped/failed: {Message}", message);
+                    var result = await backup.RunDailyBackupAsync();
+                    _lastRunDate = now;
+                    if (result.Ok)
+                        _logger.LogInformation("Daily backup: {Message}", result.Message);
+                    else
+                        _logger.LogWarning("Daily backup failed: {Message}", result.Message);
                 }
                 catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
                 {
@@ -47,9 +57,6 @@ namespace CarShowroom.Helpers
                 {
                     _logger.LogError(ex, "Daily backup worker error");
                 }
-
-                try { await Task.Delay(TimeSpan.FromMinutes(1), stoppingToken); }
-                catch (OperationCanceledException) { break; }
             }
         }
     }

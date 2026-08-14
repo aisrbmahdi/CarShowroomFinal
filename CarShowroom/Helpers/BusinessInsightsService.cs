@@ -11,6 +11,7 @@ using Microsoft.Extensions.Caching.Memory;
 
 namespace CarShowroom.Helpers
 {
+    /// <summary>Business insights: capacity, targets, slow stock, and simple forecasts.</summary>
     public interface IBusinessInsightsService
     {
         Task<BusinessInsightsViewModel> GetAsync(InsightQuery query, bool forceRefresh = false);

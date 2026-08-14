@@ -5,6 +5,11 @@ using System.ComponentModel.DataAnnotations.Schema;
 
 namespace CarShowroom.Models
 {
+    /// <summary>Showroom car. Primary key is the chassis number.</summary>
+    /// <summary>
+    /// Inventory vehicle. Primary key is chassis number.
+    /// Position 1 = in parking, 2 = exited; SoldAt is set on exit.
+    /// </summary>
     public class Car
     {
         [Key]

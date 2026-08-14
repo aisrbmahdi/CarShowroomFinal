@@ -14,6 +14,8 @@ namespace CarShowroom.Models
         Buyer = 2
     }
 
+    /// <summary>Seller or buyer. National code is indexed but not unique (repeat visits allowed).</summary>
+    /// <summary>Seller or buyer. National code is indexed but not unique (repeat visits).</summary>
     public class Customer
     {
         [Key]

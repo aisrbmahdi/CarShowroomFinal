@@ -485,3 +485,14 @@ $RECYCLE.BIN/
 
 # Telegram session secrets
 CarShowroom/App_Data/telegram/
+
+# Local build drop folders (do not push)
+CarShowroom/_build24h/
+CarShowroom/_buildsocial/
+_build24h/
+_buildsocial/
+
+# SQL backups and trained ML binaries
+*.bak
+CarShowroom/App_Data/ml/*.zip
+CarShowroom/App_Data/ml/*.bin

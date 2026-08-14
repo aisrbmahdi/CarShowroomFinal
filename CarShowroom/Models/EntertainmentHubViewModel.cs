@@ -2,6 +2,7 @@ using System.Collections.Generic;
 
 namespace CarShowroom.Models
 {
+    /// <summary>Entertainment home: points, streak, tips, and game shortcuts.</summary>
     public class EntertainmentHubViewModel
     {
         public int TotalPoints { get; set; }

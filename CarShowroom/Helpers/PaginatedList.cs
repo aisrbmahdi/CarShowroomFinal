@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CarShowroom.Helpers
 {
+    /// <summary>One page of a filtered IQueryable, plus optional key-then-load for heavy Includes.</summary>
     public class PaginatedList<T> : List<T>
     {
         public int PageIndex { get; }

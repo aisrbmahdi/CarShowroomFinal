@@ -7,6 +7,7 @@ using WTelegram;
 
 namespace CarShowroom.Helpers
 {
+    /// <summary>Telegram MTProto client: login, channel list, message search, background sync.</summary>
     public interface ITelegramSocialService
     {
         Task<SocialNetworksIndexViewModel> GetStatusAsync();

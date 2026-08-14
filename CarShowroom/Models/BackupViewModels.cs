@@ -1,5 +1,8 @@
 namespace CarShowroom.Models
 {
+    /// <summary>
+    /// Admin backup page: folder, daily schedule, and existing .bak files.
+    /// </summary>
     public class BackupPageViewModel
     {
         public string FolderPath { get; set; } = string.Empty;
@@ -16,6 +19,7 @@ namespace CarShowroom.Models
         public bool LastDailyBackupOk { get; set; }
     }
 
+    /// <summary>One SQL Server backup file listed on the admin page.</summary>
     public class BackupFileItem
     {
         public string FileName { get; set; } = string.Empty;
@@ -23,18 +27,5 @@ namespace CarShowroom.Models
         public long SizeBytes { get; set; }
         public DateTime CreatedAt { get; set; }
         public string SizeDisplay { get; set; } = string.Empty;
-        public bool IsDaily { get; set; }
-    }
-
-    public class BackupSettingsDto
-    {
-        public string FolderPath { get; set; } = @"D:\CarShowroomBackups";
-        public bool AutoDailyEnabled { get; set; } = true;
-        /// <summary>Local time HH:mm</summary>
-        public string DailyTime { get; set; } = "23:00";
-        public string? LastDailyRunDate { get; set; }
-        public string? LastDailyBackupAt { get; set; }
-        public string? LastDailyBackupMessage { get; set; }
-        public bool LastDailyBackupOk { get; set; }
     }
 }

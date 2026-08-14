@@ -4,6 +4,8 @@ using System.ComponentModel.DataAnnotations.Schema;
 
 namespace CarShowroom.Models
 {
+    /// <summary>Seller or buyer link between one customer and one car (many-to-many).</summary>
+    /// <summary>Link between a customer and a car as Seller or Buyer (many-to-many).</summary>
     public class CustomerCar
     {
         public int Id { get; set; }

@@ -3,6 +3,7 @@ using CarShowroom.Models;
 
 namespace CarShowroom.Helpers
 {
+    /// <summary>Static catalog of Iranian radio/TV stream pages used by Entertainment.</summary>
     public static class IranMediaCatalog
     {
         public const string TelewebionWebBase = IranMediaChannel.TelewebionWebBase;

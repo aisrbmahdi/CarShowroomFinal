@@ -2,6 +2,7 @@ using Microsoft.Extensions.Caching.Memory;
 
 namespace CarShowroom.Helpers
 {
+    /// <summary>Short-lived cache for COUNT(*) on list screens.</summary>
     public interface IListCountCache
     {
         Task<int> GetOrCreateAsync(string key, Func<Task<int>> factory, int seconds = 45);

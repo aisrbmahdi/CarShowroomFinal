@@ -13,6 +13,10 @@ using System.Threading.Tasks;
 
 namespace CarShowroom.Controllers
 {
+    /// <summary>
+    /// Car inventory. Chassis number is the primary key.
+    /// Create/edit/delete and parking toggle require Admin or Manager.
+    /// </summary>
     [Authorize]
     public class CarsController : Controller
     {
@@ -30,6 +34,7 @@ namespace CarShowroom.Controllers
             _cache = cache;
         }
 
+        /// <summary>Paged car list with search by chassis, plate, or name.</summary>
         public async Task<IActionResult> Index(string searchString, int page = 1)
         {
             ViewBag.parkedCars = await _parkedCarsCounter.GetCountAsync();
@@ -68,6 +73,7 @@ namespace CarShowroom.Controllers
         }
 
         // GET: Cars/Details/5
+        /// <summary>Car details including linked customers.</summary>
         public async Task<IActionResult> Details(string id)
         {
             if (string.IsNullOrEmpty(id))
@@ -89,6 +95,7 @@ namespace CarShowroom.Controllers
         }
 
         // GET: Cars/Create
+        /// <summary>Empty create form (Admin/Manager).</summary>
         [Authorize(Roles = AppRoles.CanManageData)]
         public IActionResult Create()
         {
@@ -97,6 +104,7 @@ namespace CarShowroom.Controllers
         }
 
         // POST: Cars/Create
+        /// <summary>Saves a new car. Persian entry date is converted to Gregorian.</summary>
         [HttpPost]
         [ValidateAntiForgeryToken]
         [Authorize(Roles = AppRoles.CanManageData)]
@@ -135,7 +143,8 @@ namespace CarShowroom.Controllers
             return View(car);
         }
 
-        // GET: Cars/Edit/5
+        // GET: Cars/Edit
+        /// <summary>Edit form for an existing car.</summary>
         [Authorize(Roles = AppRoles.CanManageData)]
         public async Task<IActionResult> Edit(string id)
         {
@@ -150,7 +159,8 @@ namespace CarShowroom.Controllers
             return View(car);
         }
 
-        // POST: Cars/Edit/5
+        // POST: Cars/Edit
+        /// <summary>Saves car edits, including Persian entry date.</summary>
         [HttpPost]
         [ValidateAntiForgeryToken]
         [Authorize(Roles = AppRoles.CanManageData)]
@@ -206,7 +216,8 @@ namespace CarShowroom.Controllers
             return View(car);
         }
 
-        // GET: Cars/Delete/5
+        // GET: Cars/Delete
+        /// <summary>Confirm delete. Blocked while documents or customers are still linked.</summary>
         [Authorize(Roles = AppRoles.CanManageData)]
         public async Task<IActionResult> Delete(string id)
         {
@@ -252,7 +263,8 @@ namespace CarShowroom.Controllers
             return View(car);
         }
 
-        // POST: Cars/Delete/5
+        // POST: Cars/Delete
+        /// <summary>Deletes the car after the confirm page.</summary>
         [HttpPost, ActionName("Delete")]
         [ValidateAntiForgeryToken]
         [Authorize(Roles = AppRoles.CanManageData)]
@@ -296,6 +308,12 @@ namespace CarShowroom.Controllers
             }
         }
 
+        /// <summary>
+        /// Switches پارکینگ ↔ خروج. Sets <see cref="Car.SoldAt"/> when the car leaves.
+        /// </summary>
+        /// <summary>
+        /// Switches پارکینگ ↔ خروج. Sets <see cref="Car.SoldAt"/> when the car leaves.
+        /// </summary>
         [Authorize(Roles = AppRoles.CanManageData)]
         public async Task<IActionResult> ToggleParking(string id)
         {
@@ -334,6 +352,7 @@ namespace CarShowroom.Controllers
             return RedirectToAction(nameof(Index));
         }
 
+        /// <summary>Creates an agent (broker) from the car form via AJAX, or returns the existing id.</summary>
         [HttpPost]
         [ValidateAntiForgeryToken]
         [Authorize(Roles = AppRoles.CanManageData)]

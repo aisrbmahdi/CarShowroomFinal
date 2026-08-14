@@ -1,5 +1,6 @@
 namespace CarShowroom.Models
 {
+    /// <summary>Telegram social page: login state, channels, and search hits.</summary>
     public class SocialNetworksIndexViewModel
     {
         public bool HasCredentials { get; set; }

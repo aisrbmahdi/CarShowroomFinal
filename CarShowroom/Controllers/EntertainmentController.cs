@@ -15,6 +15,8 @@ using Microsoft.Extensions.Logging;
 
 namespace CarShowroom.Controllers
 {
+    /// <summary>Staff entertainment: news, radio/TV, games, language, scores.</summary>
+    /// <summary>Staff entertainment: news, radio/TV, games, language, scores.</summary>
     [Authorize]
     public class EntertainmentController : Controller
     {

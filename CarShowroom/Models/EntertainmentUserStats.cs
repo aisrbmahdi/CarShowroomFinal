@@ -3,6 +3,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace CarShowroom.Models
 {
+    /// <summary>Points, streak, and game scores per logged-in staff user.</summary>
     public class EntertainmentUserStats
     {
         [Key]

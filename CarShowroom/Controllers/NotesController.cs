@@ -10,6 +10,7 @@ using System.Threading.Tasks;
 
 namespace CarShowroom.Controllers
 {
+    /// <summary>Due-date notes with browser reminders. Persian date/time on the forms.</summary>
     [Authorize]
     public class NotesController : Controller
     {
@@ -51,6 +52,7 @@ namespace CarShowroom.Controllers
             catch { return null; }
         }
 
+        /// <summary>Note list: today (default), future, past, or all.</summary>
         public async Task<IActionResult> Index(bool future = false, bool past = false, bool all = false, int page = 1)
         {
             var query = _context.Notes.AsNoTracking();
@@ -217,6 +219,7 @@ namespace CarShowroom.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
+        /// <summary>Notes due today (used by the browser reminder script).</summary>
         public async Task<IActionResult> GetDueNotes()
         {
             var now = DateTime.Now;

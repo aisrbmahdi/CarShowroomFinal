@@ -3,6 +3,7 @@ using System.Globalization;
 
 namespace CarShowroom.Helpers
 {
+    /// <summary>Jalali (Persian) ↔ Gregorian helpers for form fields and lists.</summary>
     public static class PersianDateHelper
     {
         private static readonly PersianCalendar pc = new PersianCalendar();

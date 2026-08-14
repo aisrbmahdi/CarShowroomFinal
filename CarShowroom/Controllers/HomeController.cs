@@ -12,6 +12,10 @@ using OfficeOpenXml.Style;
 
 namespace CarShowroom.Controllers
 {
+    /// <summary>
+    /// Dashboard, login/logout, and quick search.
+    /// Identity cookie is issued here; public registration is not used.
+    /// </summary>
     public class HomeController : Controller
     {
         private readonly ILogger<HomeController> _logger;
@@ -37,6 +41,8 @@ namespace CarShowroom.Controllers
             ExcelPackage.License.SetNonCommercialPersonal("CarShowroom");
         }
 
+        /// <summary>Dashboard. Uses cache when possible; otherwise shows a shell and loads stats in the background.</summary>
+        /// <summary>Dashboard. Uses cache; first load after restart fills stats in the background.</summary>
         public async Task<IActionResult> Index(bool refresh = false)
         {
             var today = DateTime.Today;
@@ -70,6 +76,7 @@ namespace CarShowroom.Controllers
             return View(new DashboardViewModel { GeneratedAt = DateTime.Now });
         }
 
+        /// <summary>JSON ping used by the dashboard after a cold cache.</summary>
         [HttpGet]
         public async Task<IActionResult> DashboardData()
         {
@@ -297,6 +304,7 @@ namespace CarShowroom.Controllers
         /// جستجوی سریع در خودرو، مشتری، سند و یادداشت
         /// </summary>
         [HttpGet]
+        /// <summary>One search box across cars, customers, documents, and notes.</summary>
         public async Task<IActionResult> QuickSearch(string? q)
         {
             var model = new QuickSearchViewModel
@@ -419,6 +427,7 @@ namespace CarShowroom.Controllers
 
         [AllowAnonymous]
         [HttpGet]
+        /// <summary>Custom login page (Identity cookie). Registration is not offered here.</summary>
         public IActionResult Login(string? returnUrl = null)
         {
             if (User.Identity?.IsAuthenticated == true)
@@ -481,6 +490,7 @@ namespace CarShowroom.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
+        /// <summary>Signs the user out and returns to login.</summary>
         public async Task<IActionResult> Logout()
         {
             await _signInManager.SignOutAsync();

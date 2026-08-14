@@ -1,5 +1,7 @@
 ﻿namespace CarShowroom.Models
 {
+    /// <summary>وکالت کاری or وکالت قطعی.</summary>
+    /// <summary>Lookup: وکالت کاری or وکالت قطعی.</summary>
     public class PowerOfAttorneyType
     {
         public int Id { get; set; }
