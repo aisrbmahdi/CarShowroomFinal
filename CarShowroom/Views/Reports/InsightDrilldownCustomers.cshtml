@@ -1,4 +1,4 @@
-@model List<CarShowroom.Models.Customer>
+@model List<Customer>
 @{
     ViewData["Title"] = ViewBag.TitleText ?? "مشتریان خاموش";
     var range = ViewBag.BackRange as string ?? "6";
@@ -36,7 +36,7 @@
                     <tr style="cursor:pointer;" onclick="location.href='@Url.Action("Details", "Customers", new { id = c.Id })'">
                         <td>@c.FirstName @c.LastName</td>
                         <td dir="ltr">@c.NationalCode</td>
-                        <td>@(c.Type == CarShowroom.Models.CustomerType.Buyer ? "خریدار" : "فروشنده")</td>
+                        <td>@(c.Type == CustomerType.Buyer ? "خریدار" : "فروشنده")</td>
                         <td dir="ltr">@(c.PhoneNumber ?? "—")</td>
                     </tr>
                 }

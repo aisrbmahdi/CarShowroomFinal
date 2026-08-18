@@ -1,4 +1,4 @@
-﻿using CarShowroom.Data;
+﻿using CarShowroom.Application.Abstractions;
 using CarShowroom.Models;
 using CarShowroom.Helpers;
 using Microsoft.AspNetCore.Authorization;
@@ -20,12 +20,12 @@ namespace CarShowroom.Controllers
     [Authorize]
     public class CarsController : Controller
     {
-        private readonly ApplicationDbContext _context;
+        private readonly IApplicationDbContext _context;
         private readonly IParkedCarsCounter _parkedCarsCounter;
         private readonly IMemoryCache _cache;
 
         public CarsController(
-            ApplicationDbContext context,
+            IApplicationDbContext context,
             IParkedCarsCounter parkedCarsCounter,
             IMemoryCache cache)
         {

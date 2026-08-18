@@ -1,4 +1,4 @@
-﻿using CarShowroom.Data;
+﻿using CarShowroom.Application.Abstractions;
 using CarShowroom.Models;
 using CarShowroom.Helpers;
 using Microsoft.AspNetCore.Authorization;
@@ -14,10 +14,10 @@ namespace CarShowroom.Controllers
     [Authorize]
     public class NotesController : Controller
     {
-        private readonly ApplicationDbContext _context;
+        private readonly IApplicationDbContext _context;
         private readonly IListCountCache _countCache;
 
-        public NotesController(ApplicationDbContext context, IListCountCache countCache)
+        public NotesController(IApplicationDbContext context, IListCountCache countCache)
         {
             _context = context;
             _countCache = countCache;

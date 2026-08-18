@@ -1,7 +1,7 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using CarShowroom.Data;
+using CarShowroom.Application.Abstractions;
 using CarShowroom.Models;
 using CarShowroom.Helpers;
 using System;
@@ -20,14 +20,14 @@ namespace CarShowroom.Controllers
     [Authorize]
     public class ReportsController : Controller
     {
-        private readonly ApplicationDbContext _context;
+        private readonly IApplicationDbContext _context;
         private readonly ILogger<ReportsController> _logger;
         private readonly IBusinessInsightsService _insights;
         private readonly IMlPredictionService _ml;
         private readonly IServiceScopeFactory _scopeFactory;
 
         public ReportsController(
-            ApplicationDbContext context,
+            IApplicationDbContext context,
             ILogger<ReportsController> logger,
             IBusinessInsightsService insights,
             IMlPredictionService ml,

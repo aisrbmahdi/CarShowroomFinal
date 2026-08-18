@@ -510,7 +510,12 @@
                     </div>
                     <div class="col-md-6">
                         <label class="form-label" style="font-size:.8rem;">کارگزار</label>
-                        <select class="form-select form-select-sm" name="AgentId" asp-items="Model.WhatIf.Agents"></select>
+                        <select class="form-select form-select-sm" name="AgentId">
+                            @foreach (var a in Model.WhatIf.Agents)
+                            {
+                                <option value="@a.Value">@a.Text</option>
+                            }
+                        </select>
                     </div>
                     <div class="col-md-6 d-flex align-items-end">
                         <button type="submit" class="btn btn-sm btn-primary w-100"><i class="bi bi-search"></i> ببین چه می‌شود</button>

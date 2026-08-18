@@ -1,7 +1,7 @@
 ﻿using System.Diagnostics;
 using System.IO;
 using CarShowroom.Models;
-using CarShowroom.Data;
+using CarShowroom.Application.Abstractions;
 using CarShowroom.Helpers;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Identity;
@@ -21,14 +21,14 @@ namespace CarShowroom.Controllers
         private readonly ILogger<HomeController> _logger;
         private readonly UserManager<ApplicationUser> _userManager;
         private readonly SignInManager<ApplicationUser> _signInManager;
-        private readonly ApplicationDbContext _context;
+        private readonly IApplicationDbContext _context;
         private readonly IDashboardStatsService _dashboardStats;
         private readonly IServiceScopeFactory _scopeFactory;
 
         public HomeController(ILogger<HomeController> logger,
                               UserManager<ApplicationUser> userManager,
                               SignInManager<ApplicationUser> signInManager,
-                              ApplicationDbContext context,
+                              IApplicationDbContext context,
                               IDashboardStatsService dashboardStats,
                               IServiceScopeFactory scopeFactory)
         {

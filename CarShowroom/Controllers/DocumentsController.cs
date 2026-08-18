@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
-using CarShowroom.Data;
+using CarShowroom.Application.Abstractions;
 using CarShowroom.Models;
 using CarShowroom.Helpers;
 
@@ -16,10 +16,10 @@ namespace CarShowroom.Controllers
     [Authorize]
     public class DocumentsController : Controller
     {
-        private readonly ApplicationDbContext _context;
+        private readonly IApplicationDbContext _context;
         private readonly IListCountCache _countCache;
 
-        public DocumentsController(ApplicationDbContext context, IListCountCache countCache)
+        public DocumentsController(IApplicationDbContext context, IListCountCache countCache)
         {
             _context = context;
             _countCache = countCache;

@@ -1,0 +1,230 @@
+PATH: D:\14050421\CarShowroomFinal\CarShowroom\Views\Backup\Index.cshtml
+
+@model CarShowroom.Models.BackupPageViewModel
+@{
+    ViewData["Title"] = "پشتیبان‌گیری";
+}
+
+<link rel="stylesheet" href="~/css/backup.css" asp-append-version="true" />
+
+<div class="container mt-4 bk-page">
+    <div class="bk-hero">
+        <h1><i class="bi bi-shield-check"></i> پشتیبان‌گیری دیتابیس</h1>
+        <p>ذخیره امن اطلاعات نمایشگاه — مسیر را انتخاب کنید، خودکار روزانه فعال باشد</p>
+        <div class="bk-hero-meta">
+            <span class="bk-chip"><i class="bi bi-database"></i> @Model.DatabaseName</span>
+            <span class="bk-chip"><i class="bi bi-person-lock"></i> فقط مدیر سیستم</span>
+            @if (Model.AutoDailyEnabled)
+            {
+                <span class="bk-chip"><i class="bi bi-clock"></i> خودکار @Model.DailyTime</span>
+            }
+        </div>
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(Model.StatusMessage))
+    {
+        <div class="alert @(Model.StatusOk ? "alert-success" : "alert-danger") border-0 shadow-sm">@Model.StatusMessage</div>
+    }
+
+    <div class="bk-card bk-guide">
+        <h3><i class="bi bi-mortarboard"></i> آموزش سریع</h3>
+        <details open>
+            <summary>از کجا شروع کنم؟ (۳ قدم)</summary>
+            <div class="bk-guide-body">
+                <ol>
+                    <li><span class="bk-step-num">۱</span> روی «انتخاب پوشه» بزنید و درایو/پوشه را انتخاب کنید، بعد «انتخاب این پوشه» و در نهایت «ذخیره مسیر».</li>
+                    <li><span class="bk-step-num">۲</span> پشتیبان خودکار را روشن کنید و ساعت را بگذارید (مثلاً ۲۳:۰۰). هر روز همان فایل بازنویسی می‌شود.</li>
+                    <li><span class="bk-step-num">۳</span> برای اطمینان، یک‌بار «بازنویسی فایل روزانه الآن» یا «پشتیبان جدید» را تست کنید.</li>
+                </ol>
+            </div>
+        </details>
+        <details>
+            <summary>پشتیبان خودکار روزانه چیست؟</summary>
+            <div class="bk-guide-body">
+                <p>هر روز در ساعت مشخص‌شده، برنامه یک فایل ثابت می‌سازد:</p>
+                <p dir="ltr"><code>@Model.DailyFileName</code></p>
+                <ul>
+                    <li>روی فایل روز قبل <strong>بازنویسی</strong> می‌شود تا فضای دیسک زیاد نشود.</li>
+                    <li>برنامه باید روشن باشد (در Visual Studio یا به‌صورت سرویس ویندوز).</li>
+                    <li>اگر شب سیستم خاموش باشد، با روشن شدن بعد از آن ساعت، همان روز یک‌بار اجرا می‌شود.</li>
+                </ul>
+            </div>
+        </details>
+        <details>
+            <summary>تفاوت «پشتیبان جدید» و «بازنویسی روزانه»</summary>
+            <div class="bk-guide-body">
+                <ul>
+                    <li><strong>پشتیبان جدید:</strong> فایل جدا با تاریخ و ساعت — برای آرشیو یا قبل از تغییر مهم.</li>
+                    <li><strong>بازنویسی روزانه:</strong> همان فایل روزانه را همین الان به‌روز می‌کند.</li>
+                </ul>
+            </div>
+        </details>
+        <details>
+            <summary>اگر خطا گرفتید (دسترسی SQL Server)</summary>
+            <div class="bk-guide-body">
+                <p>فایل را سرویس SQL Server می‌نویسد، نه خود مرورگر. اگر پیام خطا دیدید:</p>
+                <ul>
+                    <li>پوشه‌ای روی دیسک محلی انتخاب کنید (مثلاً <span dir="ltr">D:\CarShowroomBackups</span>).</li>
+                    <li>به اکانت سرویس SQL Server اجازهٔ نوشتن در آن پوشه بدهید.</li>
+                    <li>پوشه را از قبل بسازید و یک‌بار دستی تست کنید.</li>
+                </ul>
+            </div>
+        </details>
+        <details>
+            <summary>دانلود و نگه‌داری</summary>
+            <div class="bk-guide-body">
+                <ul>
+                    <li>از لیست پایین می‌توانید فایل را دانلود کنید و روی فلش/هارد دیگر کپی کنید.</li>
+                    <li>پیشنهاد: هفته‌ای یک‌بار یک «پشتیبان جدید» بگیرید و جایی غیر از همین سیستم نگه دارید.</li>
+                </ul>
+            </div>
+        </details>
+    </div>
+
+    <div class="bk-card">
+        <h3><i class="bi bi-folder2-open"></i> مسیر ذخیره</h3>
+        <form asp-action="SaveFolder" method="post" id="folderForm">
+            @Html.AntiForgeryToken()
+            <label class="form-label small" for="folderPath">پوشه پشتیبان روی همین سیستم</label>
+            <div class="bk-path-row">
+                <input type="text" class="form-control" id="folderPath" name="folderPath"
+                       value="@Model.FolderPath" placeholder="D:\CarShowroomBackups" dir="ltr" readonly />
+                <button type="button" class="btn btn-outline-primary" id="btnBrowse">
+                    <i class="bi bi-folder-symlink"></i> انتخاب پوشه
+                </button>
+                <button type="submit" class="btn btn-primary">ذخیره مسیر</button>
+            </div>
+        </form>
+        <p class="bk-hint">مسیر را با دکمهٔ «انتخاب پوشه» مشخص کنید. در صورت نیاز می‌توانید بعداً دستی هم ویرایش کنید (دوبار روی کادر کلیک کنید).</p>
+    </div>
+
+    <div class="bk-card">
+        <h3><i class="bi bi-clock-history"></i> پشتیبان خودکار روزانه</h3>
+        <form asp-action="SaveAuto" method="post" class="row g-3 align-items-end">
+            @Html.AntiForgeryToken()
+            <div class="col-md-4">
+                <div class="form-check form-switch">
+                    <input class="form-check-input" type="checkbox" id="autoDailyEnabled" name="autoDailyEnabled" value="true"
+                           @(Model.AutoDailyEnabled ? "checked" : "") />
+                    <label class="form-check-label" for="autoDailyEnabled">فعال باشد</label>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label small" for="dailyTime">ساعت اجرا</label>
+                <input type="time" class="form-control" id="dailyTime" name="dailyTime" value="@Model.DailyTime" dir="ltr" />
+            </div>
+            <div class="col-md-4">
+                <button type="submit" class="btn btn-outline-primary w-100">ذخیره تنظیمات</button>
+            </div>
+        </form>
+        <p class="bk-hint">فایل روزانه: <code dir="ltr">@Model.DailyFileName</code></p>
+        @if (!string.IsNullOrWhiteSpace(Model.LastDailyBackupAt))
+        {
+            <p class="small mt-2 mb-0 @(Model.LastDailyBackupOk ? "text-success" : "text-danger")">
+                آخرین خودکار: @Model.LastDailyBackupAt — @Model.LastDailyBackupMessage
+            </p>
+        }
+    </div>
+
+    <div class="bk-card">
+        <h3><i class="bi bi-cloud-arrow-down"></i> تهیه پشتیبان الآن</h3>
+        <div class="bk-actions">
+            <form asp-action="Create" method="post">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="btn btn-primary"
+                        onclick="this.disabled=true; this.form.submit();">
+                    <i class="bi bi-plus-circle"></i> پشتیبان جدید (با تاریخ)
+                </button>
+            </form>
+            <form asp-action="CreateDailyOverwrite" method="post">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="btn btn-outline-secondary"
+                        onclick="this.disabled=true; this.form.submit();">
+                    <i class="bi bi-arrow-repeat"></i> بازنویسی فایل روزانه
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <div class="bk-card">
+        <h3><i class="bi bi-files"></i> فایل‌های موجود</h3>
+        @if (Model.Files.Count == 0)
+        {
+            <p class="text-muted small mb-0">هنوز فایلی در این مسیر نیست.</p>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>نام فایل</th>
+                            <th>تاریخ</th>
+                            <th>حجم</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    @foreach (var f in Model.Files)
+                    {
+                        <tr>
+                            <td dir="ltr" class="small">
+                                @if (f.IsDaily)
+                                {
+                                    <span class="bk-badge-daily">روزانه</span>
+                                }
+                                @f.FileName
+                            </td>
+                            <td class="small">@f.CreatedAt.ToString("yyyy/MM/dd HH:mm")</td>
+                            <td class="small">@f.SizeDisplay</td>
+                            <td class="text-end text-nowrap">
+                                <a class="btn btn-sm btn-outline-secondary" asp-action="Download" asp-route-file="@f.FileName">دانلود</a>
+                                <form asp-action="Delete" method="post" class="d-inline"
+                                      onsubmit="return confirm('این فایل پشتیبان حذف شود؟');">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="file" value="@f.FileName" />
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">حذف</button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>
+
+<div class="bk-modal-backdrop" id="folderModal" aria-hidden="true">
+    <div class="bk-modal" role="dialog" aria-modal="true" aria-labelledby="folderModalTitle">
+        <div class="bk-modal-head">
+            <h4 id="folderModalTitle"><i class="bi bi-folder2"></i> انتخاب پوشه</h4>
+            <button type="button" class="btn btn-sm btn-light" id="btnCloseModal"><i class="bi bi-x-lg"></i></button>
+        </div>
+        <div class="bk-modal-path" id="browsePathLabel">درایوها</div>
+        <div class="bk-modal-err" id="browseError" hidden></div>
+        <div class="bk-modal-list" id="browseList">
+            <div class="bk-modal-empty">در حال بارگذاری…</div>
+        </div>
+        <div class="bk-modal-foot">
+            <button type="button" class="btn btn-outline-secondary btn-sm" id="btnBrowseUp" disabled>
+                <i class="bi bi-arrow-up"></i> پوشه بالاتر
+            </button>
+            <div class="d-flex gap-2">
+                <button type="button" class="btn btn-light btn-sm" id="btnCloseModal2">انصراف</button>
+                <button type="button" class="btn btn-primary btn-sm" id="btnSelectFolder" disabled>
+                    انتخاب این پوشه
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="~/js/backup-folder-picker.js" asp-append-version="true"></script>
+<script>
+(function () {
+    var input = document.getElementById('folderPath');
+    if (!input) return;
+    input.addEventListener('dblclick', function () { input.readOnly = false; input.focus(); });
+})();
+</script>

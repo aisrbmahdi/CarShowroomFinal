@@ -1,0 +1,157 @@
+PATH: D:\14050421\CarShowroomFinal\CarShowroom\Views\Backup\Index.cshtml
+
+@model CarShowroom.Models.BackupPageViewModel
+@{
+    ViewData["Title"] = "پشتیبان‌گیری";
+}
+
+<div class="container mt-4" style="max-width: 820px;">
+    <div class="card shadow-sm border-0 mb-3">
+        <div class="card-body">
+            <h2 class="h4 mb-1"><i class="bi bi-hdd-stack"></i> پشتیبان‌گیری دیتابیس</h2>
+            <p class="text-muted mb-0 small">
+                دیتابیس: <strong>@Model.DatabaseName</strong>
+                — فقط مدیر سیستم
+            </p>
+        </div>
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(Model.StatusMessage))
+    {
+        <div class="alert @(Model.StatusOk ? "alert-success" : "alert-danger")">@Model.StatusMessage</div>
+    }
+
+    <div class="card shadow-sm border-0 mb-3">
+        <div class="card-body">
+            <h3 class="h6 mb-3">مسیر ذخیره فایل پشتیبان</h3>
+            <form asp-action="SaveFolder" method="post" class="row g-2 align-items-end">
+                @Html.AntiForgeryToken()
+                <div class="col-md-9">
+                    <label class="form-label small" for="folderPath">پوشه روی همین سرور / سیستم</label>
+                    <input type="text" class="form-control" id="folderPath" name="folderPath"
+                           value="@Model.FolderPath" placeholder="مثلاً D:\CarShowroomBackups" dir="ltr" />
+                </div>
+                <div class="col-md-3">
+                    <button type="submit" class="btn btn-outline-primary w-100">ذخیره مسیر</button>
+                </div>
+            </form>
+            <p class="small text-muted mt-2 mb-0">
+                مسیر باید مطلق باشد. سرویس SQL Server باید اجازهٔ نوشتن در این پوشه را داشته باشد.
+            </p>
+        </div>
+    </div>
+
+    <div class="card shadow-sm border-0 mb-3">
+        <div class="card-body">
+            <h3 class="h6 mb-3"><i class="bi bi-clock-history"></i> پشتیبان خودکار روزانه</h3>
+            <form asp-action="SaveAuto" method="post" class="row g-3 align-items-end">
+                @Html.AntiForgeryToken()
+                <div class="col-md-4">
+                    <div class="form-check form-switch mt-2">
+                        <input class="form-check-input" type="checkbox" id="autoDailyEnabled" name="autoDailyEnabled" value="true"
+                               @(Model.AutoDailyEnabled ? "checked" : "") />
+                        <label class="form-check-label" for="autoDailyEnabled">فعال باشد</label>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label small" for="dailyTime">ساعت اجرا (وقت سیستم)</label>
+                    <input type="time" class="form-control" id="dailyTime" name="dailyTime" value="@Model.DailyTime" dir="ltr" />
+                </div>
+                <div class="col-md-4">
+                    <button type="submit" class="btn btn-outline-primary w-100">ذخیره تنظیمات</button>
+                </div>
+            </form>
+            <p class="small text-muted mt-3 mb-1">
+                هر روز در ساعت مشخص‌شده، فایل
+                <code dir="ltr">@Model.DailyFileName</code>
+                ساخته می‌شود و روی نسخهٔ قبلی <strong>بازنویسی</strong> می‌گردد.
+            </p>
+            <p class="small text-muted mb-0">
+                برای اجرای خودکار، برنامه باید روشن باشد (مثلاً در Visual Studio یا به‌صورت سرویس ویندوز).
+            </p>
+            @if (!string.IsNullOrWhiteSpace(Model.LastDailyBackupAt))
+            {
+                <p class="small mt-2 mb-0 @(Model.LastDailyBackupOk ? "text-success" : "text-danger")">
+                    آخرین خودکار: @Model.LastDailyBackupAt — @Model.LastDailyBackupMessage
+                </p>
+            }
+        </div>
+    </div>
+
+    <div class="card shadow-sm border-0 mb-3">
+        <div class="card-body">
+            <h3 class="h6 mb-2">تهیه پشتیبان دستی</h3>
+            <div class="d-flex flex-wrap gap-2">
+                <form asp-action="Create" method="post">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="btn btn-primary"
+                            onclick="this.disabled=true; this.innerText='در حال تهیه…'; this.form.submit();">
+                        <i class="bi bi-plus-circle"></i> پشتیبان جدید (با تاریخ)
+                    </button>
+                </form>
+                <form asp-action="CreateDailyOverwrite" method="post">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="btn btn-outline-secondary"
+                            onclick="this.disabled=true; this.innerText='در حال تهیه…'; this.form.submit();">
+                        <i class="bi bi-arrow-repeat"></i> بازنویسی فایل روزانه الآن
+                    </button>
+                </form>
+            </div>
+            <p class="small text-muted mt-2 mb-0">
+                گزینهٔ اول فایل جدا با ساعت می‌سازد؛ گزینهٔ دوم همان فایل روزانه را overwrite می‌کند.
+            </p>
+        </div>
+    </div>
+
+    <div class="card shadow-sm border-0">
+        <div class="card-body">
+            <h3 class="h6 mb-3">فایل‌های موجود در پوشه</h3>
+            @if (Model.Files.Count == 0)
+            {
+                <p class="text-muted small mb-0">هنوز فایلی در این مسیر نیست.</p>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th>نام فایل</th>
+                                <th>تاریخ</th>
+                                <th>حجم</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                        @foreach (var f in Model.Files)
+                        {
+                            <tr>
+                                <td dir="ltr" class="small">
+                                    @f.FileName
+                                    @if (f.IsDaily)
+                                    {
+                                        <span class="badge bg-secondary">روزانه</span>
+                                    }
+                                </td>
+                                <td class="small">@f.CreatedAt.ToString("yyyy/MM/dd HH:mm")</td>
+                                <td class="small">@f.SizeDisplay</td>
+                                <td class="text-end text-nowrap">
+                                    <a class="btn btn-sm btn-outline-secondary" asp-action="Download" asp-route-file="@f.FileName">
+                                        دانلود
+                                    </a>
+                                    <form asp-action="Delete" method="post" class="d-inline"
+                                          onsubmit="return confirm('این فایل پشتیبان حذف شود؟');">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="file" value="@f.FileName" />
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">حذف</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+</div>

@@ -23,13 +23,7 @@ namespace CarShowroom.Controllers
         [HttpGet]
         public IActionResult Index(string? msg = null, bool ok = false)
         {
-            var vm = BuildPage();
-            if (!string.IsNullOrWhiteSpace(msg))
-            {
-                vm.StatusMessage = msg;
-                vm.StatusOk = ok;
-            }
-            return View(vm);
+            return View(_backup.GetPage(msg, ok));
         }
 
         /// <summary>List drives or subfolders for the on-server folder picker.</summary>
@@ -73,7 +67,6 @@ namespace CarShowroom.Controllers
                     try
                     {
                         var info = new DirectoryInfo(dir);
-                        // skip system / hidden-ish
                         if ((info.Attributes & FileAttributes.ReparsePoint) != 0) continue;
                         items.Add(new
                         {
@@ -85,7 +78,6 @@ namespace CarShowroom.Controllers
                     }
                     catch
                     {
-                        // skip inaccessible
                     }
                 }
 
@@ -99,55 +91,35 @@ namespace CarShowroom.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> SaveFolder(string folderPath)
+        public IActionResult SaveFolder(string folderPath)
         {
-            try
+            var (ok, message) = _backup.SaveFolderPath(folderPath);
+            if (!ok)
             {
-                await _backup.SaveFolderPathAsync(folderPath);
-                return RedirectToAction(nameof(Index), new { msg = "مسیر ذخیره پشتیبان ذخیره شد.", ok = true });
-            }
-            catch (Exception ex)
-            {
-                var vm = BuildPage();
+                var vm = _backup.GetPage(message, false);
                 vm.FolderPath = folderPath ?? vm.FolderPath;
-                vm.StatusMessage = ex.Message;
-                vm.StatusOk = false;
                 return View("Index", vm);
             }
+
+            return RedirectToAction(nameof(Index), new { msg = message, ok = true });
         }
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> SaveAuto(bool autoDailyEnabled, string dailyTime)
+        public IActionResult SaveAuto(bool autoDailyEnabled, string dailyTime)
         {
-            try
-            {
-                await _backup.SaveAutoSettingsAsync(autoDailyEnabled, dailyTime);
-                return RedirectToAction(nameof(Index), new
-                {
-                    msg = autoDailyEnabled
-                        ? $"پشتیبان خودکار روزانه فعال شد (ساعت {dailyTime})."
-                        : "پشتیبان خودکار روزانه غیرفعال شد.",
-                    ok = true
-                });
-            }
-            catch (Exception ex)
-            {
-                var vm = BuildPage();
-                vm.StatusMessage = ex.Message;
-                vm.StatusOk = false;
-                return View("Index", vm);
-            }
+            var (ok, message) = _backup.SaveAutoDaily(autoDailyEnabled, dailyTime);
+            if (!ok)
+                return View("Index", _backup.GetPage(message, false));
+
+            return RedirectToAction(nameof(Index), new { msg = message, ok = true });
         }
 
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create()
         {
-            var (ok, message, filePath) = await _backup.CreateBackupAsync(overwriteDaily: false);
-            if (ok && !string.IsNullOrEmpty(filePath))
-                message += " فایل: " + Path.GetFileName(filePath);
-
+            var (ok, message) = await _backup.CreateManualBackupAsync();
             return RedirectToAction(nameof(Index), new { msg = message, ok });
         }
 
@@ -155,65 +127,37 @@ namespace CarShowroom.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> CreateDailyOverwrite()
         {
-            var (ok, message, filePath) = await _backup.CreateBackupAsync(overwriteDaily: true);
-            if (ok && !string.IsNullOrEmpty(filePath))
-                message += " فایل: " + Path.GetFileName(filePath);
-
+            var (ok, message) = await _backup.RunDailyBackupAsync();
             return RedirectToAction(nameof(Index), new { msg = message, ok });
         }
 
         [HttpGet]
         public IActionResult Download(string file)
         {
-            var path = _backup.ResolveBackupFile(file);
-            if (path == null)
+            var (ok, fullPath, fileName) = _backup.ResolveDownload(file);
+            if (!ok)
                 return NotFound();
 
-            return PhysicalFile(path, "application/octet-stream", Path.GetFileName(path));
+            return PhysicalFile(fullPath, "application/octet-stream", fileName);
         }
 
         [HttpPost]
         [ValidateAntiForgeryToken]
         public IActionResult Delete(string file)
         {
-            var path = _backup.ResolveBackupFile(file);
-            if (path == null)
+            var (ok, fullPath, _) = _backup.ResolveDownload(file);
+            if (!ok)
                 return RedirectToAction(nameof(Index), new { msg = "فایل پیدا نشد.", ok = false });
 
             try
             {
-                System.IO.File.Delete(path);
+                System.IO.File.Delete(fullPath);
                 return RedirectToAction(nameof(Index), new { msg = "فایل پشتیبان حذف شد.", ok = true });
             }
             catch (Exception ex)
             {
                 return RedirectToAction(nameof(Index), new { msg = "حذف ممکن نشد: " + ex.Message, ok = false });
             }
-        }
-
-        private BackupPageViewModel BuildPage()
-        {
-            string db;
-            try { db = _backup.GetDatabaseName(); }
-            catch { db = "—"; }
-
-            var settings = _backup.GetSettings();
-            string folder;
-            try { folder = _backup.GetFolderPath(); }
-            catch { folder = settings.FolderPath; }
-
-            return new BackupPageViewModel
-            {
-                FolderPath = folder,
-                DatabaseName = db,
-                Files = _backup.ListBackups(),
-                AutoDailyEnabled = settings.AutoDailyEnabled,
-                DailyTime = settings.DailyTime,
-                DailyFileName = _backup.GetDailyFileName(),
-                LastDailyBackupAt = settings.LastDailyBackupAt,
-                LastDailyBackupMessage = settings.LastDailyBackupMessage,
-                LastDailyBackupOk = settings.LastDailyBackupOk
-            };
         }
     }
 }
