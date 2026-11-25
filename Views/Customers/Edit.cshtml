@@ -348,62 +348,79 @@
         font-size: 11px;
     }
 
+    /* Compact plate (same visual as other pages, smaller for edit) */
     .plate-display {
         display: inline-block;
-        background: #fff;
-        border: 2px solid #333;
-        border-radius: 8px;
-        padding: 4px 8px;
-        font-family: 'Arial', sans-serif;
-        min-width: 180px;
+        background: white;
+        border: 2px solid #1a1a2e;
+        border-radius: 5px;
+        padding: 3px 12px 3px 8px;
+        min-width: 150px;
+        max-width: 200px;
+        box-shadow: 0 1px 4px rgba(0,0,0,0.08);
         direction: ltr;
+        vertical-align: middle;
     }
 
         .plate-display .plate-top {
             display: flex;
             justify-content: space-between;
-            font-size: 8px;
-            color: #666;
-            padding: 0 2px;
+            align-items: center;
+            border-bottom: 1px solid #1a1a2e;
+            padding-bottom: 1px;
+            margin-bottom: 1px;
         }
+
+            .plate-display .plate-top .iran-text {
+                font-size: 6px;
+                font-weight: 600;
+                color: #1a1a2e;
+                letter-spacing: 0.8px;
+                font-family: Arial, sans-serif;
+            }
+
+            .plate-display .plate-top .flag-icon {
+                font-size: 8px;
+            }
 
         .plate-display .plate-main {
             display: flex;
             align-items: center;
             justify-content: center;
             gap: 3px;
-            font-size: 18px;
-            font-weight: bold;
             padding: 2px 0;
         }
 
             .plate-display .plate-main .num {
-                background: #f0f0f0;
-                padding: 0 4px;
-                border-radius: 2px;
-                min-width: 20px;
-                text-align: center;
+                font-size: 14px;
+                font-weight: 800;
+                color: #1a1a2e;
+                font-family: 'Courier New', monospace;
+                letter-spacing: 1px;
             }
 
             .plate-display .plate-main .letter {
-                font-size: 22px;
-                font-weight: bold;
-                color: #1a1a1a;
-                min-width: 20px;
-                text-align: center;
+                font-size: 15px;
+                font-weight: 800;
+                color: #1a1a2e;
+                font-family: 'Vazirmatn', 'IRANSans', Arial, sans-serif;
+                padding: 0 2px;
             }
 
             .plate-display .plate-main .iran-label {
-                font-size: 12px;
-                font-weight: bold;
-                color: #1a1a1a;
+                font-size: 9px;
+                font-weight: 700;
+                color: #1a1a2e;
+                font-family: 'Vazirmatn', 'IRANSans', sans-serif;
                 padding: 0 2px;
             }
 
         .plate-display .plate-bottom {
-            font-size: 4px;
-            color: transparent;
-            height: 2px;
+            display: flex;
+            justify-content: flex-end;
+            border-top: 1px solid #1a1a2e;
+            padding-top: 1px;
+            margin-top: 1px;
         }
 
     .customer-type-hint {

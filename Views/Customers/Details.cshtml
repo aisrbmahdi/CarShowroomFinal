@@ -386,12 +386,13 @@
         display: inline-block;
         background: white;
         border: 2px solid #1a1a2e;
-        border-radius: 6px;
-        padding: 4px 20px 4px 14px;
-        min-width: 180px;
-        max-width: 240px;
-        box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        border-radius: 5px;
+        padding: 3px 12px 3px 8px;
+        min-width: 150px;
+        max-width: 200px;
+        box-shadow: 0 1px 4px rgba(0,0,0,0.08);
         direction: ltr;
+        vertical-align: middle;
     }
 
         .plate-display .plate-top {
@@ -399,69 +400,68 @@
             justify-content: space-between;
             align-items: center;
             border-bottom: 1px solid #1a1a2e;
-            padding-bottom: 2px;
-            margin-bottom: 2px;
+            padding-bottom: 1px;
+            margin-bottom: 1px;
         }
 
             .plate-display .plate-top .iran-text {
                 font-size: 6px;
-                font-weight: 500;
+                font-weight: 600;
                 color: #1a1a2e;
-                letter-spacing: 1px;
-                font-family: 'Arial', sans-serif;
+                letter-spacing: 0.8px;
+                font-family: Arial, sans-serif;
             }
 
             .plate-display .plate-top .flag-icon {
-                font-size: 7px;
+                font-size: 8px;
             }
 
         .plate-display .plate-main {
             display: flex;
             align-items: center;
             justify-content: center;
-            gap: 4px;
+            gap: 3px;
             padding: 2px 0;
         }
 
             .plate-display .plate-main .num {
-                font-size: 18px;
-                font-weight: 700;
+                font-size: 14px;
+                font-weight: 800;
                 color: #1a1a2e;
                 font-family: 'Courier New', monospace;
-                letter-spacing: 2px;
+                letter-spacing: 1px;
             }
 
             .plate-display .plate-main .letter {
-                font-size: 20px;
-                font-weight: 700;
+                font-size: 15px;
+                font-weight: 800;
                 color: #1a1a2e;
-                font-family: 'Vazirmatn', 'IRANSans', 'Arial', sans-serif;
-                padding: 0 4px;
+                font-family: 'Vazirmatn', 'IRANSans', Arial, sans-serif;
+                padding: 0 2px;
             }
 
             .plate-display .plate-main .iran-label {
-                font-size: 11px;
+                font-size: 9px;
                 font-weight: 700;
                 color: #1a1a2e;
                 font-family: 'Vazirmatn', 'IRANSans', sans-serif;
-                padding: 0 4px;
-                letter-spacing: 0.5px;
+                padding: 0 2px;
             }
 
         .plate-display .plate-bottom {
             display: flex;
             justify-content: flex-end;
             border-top: 1px solid #1a1a2e;
-            padding-top: 2px;
-            margin-top: 2px;
+            padding-top: 1px;
+            margin-top: 1px;
         }
 
             .plate-display .plate-bottom .bottom-num {
-                font-size: 14px;
+                font-size: 11px;
                 font-weight: 700;
                 color: #1a1a2e;
                 font-family: 'Courier New', monospace;
-                letter-spacing: 2px;
+                letter-spacing: 1px;
             }
 
     .empty-value {
@@ -611,28 +611,6 @@
             text-align: center;
         }
 
-        .plate-display {
-            min-width: 140px;
-            max-width: 180px;
-            padding: 3px 12px 3px 8px;
-        }
-
-            .plate-display .plate-main .num {
-                font-size: 14px;
-            }
-
-            .plate-display .plate-main .letter {
-                font-size: 16px;
-            }
-
-            .plate-display .plate-main .iran-label {
-                font-size: 9px;
-            }
-
-            .plate-display .plate-bottom .bottom-num {
-                font-size: 11px;
-            }
-
         .info-row {
             flex-direction: row;
             align-items: center;
@@ -649,37 +627,6 @@
     }
 
     @@media (max-width: 480px) {
-        .plate-display {
-            min-width: 110px;
-            max-width: 150px;
-            padding: 2px 8px 2px 6px;
-            border-width: 1.5px;
-        }
-
-            .plate-display .plate-main .num {
-                font-size: 12px;
-            }
-
-            .plate-display .plate-main .letter {
-                font-size: 13px;
-            }
-
-            .plate-display .plate-main .iran-label {
-                font-size: 8px;
-            }
-
-            .plate-display .plate-bottom .bottom-num {
-                font-size: 9px;
-            }
-
-            .plate-display .plate-top .iran-text {
-                font-size: 5px;
-            }
-
-            .plate-display .plate-top .flag-icon {
-                font-size: 6px;
-            }
-
         .info-row {
             flex-direction: row;
             align-items: center;
@@ -904,7 +851,7 @@
                                         <span class="info-value">
                                             @if (plateParts != null)
                                             {
-                                                <div class="plate-display" style="min-width: 160px; max-width: 240px;">
+                                                <div class="plate-display">
                                                     <div class="plate-top">
                                                         <span class="iran-text">I.R. IRAN</span>
                                                         <span class="flag-icon">🇮🇷</span>

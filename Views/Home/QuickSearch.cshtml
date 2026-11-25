@@ -5,6 +5,24 @@
 }
 
 @functions {
+    public dynamic? ParseLicensePlate(string? plate)
+    {
+        if (string.IsNullOrEmpty(plate)) return null;
+        var parts = plate.Split(' ');
+        if (parts.Length >= 5)
+        {
+            return new
+            {
+                Part1 = parts[0],
+                Letter = parts[1],
+                Part2 = parts[2],
+                Iran = "ایران",
+                Part3 = parts[4]
+            };
+        }
+        return null;
+    }
+
     public string ToPersianDate(DateTime? date)
     {
         if (!date.HasValue || date.Value == DateTime.MinValue || date.Value == DateTime.MaxValue)
@@ -813,7 +831,29 @@
                                 </div>
                                 <div class="qs-meta">
                                     <span><i class="bi bi-upc-scan"></i> @car.ChassisNumber</span>
-                                    @if (!string.IsNullOrWhiteSpace(car.LicensePlate))
+                                    @{
+                                        var qsPlateParts = ParseLicensePlate(car.LicensePlate);
+                                    }
+                                    @if (qsPlateParts != null)
+                                    {
+                                        <div class="plate-display">
+                                            <div class="plate-top">
+                                                <span class="iran-text">I.R. IRAN</span>
+                                                <span class="flag-icon">🇮🇷</span>
+                                            </div>
+                                            <div class="plate-main">
+                                                <span class="num">@qsPlateParts.Part1</span>
+                                                <span class="letter">@qsPlateParts.Letter</span>
+                                                <span class="num">@qsPlateParts.Part2</span>
+                                                <span class="iran-label">@qsPlateParts.Iran</span>
+                                                <span class="num">@qsPlateParts.Part3</span>
+                                            </div>
+                                            <div class="plate-bottom">
+                                                <span style="font-size: 4px; color: transparent;">.</span>
+                                            </div>
+                                        </div>
+                                    }
+                                    else if (!string.IsNullOrWhiteSpace(car.LicensePlate))
                                     {
                                         <span><i class="bi bi-card-text"></i> @car.LicensePlate</span>
                                     }

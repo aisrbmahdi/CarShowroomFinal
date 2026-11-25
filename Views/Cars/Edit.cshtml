@@ -174,74 +174,108 @@
         row-gap: 15px;
     }
 
-    /* ===== IRANIAN LICENSE PLATE ===== */
+    /* ===== IRANIAN LICENSE PLATE (compact, matches plate-display) ===== */
     .plate-container {
         display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: 8px;
+        flex-direction: column;
         background: white;
         border: 2px solid #1a1a2e;
-        border-radius: 12px;
-        padding: 8px 16px;
-        max-width: 420px;
+        border-radius: 5px;
+        padding: 3px 12px 3px 8px;
+        max-width: 200px;
+        min-width: 150px;
         margin: 0 auto;
-        box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        box-shadow: 0 1px 4px rgba(0,0,0,0.08);
         direction: ltr;
     }
 
+        .plate-container .plate-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #1a1a2e;
+            padding-bottom: 1px;
+            margin-bottom: 1px;
+        }
+
+            .plate-container .plate-top .iran-text {
+                font-size: 6px;
+                font-weight: 600;
+                color: #1a1a2e;
+                letter-spacing: 0.8px;
+                font-family: Arial, sans-serif;
+            }
+
+            .plate-container .plate-top .flag-icon {
+                font-size: 8px;
+            }
+
+        .plate-container .plate-main-inputs {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 3px;
+            padding: 2px 0;
+        }
+
         .plate-container input {
             border: none;
-            padding: 6px 4px;
-            font-size: 20px;
+            padding: 2px 2px;
+            font-size: 14px;
             font-family: 'Courier New', monospace;
             text-align: center;
             background: transparent;
             outline: none;
-            font-weight: 700;
+            font-weight: 800;
             color: #1a1a2e;
+            letter-spacing: 1px;
         }
 
             .plate-container input:focus {
-                background: rgba(255,193,7,0.05);
-                border-radius: 4px;
+                background: rgba(255,193,7,0.08);
+                border-radius: 3px;
             }
 
+        .plate-container .plate-bottom-line {
+            border-top: 1px solid #1a1a2e;
+            padding-top: 1px;
+            margin-top: 1px;
+            min-height: 4px;
+        }
+
     .plate-part1 {
-        width: 45px;
+        width: 28px;
     }
 
     .plate-letter {
-        width: 35px;
+        width: 22px;
         font-family: 'Vazirmatn', 'IRANSans', 'Arial', sans-serif;
-        font-size: 22px;
-        font-weight: 700;
+        font-size: 15px !important;
+        font-weight: 800;
         color: #1a1a2e;
         text-align: center;
     }
 
     .plate-part2 {
-        width: 50px;
+        width: 36px;
     }
 
     .plate-iran {
-        font-size: 14px;
+        font-size: 9px;
         font-weight: 700;
         color: #1a1a2e;
-        padding: 0 6px;
+        padding: 0 2px;
         font-family: 'Vazirmatn', 'IRANSans', sans-serif;
-        letter-spacing: 1px;
+        letter-spacing: 0.5px;
+        white-space: nowrap;
     }
 
     .plate-part3 {
-        width: 45px;
+        width: 28px;
     }
 
     .plate-divider {
-        color: #1a1a2e;
-        font-weight: 700;
-        font-size: 18px;
-        padding: 0 2px;
+        display: none;
     }
 
     /* ===== AGENT GROUP - FIXED ===== */
@@ -588,36 +622,32 @@
             }
 
         .plate-container {
-            flex-wrap: wrap;
-            padding: 8px 12px;
-            gap: 4px;
             max-width: 100%;
         }
 
             .plate-container input {
-                font-size: 16px;
-                padding: 4px 2px;
+                font-size: 13px;
             }
 
         .plate-part1 {
-            width: 35px;
+            width: 26px;
         }
 
         .plate-letter {
-            width: 28px;
-            font-size: 18px;
+            width: 20px;
+            font-size: 14px !important;
         }
 
         .plate-part2 {
-            width: 40px;
+            width: 32px;
         }
 
         .plate-part3 {
-            width: 35px;
+            width: 26px;
         }
 
         .plate-iran {
-            font-size: 12px;
+            font-size: 8px;
         }
 
         .form-label-modern {
@@ -632,34 +662,28 @@
 
     @@media (max-width: 480px) {
         .plate-container input {
-            font-size: 14px;
-            padding: 3px 2px;
+            font-size: 12px;
         }
 
         .plate-part1 {
-            width: 28px;
+            width: 24px;
         }
 
         .plate-letter {
-            width: 24px;
-            font-size: 16px;
+            width: 18px;
+            font-size: 13px !important;
         }
 
         .plate-part2 {
-            width: 32px;
+            width: 30px;
         }
 
         .plate-part3 {
-            width: 28px;
+            width: 24px;
         }
 
         .plate-iran {
-            font-size: 10px;
-            padding: 0 3px;
-        }
-
-        .plate-container {
-            padding: 6px 8px;
+            font-size: 8px;
         }
 
         .form-label-modern {
@@ -772,13 +796,18 @@
                                 <i class="bi bi-card-text"></i> شماره پلاک
                             </label>
                             <div class="plate-container">
-                                <input type="text" id="platePart1" maxlength="2" placeholder="52" class="plate-part1" />
-                                <span class="plate-divider"></span>
-                                <input type="text" id="plateLetter" maxlength="1" placeholder="د" class="plate-letter" />
-                                <span class="plate-divider"></span>
-                                <input type="text" id="platePart2" maxlength="3" placeholder="689" class="plate-part2" />
-                                <span class="plate-iran">ایران</span>
-                                <input type="text" id="platePart3" maxlength="2" placeholder="68" class="plate-part3" />
+                                <div class="plate-top">
+                                    <span class="iran-text">I.R. IRAN</span>
+                                    <span class="flag-icon">🇮🇷</span>
+                                </div>
+                                <div class="plate-main-inputs">
+                                    <input type="text" id="platePart1" maxlength="2" placeholder="52" class="plate-part1" />
+                                    <input type="text" id="plateLetter" maxlength="1" placeholder="د" class="plate-letter" />
+                                    <input type="text" id="platePart2" maxlength="3" placeholder="689" class="plate-part2" />
+                                    <span class="plate-iran">ایران</span>
+                                    <input type="text" id="platePart3" maxlength="2" placeholder="68" class="plate-part3" />
+                                </div>
+                                <div class="plate-bottom-line"></div>
                             </div>
                             <input type="hidden" id="LicensePlate" name="LicensePlate" value="@Model?.LicensePlate" />
                             <span asp-validation-for="LicensePlate" class="text-danger" id="plateError"></span>
@@ -918,7 +947,8 @@
         }
 
         // Auto-format plate inputs
-        document.querySelectorAll('.plate-container input').forEach(function(input) {
+        var plateInputs = Array.from(document.querySelectorAll('.plate-container input'));
+        plateInputs.forEach(function(input, index) {
             input.addEventListener('input', function(e) {
                 // For letter field - allow Persian letters
                 if (this.id === 'plateLetter') {
@@ -929,28 +959,16 @@
                 }
 
                 // Auto advance to next field
-                if (this.value.length >= parseInt(this.maxLength)) {
-                    var next = this.nextElementSibling;
-                    while (next && next.tagName !== 'INPUT') {
-                        next = next.nextElementSibling;
-                    }
-                    if (next && next.tagName === 'INPUT') {
-                        next.focus();
-                    }
+                if (this.value.length >= parseInt(this.maxLength) && index < plateInputs.length - 1) {
+                    plateInputs[index + 1].focus();
                 }
                 combineLicensePlate();
             });
 
             // Handle backspace to go to previous field
             input.addEventListener('keydown', function(e) {
-                if (e.key === 'Backspace' && this.value.length === 0) {
-                    var prev = this.previousElementSibling;
-                    while (prev && prev.tagName !== 'INPUT') {
-                        prev = prev.previousElementSibling;
-                    }
-                    if (prev && prev.tagName === 'INPUT') {
-                        prev.focus();
-                    }
+                if (e.key === 'Backspace' && this.value.length === 0 && index > 0) {
+                    plateInputs[index - 1].focus();
                 }
                 // Allow arrow keys, delete, tab, etc.
                 if (['ArrowLeft', 'ArrowRight', 'Delete', 'Tab', 'Home', 'End'].includes(e.key)) {

@@ -11,6 +11,25 @@
 }
 
 @functions {
+    public dynamic? ParseLicensePlate(string? plate)
+    {
+        if (string.IsNullOrEmpty(plate)) return null;
+
+        var parts = plate.Split(' ');
+        if (parts.Length >= 5)
+        {
+            return new
+            {
+                Part1 = parts[0],
+                Letter = parts[1],
+                Part2 = parts[2],
+                Iran = "ایران",
+                Part3 = parts[4]
+            };
+        }
+        return null;
+    }
+
     public string ToPersianDateTime(DateTime? date)
     {
         if (!date.HasValue || date.Value == DateTime.MinValue || date.Value == DateTime.MaxValue)
@@ -263,6 +282,81 @@
             direction: ltr;
             font-family: 'Courier New', monospace;
             font-size: 12px;
+        }
+
+    /* Compact plate (same visual as other pages, smaller for delete) */
+    .plate-display {
+        display: inline-block;
+        background: white;
+        border: 2px solid #1a1a2e;
+        border-radius: 5px;
+        padding: 3px 12px 3px 8px;
+        min-width: 150px;
+        max-width: 200px;
+        box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+        direction: ltr;
+        vertical-align: middle;
+    }
+
+        .plate-display .plate-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #1a1a2e;
+            padding-bottom: 1px;
+            margin-bottom: 1px;
+        }
+
+            .plate-display .plate-top .iran-text {
+                font-size: 6px;
+                font-weight: 600;
+                color: #1a1a2e;
+                letter-spacing: 0.8px;
+                font-family: Arial, sans-serif;
+            }
+
+            .plate-display .plate-top .flag-icon {
+                font-size: 8px;
+            }
+
+        .plate-display .plate-main {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 3px;
+            padding: 2px 0;
+        }
+
+            .plate-display .plate-main .num {
+                font-size: 14px;
+                font-weight: 800;
+                color: #1a1a2e;
+                font-family: 'Courier New', monospace;
+                letter-spacing: 1px;
+            }
+
+            .plate-display .plate-main .letter {
+                font-size: 15px;
+                font-weight: 800;
+                color: #1a1a2e;
+                font-family: 'Vazirmatn', 'IRANSans', Arial, sans-serif;
+                padding: 0 2px;
+            }
+
+            .plate-display .plate-main .iran-label {
+                font-size: 9px;
+                font-weight: 700;
+                color: #1a1a2e;
+                font-family: 'Vazirmatn', 'IRANSans', sans-serif;
+                padding: 0 2px;
+            }
+
+        .plate-display .plate-bottom {
+            display: flex;
+            justify-content: flex-end;
+            border-top: 1px solid #1a1a2e;
+            padding-top: 1px;
+            margin-top: 1px;
         }
 
     /* Color Badge */
@@ -577,11 +671,42 @@
                 </div>
 
                 <!-- License Plate -->
+                @{
+                    var plateParts = ParseLicensePlate(Model.LicensePlate);
+                }
                 <div class="info-item">
                     <div class="info-label">
                         <i class="bi bi-card-text"></i> شماره پلاک
                     </div>
-                    <div class="info-value ltr">@Model.LicensePlate</div>
+                    <div class="info-value">
+                        @if (plateParts != null)
+                        {
+                            <div class="plate-display">
+                                <div class="plate-top">
+                                    <span class="iran-text">I.R. IRAN</span>
+                                    <span class="flag-icon">🇮🇷</span>
+                                </div>
+                                <div class="plate-main">
+                                    <span class="num">@plateParts.Part1</span>
+                                    <span class="letter">@plateParts.Letter</span>
+                                    <span class="num">@plateParts.Part2</span>
+                                    <span class="iran-label">@plateParts.Iran</span>
+                                    <span class="num">@plateParts.Part3</span>
+                                </div>
+                                <div class="plate-bottom">
+                                    <span style="font-size: 4px; color: transparent;">.</span>
+                                </div>
+                            </div>
+                        }
+                        else if (!string.IsNullOrWhiteSpace(Model.LicensePlate))
+                        {
+                            <span class="ltr" dir="ltr">@Model.LicensePlate</span>
+                        }
+                        else
+                        {
+                            <span>—</span>
+                        }
+                    </div>
                 </div>
 
                 <!-- Model -->
