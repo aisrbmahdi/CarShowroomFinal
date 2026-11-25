@@ -1,0 +1,115 @@
+@model CarShowroom.Models.EntertainmentMediaViewModel
+@using System.Text.Json
+@{
+    ViewData["Title"] = Model.PageTitle;
+}
+
+<style>
+    .media-back { margin-bottom: 12px; }
+    .vpn-tip {
+        background: #fffbeb; border: 1px solid #fcd34d; border-radius: 12px;
+        padding: 10px 14px; font-size: .82rem; color: #92400e; margin-bottom: 14px; line-height: 1.55;
+    }
+    .media-player-box {
+        background: #0f172a; border-radius: 16px; padding: 12px; margin-bottom: 16px;
+    }
+    .media-player-box .now { color: #94a3b8; font-size: .82rem; margin-bottom: 8px; }
+    .media-player-box #nowName { color: #fff; font-weight: 700; }
+    .media-player-box #nowName a { color: #93c5fd; }
+    #mediaPlayer { width: 100%; border-radius: 10px; background: #000; }
+    audio#mediaPlayer { min-height: 54px; }
+    video#mediaPlayer { min-height: 360px; }
+    #mediaEmbed {
+        width: 100%; min-height: 420px; border: 0; border-radius: 10px; background: #000;
+    }
+    #playStatus { font-size: .78rem; color: #94a3b8; margin-top: 6px; }
+    .open-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .open-ext {
+        display: inline-flex; align-items: center; gap: 6px;
+        padding: 8px 14px; border-radius: 10px; background: #2563eb; color: #fff;
+        font-size: .85rem; font-weight: 700; text-decoration: none;
+    }
+    .open-ext:hover { background: #1d4ed8; color: #fff; }
+    .open-ext.alt { background: #334155; }
+    .open-ext.alt:hover { background: #475569; }
+    .open-ext.primary { background: #f59e0b; color: #78350f; font-size: .95rem; padding: 10px 18px; }
+    .media-group {
+        background: #fff; border: 1px solid #e8edf3; border-radius: 16px;
+        padding: 14px 16px; margin-bottom: 12px;
+    }
+    .media-group h3 { margin: 0 0 10px; font-size: .95rem; font-weight: 800; }
+    .channel-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+    .channel-btn {
+        border: 1px solid #e2e8f0; background: #f8fafc; border-radius: 10px;
+        padding: 8px 12px; font-size: .82rem; font-weight: 600; cursor: pointer;
+    }
+    .channel-btn:hover { background: #eff6ff; border-color: #3b82f6; }
+    .channel-btn.active { background: #2563eb; color: #fff; border-color: #2563eb; }
+    .channel-btn small { display: block; font-size: .68rem; opacity: .85; }
+</style>
+
+<div class="container-fluid mt-4 mb-4 px-3 px-lg-4" data-media-radio="@(Model.IsVideo ? "false" : "true")">
+    <a class="btn btn-sm btn-outline-secondary media-back" asp-action="Index"><i class="bi bi-arrow-right"></i> بازگشت</a>
+    <h2 class="mb-2"><i class="bi @Model.PageIcon"></i> @Model.PageTitle</h2>
+
+    <div class="vpn-tip">
+        <i class="bi bi-info-circle"></i>
+        اگر پخش نشد: VPN را خاموش کنید یا ایران انتخاب کنید. رادیو معمولاً از صدا و سیما پخش می‌شود؛ تلویزیون از تلوبیون یا دکمه زرد.
+    </div>
+
+    <div class="open-links mb-3">
+        <a class="open-ext primary" href="https://telewebion.ir/" target="_blank" rel="noopener">
+            <i class="bi bi-box-arrow-up-left"></i> باز کردن تلوبیون (پیشنهادی)
+        </a>
+        <a class="open-ext alt" href="https://saba.irib.ir/live" target="_blank" rel="noopener">
+            <i class="bi bi-broadcast"></i> صدا و سیما — پخش زنده
+        </a>
+    </div>
+
+    <div class="media-player-box">
+        <div class="now">در حال پخش: <span id="nowName">یک کانال انتخاب کنید</span></div>
+        @if (Model.IsVideo)
+        {
+            <video id="mediaPlayer" controls playsinline style="display:none;"></video>
+            <iframe id="mediaEmbed" title="تلوبیون" allow="autoplay; fullscreen; encrypted-media" allowfullscreen></iframe>
+        }
+        else
+        {
+            <audio id="mediaPlayer" controls></audio>
+            <iframe id="mediaEmbed" title="تلوبیون رادیو" allow="autoplay" style="min-height:120px;"></iframe>
+        }
+        <div id="playStatus"></div>
+        <div class="open-links">
+            <a id="openTelewebion" class="open-ext" href="https://telewebion.ir/" target="_blank" rel="noopener" style="display:none;">
+                <i class="bi bi-box-arrow-up-left"></i> این کانال در تلوبیون
+            </a>
+        </div>
+    </div>
+
+    @foreach (var g in Model.Groups)
+    {
+        <div class="media-group">
+            <h3><i class="bi @g.Icon"></i> @g.Title</h3>
+            <div class="channel-grid">
+                @foreach (var ch in g.Channels)
+                {
+                    <button type="button" class="channel-btn"
+                            data-slug="@ch.Slug"
+                            data-name="@ch.Name"
+                            data-web="@ch.WebUrl"
+                            data-streams="@JsonSerializer.Serialize(ch.StreamUrls)"
+                            title="@ch.Note">
+                        @ch.Name
+                        @if (!string.IsNullOrWhiteSpace(ch.Note))
+                        {
+                            <small>@ch.Note</small>
+                        }
+                    </button>
+                }
+            </div>
+        </div>
+    }
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.7/dist/hls.min.js"></script>
+<script src="~/js/iran-media-player.js" asp-append-version="true"></script>

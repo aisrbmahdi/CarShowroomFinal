@@ -1,0 +1,140 @@
+@{
+    int pageIndex = (int)Model.PageIndex;
+    int totalPages = (int)Model.TotalPages;
+    int totalCount = (int)Model.TotalCount;
+    int startItem = (int)Model.StartItem;
+    int endItem = (int)Model.EndItem;
+    bool hasPrevious = (bool)Model.HasPreviousPage;
+    bool hasNext = (bool)Model.HasNextPage;
+    bool approximateCount = Model.IsApproximateCount == true;
+
+    string? afterCursor = Model.AfterCursor as string;
+    string? beforeCursor = Model.BeforeCursor as string;
+
+    string? controller = ViewContext.RouteData.Values["controller"]?.ToString();
+    string? action = ViewContext.RouteData.Values["action"]?.ToString();
+
+    var baseRoutes = Context.Request.Query
+        .Where(q =>
+            !string.Equals(q.Key, "page", StringComparison.OrdinalIgnoreCase) &&
+            !string.Equals(q.Key, "after", StringComparison.OrdinalIgnoreCase) &&
+            !string.Equals(q.Key, "before", StringComparison.OrdinalIgnoreCase))
+        .ToDictionary(q => q.Key, q => (object?)(q.Value.ToString() ?? string.Empty));
+
+    string PageUrl(int page, string? after = null, string? before = null)
+    {
+        var routes = new Dictionary<string, object?>(baseRoutes) { ["page"] = page };
+        if (!string.IsNullOrEmpty(after)) routes["after"] = after;
+        if (!string.IsNullOrEmpty(before)) routes["before"] = before;
+        return Url.Action(action, controller, routes) ?? "#";
+    }
+}
+
+@if (totalCount > 0 && totalPages > 1)
+{
+    <nav class="pagination-nav" aria-label="صفحه‌بندی" data-soft-nav>
+        <div class="pagination-info">
+            @if (approximateCount)
+            {
+                <text>نمایش @startItem تا @endItem</text>
+                <span class="pagination-page-label"> · صفحه @pageIndex</span>
+            }
+            else
+            {
+                <text>نمایش @startItem تا @endItem از @totalCount مورد</text>
+                <span class="pagination-page-label"> · صفحه @pageIndex از @totalPages</span>
+            }
+        </div>
+        <ul class="pagination justify-content-center flex-wrap mb-0">
+            <li class="page-item @(hasPrevious ? "" : "disabled")">
+                @if (hasPrevious)
+                {
+                    <a class="page-link" href="@PageUrl(pageIndex - 1, before: beforeCursor)" aria-label="قبلی" data-soft-page>
+                        <i class="bi bi-chevron-right"></i> قبلی
+                    </a>
+                }
+                else
+                {
+                    <span class="page-link"><i class="bi bi-chevron-right"></i> قبلی</span>
+                }
+            </li>
+
+            @* First page — always O(1) take *@
+            @if (pageIndex > 1)
+            {
+                <li class="page-item">
+                    <a class="page-link" href="@PageUrl(1)" data-soft-page>1</a>
+                </li>
+            }
+            else
+            {
+                <li class="page-item active"><span class="page-link">1</span></li>
+            }
+
+            @* Adjacent previous with seek cursor *@
+            @if (pageIndex > 2 && !string.IsNullOrEmpty(beforeCursor))
+            {
+                if (pageIndex > 3)
+                {
+                    <li class="page-item disabled"><span class="page-link">…</span></li>
+                }
+                <li class="page-item">
+                    <a class="page-link" href="@PageUrl(pageIndex - 1, before: beforeCursor)" data-soft-page>@(pageIndex - 1)</a>
+                </li>
+            }
+
+            @if (pageIndex > 1 && pageIndex < totalPages)
+            {
+                <li class="page-item active"><span class="page-link">@pageIndex</span></li>
+            }
+
+            @* Adjacent next with seek cursor *@
+            @if (pageIndex < totalPages - 1 && !string.IsNullOrEmpty(afterCursor))
+            {
+                <li class="page-item">
+                    <a class="page-link" href="@PageUrl(pageIndex + 1, after: afterCursor)" data-soft-page>@(pageIndex + 1)</a>
+                </li>
+                if (pageIndex < totalPages - 2)
+                {
+                    <li class="page-item disabled"><span class="page-link">…</span></li>
+                }
+            }
+
+            @* Last page — reverse Take, no deep OFFSET (hidden while count is approximate) *@
+            @if (!approximateCount && totalPages > 1)
+            {
+                if (pageIndex == totalPages)
+                {
+                    <li class="page-item active"><span class="page-link">@totalPages</span></li>
+                }
+                else
+                {
+                    <li class="page-item">
+                        <a class="page-link" href="@PageUrl(totalPages)" data-soft-page>@totalPages</a>
+                    </li>
+                }
+            }
+
+            <li class="page-item @(hasNext ? "" : "disabled")">
+                @if (hasNext)
+                {
+                    <a class="page-link" href="@PageUrl(pageIndex + 1, after: afterCursor)" aria-label="بعدی" data-soft-page>
+                        بعدی <i class="bi bi-chevron-left"></i>
+                    </a>
+                }
+                else
+                {
+                    <span class="page-link">بعدی <i class="bi bi-chevron-left"></i></span>
+                }
+            </li>
+        </ul>
+    </nav>
+}
+else if (totalCount > 0)
+{
+    <div class="pagination-nav">
+        <div class="pagination-info text-center w-100">
+            @totalCount مورد
+        </div>
+    </div>
+}

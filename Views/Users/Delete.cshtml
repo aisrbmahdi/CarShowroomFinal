@@ -1,0 +1,28 @@
+@model CarShowroom.Models.ApplicationUser
+@{
+    ViewData["Title"] = "حذف کاربر";
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card shadow-sm border-0" style="border-radius:16px;">
+            <div class="card-header bg-danger text-white" style="border-radius:16px 16px 0 0;">
+                <h5 class="mb-0"><i class="bi bi-trash"></i> حذف کاربر</h5>
+            </div>
+            <div class="card-body p-4">
+                <p>آیا از حذف کاربر زیر مطمئن هستید؟</p>
+                <ul>
+                    <li><strong>نام کاربری:</strong> @Model.UserName</li>
+                    <li><strong>ایمیل:</strong> @(string.IsNullOrEmpty(Model.Email) ? "—" : Model.Email)</li>
+                    <li><strong>نقش:</strong> @ViewBag.RoleDisplay</li>
+                </ul>
+                <form asp-action="Delete" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" value="@Model.Id" />
+                    <button type="submit" class="btn btn-danger">بله، حذف شود</button>
+                    <a asp-action="Index" class="btn btn-outline-secondary">انصراف</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

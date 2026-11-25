@@ -1,0 +1,98 @@
+@model CarShowroom.Models.EntertainmentHubViewModel
+@{
+    ViewData["Title"] = "سرگرمی";
+    var badgeLabels = CarShowroom.Helpers.EntertainmentContentCatalog.BadgeDefs
+        .ToDictionary(x => x.Id, x => x.Label);
+}
+
+<link rel="stylesheet" href="~/css/entertainment.css" asp-append-version="true" />
+
+<div class="container-fluid mt-4 fun-page px-3 px-lg-4">
+    <div class="fun-hero fun-hero-compact">
+        <div class="fun-hero-row">
+            <div>
+                <h1><i class="bi bi-cup-hot"></i> سرگرمی</h1>
+                <p>استراحت کوتاه بین کار — هم‌تراز فضای نمایشگاه</p>
+            </div>
+            <div class="fun-hero-stats">
+                <div><strong>@Model.TotalPoints.ToString("N0")</strong><span>امتیاز</span></div>
+                <div><strong>@Model.LoginStreak</strong><span>روز متوالی</span></div>
+                <div><strong>@(Model.UserRank?.ToString() ?? "—")</strong><span>رتبه</span></div>
+            </div>
+        </div>
+        @if (Model.Badges.Count > 0)
+        {
+            <div class="fun-badges mt-2">
+                @foreach (var b in Model.Badges)
+                {
+                    <span class="fun-badge"><i class="bi bi-award"></i> @(badgeLabels.GetValueOrDefault(b, b))</span>
+                }
+            </div>
+        }
+    </div>
+
+    @await Html.PartialAsync("_EntertainmentNav")
+
+    <div class="fun-tiles">
+        <a class="fun-tile fun-tile-culture" asp-action="Culture">
+            <i class="bi bi-book-half"></i>
+            <h2>فرهنگ و معما</h2>
+            <p>ضرب‌المثل، شعر، معما</p>
+        </a>
+        <a class="fun-tile fun-tile-play" asp-action="Play">
+            <i class="bi bi-controller"></i>
+            <h2>بازی‌ها</h2>
+            <p>چالش، مسابقه، حدس کلمه</p>
+        </a>
+        <a class="fun-tile fun-tile-media" asp-action="Media">
+            <i class="bi bi-broadcast"></i>
+            <h2>رسانه</h2>
+            <p>اخبار، رادیو، تلویزیون</p>
+        </a>
+        <a class="fun-tile fun-tile-market" asp-action="News">
+            <i class="bi bi-graph-up-arrow"></i>
+            <h2>بازار</h2>
+            <p>خلاصه اقتصادی امروز</p>
+        </a>
+    </div>
+
+    <div class="fun-today-card">
+        <h3><i class="bi bi-sun"></i> امروز</h3>
+        <div class="fun-today-grid">
+            <div class="fun-today-item">
+                <span class="fun-today-label">نکته فروش</span>
+                <p>@Model.DailyTip</p>
+            </div>
+            @if (Model.DailyProverb != null)
+            {
+                <div class="fun-today-item fun-today-proverb">
+                    <span class="fun-today-label">ضرب‌المثل هفته</span>
+                    <p class="fun-proverb-text">«@Model.DailyProverb.Text»</p>
+                    <a asp-action="Culture" class="fun-today-link">بیشتر در فرهنگ و معما →</a>
+                </div>
+            }
+            <div class="fun-today-item">
+                <span class="fun-today-label">فال روز</span>
+                <p>@Model.DailyFortune</p>
+            </div>
+        </div>
+    </div>
+
+    @if (Model.Leaderboard.Count > 0)
+    {
+        <div class="fun-card mt-3">
+            <h3><i class="bi bi-trophy"></i> رتبه‌بندی</h3>
+            @foreach (var row in Model.Leaderboard.Take(3))
+            {
+                <div class="fun-leader-row @(row.IsCurrentUser ? "me" : "")">
+                    <span class="fun-leader-rank">@row.Rank</span>
+                    <span class="flex-grow-1">@row.DisplayName</span>
+                    <strong>@row.TotalPoints.ToString("N0")</strong>
+                </div>
+            }
+            <a class="btn btn-sm btn-outline-primary mt-2" asp-action="Leaderboard">مشاهده کامل</a>
+        </div>
+    }
+</div>
+
+<form id="funScoreForm" method="post" class="d-none">@Html.AntiForgeryToken()</form>

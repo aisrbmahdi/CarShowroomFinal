@@ -1,0 +1,32 @@
+@{
+    ViewData["Title"] = "رسانه";
+}
+
+<link rel="stylesheet" href="~/css/entertainment.css" asp-append-version="true" />
+
+<div class="container-fluid mt-4 fun-page px-3 px-lg-4">
+    <div class="fun-hero">
+        <h1><i class="bi bi-broadcast"></i> رسانه</h1>
+        <p>اخبار، رادیو و تلویزیون ایران</p>
+    </div>
+
+    @await Html.PartialAsync("_EntertainmentNav")
+
+    <div class="fun-media-grid">
+        <a class="fun-media-card" asp-action="News">
+            <i class="bi bi-newspaper"></i>
+            <h3>اخبار اقتصادی</h3>
+            <p>ایبنا، طلا و ارز</p>
+        </a>
+        <a class="fun-media-card" asp-action="Radio">
+            <i class="bi bi-broadcast-pin"></i>
+            <h3>رادیو ایران</h3>
+            <p>صدا و سیما — پخش زنده</p>
+        </a>
+        <a class="fun-media-card" asp-action="Tv">
+            <i class="bi bi-tv"></i>
+            <h3>تلویزیون ایران</h3>
+            <p>شبکه‌های سراسری و استانی</p>
+        </a>
+    </div>
+</div>

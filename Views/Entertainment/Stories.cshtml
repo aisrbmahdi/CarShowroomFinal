@@ -1,0 +1,27 @@
+@model CarShowroom.Models.EntertainmentStoriesViewModel
+@{
+    ViewData["Title"] = "داستان موفقیت";
+}
+
+<link rel="stylesheet" href="~/css/entertainment.css" asp-append-version="true" />
+
+<div class="container-fluid mt-4 fun-page px-3 px-lg-4">
+    @await Html.PartialAsync("_EntertainmentNav")
+    <a class="btn btn-sm btn-outline-secondary fun-back" asp-action="Play"><i class="bi bi-arrow-right"></i> بازگشت</a>
+    <div class="fun-hero">
+        <h1><i class="bi bi-journal-text"></i> داستان‌های موفقیت</h1>
+        <p>@Model.WeekLabel</p>
+        <p class="fun-hero-note">هر هفته ۵ داستان تازه از آرشیو بیش از ۲۶۰۰ داستان</p>
+    </div>
+
+    @foreach (var s in Model.Stories)
+    {
+        <div class="fun-card mb-3">
+            <div class="fun-story-card">
+                <h4 class="fun-story-title">@s.Title</h4>
+                <p class="fun-story-body">@s.Body</p>
+                <span class="fun-story-agent">— @s.AgentName</span>
+            </div>
+        </div>
+    }
+</div>

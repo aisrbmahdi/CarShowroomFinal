@@ -1,0 +1,35 @@
+@model CarShowroom.Models.SocialNetworksIndexViewModel
+@using CarShowroom.Helpers
+
+@if (Model.ConnectivityOk == true)
+{
+    <span class="social-pill ok">اتصال تلگرام: سالم</span>
+}
+else if (Model.ConnectivityOk == false)
+{
+    <span class="social-pill bad">اتصال تلگرام: قطع — VPN/پروکسی لازم است</span>
+}
+else
+{
+    <span class="social-pill warn">اتصال تلگرام: هنوز تست نشده</span>
+}
+@if (Model.HasProxyConfigured)
+{
+    <span class="social-pill ok">پروکسی فعال</span>
+}
+else
+{
+    <span class="social-pill warn">بدون پروکسی</span>
+}
+@if (Model.ChannelsWithErrors > 0)
+{
+    <span class="social-pill bad" id="social-error-pill">@Model.ChannelsWithErrors کانال با خطای همگام‌سازی</span>
+}
+else
+{
+    <span class="social-pill ok" id="social-error-pill">همگام‌سازی کانال‌ها: بدون خطا</span>
+}
+@if (Model.LastSyncAt.HasValue)
+{
+    <span class="social-pill" id="social-status-sync-pill">آخرین همگام‌سازی: @PersianDateHelper.ConvertToPersianDateTime(Model.LastSyncAt)</span>
+}

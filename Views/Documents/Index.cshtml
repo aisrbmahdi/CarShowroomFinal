@@ -1,0 +1,864 @@
+@model PaginatedList<CarShowroom.Models.Document>
+@using CarShowroom.Models
+
+@{
+    ViewData["Title"] = "لیست مدارک";
+    var documentGroups = ViewBag.DocumentGroups as List<DocumentPersonGroup> ?? new List<DocumentPersonGroup>();
+}
+
+@functions {
+    public string ToPersianDate(DateTime? date)
+    {
+        if (!date.HasValue || date.Value == DateTime.MinValue || date.Value == DateTime.MaxValue)
+            return "—";
+        var dt = date.Value;
+        var pc = new System.Globalization.PersianCalendar();
+        return $"{pc.GetYear(dt)}/{pc.GetMonth(dt):D2}/{pc.GetDayOfMonth(dt):D2}";
+    }
+
+    public string GetDocumentIcon(string type)
+    {
+        return "bi-file-text";
+    }
+}
+
+<style>
+    /* ===== استایل‌های کاملاً مشابه مشتریان ===== */
+
+    /* Smaller Page Header */
+    .page-header {
+        background: linear-gradient(135deg, #1f6f8b 0%, #0f3d56 100%);
+        border-radius: 16px;
+        padding: 15px 25px;
+        margin-bottom: 25px;
+        color: white;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+
+        .page-header .header-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .page-header .header-icon {
+            width: 40px;
+            height: 40px;
+            background: rgba(255,255,255,0.15);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            flex-shrink: 0;
+        }
+
+        .page-header h2 {
+            font-size: 18px;
+            margin: 0;
+            font-weight: 600;
+        }
+
+        .page-header p {
+            font-size: 12px;
+            margin: 5px 0 0;
+            opacity: 0.9;
+        }
+
+        .page-header .btn-back-header {
+            background: rgba(255,255,255,0.15);
+            color: white;
+            border: 1px solid rgba(255,255,255,0.2);
+            padding: 6px 16px;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 500;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.2s ease;
+        }
+
+            .page-header .btn-back-header:hover {
+                background: rgba(255,255,255,0.25);
+                transform: translateY(-2px);
+                color: white;
+            }
+
+    .search-box {
+        background: white;
+        border-radius: 16px;
+        padding: 12px 20px;
+        margin-bottom: 30px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+    }
+
+    .search-form {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        justify-content: flex-start;
+        flex-wrap: wrap;
+    }
+
+    .search-input-wrapper {
+        width: 180px;
+    }
+
+        .search-input-wrapper input {
+            width: 100%;
+            padding: 4px 10px;
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+            font-size: 11px;
+            height: 30px;
+        }
+
+            .search-input-wrapper input:focus {
+                border-color: #1f6f8b;
+                outline: none;
+                box-shadow: 0 0 0 2px rgba(102,126,234,0.1);
+            }
+
+            .search-input-wrapper input::placeholder {
+                font-size: 10px;
+                color: #94a3b8;
+            }
+
+    .btn-search {
+        background: linear-gradient(135deg, #1f6f8b 0%, #0f3d56 100%);
+        color: white;
+        border: none;
+        padding: 5px 14px;
+        border-radius: 6px;
+        font-size: 11px;
+        font-weight: 500;
+        cursor: pointer;
+        height: 30px;
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+    }
+
+        .btn-search:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102,126,234,0.3);
+        }
+
+    .btn-show-all {
+        background: #64748b;
+        color: white;
+        border: none;
+        padding: 5px 14px;
+        border-radius: 6px;
+        font-size: 11px;
+        font-weight: 500;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        height: 30px;
+    }
+
+        .btn-show-all:hover {
+            background: #475569;
+            transform: translateY(-2px);
+            color: white;
+        }
+
+    .btn-create {
+        background: linear-gradient(135deg, #28a745, #20c997);
+        color: white;
+        border: none;
+        padding: 5px 14px;
+        border-radius: 6px;
+        font-size: 11px;
+        font-weight: 500;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        height: 30px;
+        white-space: nowrap;
+    }
+
+        .btn-create:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(40,167,69,0.3);
+            color: white;
+        }
+
+    .search-actions {
+        display: flex;
+        gap: 6px;
+        align-items: center;
+    }
+
+    /* ===== کارت مدارک (کاملاً مشابه کارت مشتری) ===== */
+    .document-card {
+        background: white;
+        border-radius: 16px;
+        overflow: hidden;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        transition: all 0.3s ease;
+        margin-bottom: 20px;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+    }
+
+        .document-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+
+    /* ===== هدر کارت (مشابه customer-image) ===== */
+    .document-header {
+        height: 160px;
+        position: relative;
+        overflow: hidden;
+        flex-shrink: 0;
+        background: linear-gradient(135deg, #1f6f8b 0%, #0f3d56 100%);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+        .document-header .header-icon-large {
+            font-size: 72px;
+            color: rgba(255,255,255,0.25);
+        }
+
+        .document-header .doc-badge {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: rgba(0,0,0,0.7);
+            color: white;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            z-index: 2;
+            backdrop-filter: blur(4px);
+            border: 1px solid rgba(255,255,255,0.1);
+            max-width: 75%;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .document-header .doc-type-badge {
+            position: absolute;
+            bottom: 10px;
+            left: 10px;
+            background: rgba(0,0,0,0.7);
+            color: #fcd34d;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 11px;
+            z-index: 2;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            backdrop-filter: blur(4px);
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+    /* ===== بدنه کارت (مشابه customer-info) ===== */
+    .document-info {
+        padding: 18px 20px;
+        flex: 1;
+    }
+
+    .document-title {
+        font-size: 18px;
+        font-weight: 700;
+        margin-bottom: 12px;
+        color: #2c3e50;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+        .document-title .doc-id-text {
+            font-size: 12px;
+            font-weight: 600;
+            color: #0f3d56;
+            background: #eef6f9;
+            padding: 2px 10px;
+            border-radius: 6px;
+            max-width: 55%;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+    .document-detail {
+        display: flex;
+        justify-content: flex-start;
+        align-items: center;
+        padding: 8px 0;
+        border-bottom: 1px solid #f0f0f0;
+        font-size: 13px;
+        gap: 10px;
+    }
+
+        .document-detail:last-of-type {
+            border-bottom: none;
+        }
+
+    .document-detail-label {
+        color: #7f8c8d;
+        font-weight: 600;
+        font-size: 14px;
+        min-width: 90px;
+        flex-shrink: 0;
+    }
+
+    .document-detail-value {
+        font-weight: 700;
+        color: #2c3e50;
+        font-size: 15px;
+        min-width: 0;
+        flex: 1;
+    }
+
+        /* ===== شماره شاسی - جعبه برجسته (مثل خودروها و مشتریان) ===== */
+        .document-detail-value.chassis-box {
+            font-weight: 800;
+            font-size: 15px;
+            line-height: 1.35;
+            color: #1a1a2e;
+            background: #f0f3f8;
+            padding: 5px 10px;
+            border-radius: 8px;
+            border: 2px solid #d0d5dd;
+            font-family: 'Courier New', monospace;
+            letter-spacing: 0.3px;
+            display: block;
+            direction: ltr;
+            unicode-bidi: isolate;
+            min-width: 0;
+            flex: 1;
+            max-width: 100%;
+            width: 100%;
+            box-sizing: border-box;
+            overflow-wrap: anywhere;
+            word-break: break-all;
+            text-align: center;
+        }
+
+        /* ===== مقادیر انگلیسی ===== */
+        .document-detail-value.ltr {
+            direction: ltr;
+            font-family: 'Courier New', monospace;
+            font-weight: 600;
+            font-size: 15px;
+        }
+
+        .document-detail-value .text-muted {
+            color: #94a3b8;
+            font-weight: 400;
+        }
+
+    /* ===== توضیحات ===== */
+    .description-box {
+        margin-top: 10px;
+        background: #f8fafc;
+        padding: 10px 14px;
+        border-radius: 8px;
+        border: 1px solid #f1f5f9;
+        display: flex;
+        gap: 8px;
+        align-items: flex-start;
+        font-size: 13px;
+        color: #475569;
+    }
+
+        .description-box i {
+            color: #1f6f8b;
+            font-size: 16px;
+            margin-top: 2px;
+        }
+
+        .description-box span {
+            flex: 1;
+            line-height: 1.5;
+        }
+
+    /* ===== دکمه‌های عملیات (مشابه customer-actions) ===== */
+    .document-actions {
+        padding: 15px 20px;
+        background: #f8f9fa;
+        display: flex;
+        gap: 10px;
+        flex-shrink: 0;
+        border-top: 1px solid #e9ecef;
+        flex-wrap: wrap;
+    }
+
+    .btn-action {
+        flex: 1;
+        padding: 8px;
+        border-radius: 10px;
+        font-size: 13px;
+        text-align: center;
+        transition: all 0.2s ease;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+        min-width: 80px;
+        border: none;
+        color: white;
+    }
+
+        .btn-action:hover {
+            transform: translateY(-2px);
+            text-decoration: none;
+            color: white;
+        }
+
+    .btn-edit-doc {
+        background: linear-gradient(135deg, #ffc107, #fd7e14);
+    }
+
+    .btn-details-doc {
+        background: linear-gradient(135deg, #17a2b8, #0f6674);
+    }
+
+    .btn-delete-doc {
+        background: linear-gradient(135deg, #dc3545, #b02a37);
+    }
+
+    .empty-state {
+        text-align: center;
+        padding: 60px;
+        background: white;
+        border-radius: 20px;
+    }
+
+        .empty-state i {
+            font-size: 48px;
+            color: #d1d5db;
+        }
+
+        .empty-state h4 {
+            margin-top: 15px;
+            color: #4b5563;
+        }
+
+        .empty-state p {
+            color: #6b7280;
+        }
+
+        .empty-state .btn-filter {
+            display: inline-block;
+            margin-top: 15px;
+            padding: 8px 24px;
+            border-radius: 8px;
+            background: linear-gradient(135deg, #1f6f8b, #0f3d56);
+            color: white;
+            text-decoration: none;
+            font-size: 14px;
+            border: none;
+        }
+
+            .empty-state .btn-filter:hover {
+                transform: translateY(-2px);
+                box-shadow: 0 4px 12px rgba(102,126,234,0.3);
+                color: white;
+            }
+
+    /* ===== واکنش‌گرایی ===== */
+    @@media (max-width: 768px) {
+        .search-form {
+            justify-content: stretch;
+            flex-direction: column;
+            width: 100%;
+        }
+
+        .search-input-wrapper {
+            width: 100%;
+            max-width: 100%;
+        }
+
+        .page-header {
+            padding: 12px 16px;
+        }
+
+            .page-header h2 {
+                font-size: 16px;
+            }
+
+            .page-header p {
+                font-size: 12px;
+            }
+
+            .page-header .btn-back-header {
+                font-size: 14px;
+                padding: 10px 14px;
+                min-height: 44px;
+            }
+
+        .search-actions {
+            flex-wrap: wrap;
+            justify-content: stretch;
+            gap: 8px;
+            width: 100%;
+        }
+
+        .btn-search,
+        .btn-show-all,
+        .btn-create {
+            font-size: 14px;
+            padding: 10px 12px;
+            height: 44px;
+            min-height: 44px;
+        }
+
+        .search-input-wrapper input {
+            font-size: 16px;
+            height: 44px;
+            padding: 10px 14px;
+        }
+
+        .document-header {
+            height: 130px;
+        }
+
+            .document-header .header-icon-large {
+                font-size: 56px;
+            }
+
+        .document-title {
+            font-size: 16px;
+        }
+
+        .document-detail {
+            font-size: 12px;
+        }
+
+        .document-detail-label {
+            min-width: 70px;
+            font-size: 12px;
+        }
+
+        .document-detail-value {
+            font-size: 13px;
+        }
+
+            .document-detail-value.chassis-box {
+                font-size: 14px;
+                padding: 4px 8px;
+            }
+    }
+
+    @@media (max-width: 480px) {
+        .search-input-wrapper {
+            max-width: 100%;
+        }
+
+        .btn-search,
+        .btn-show-all,
+        .btn-create {
+            font-size: 14px;
+            padding: 10px 12px;
+            height: 44px;
+            min-height: 44px;
+        }
+
+        .search-input-wrapper input {
+            font-size: 16px;
+            height: 44px;
+            padding: 10px 14px;
+        }
+
+        .page-header .btn-back-header {
+            font-size: 13px;
+            padding: 10px 12px;
+            min-height: 44px;
+        }
+
+        .document-header {
+            height: 100px;
+        }
+
+            .document-header .header-icon-large {
+                font-size: 44px;
+            }
+
+        .document-title {
+            font-size: 14px;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .document-detail {
+            flex-direction: row;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .document-detail-label {
+            min-width: 70px;
+            flex-shrink: 0;
+            font-size: 11px;
+        }
+
+        .document-detail-value {
+            font-size: 12px;
+            flex: 1;
+            text-align: left;
+        }
+
+            .document-detail-value.chassis-box {
+                font-size: 13px;
+                font-weight: 800;
+                padding: 4px 6px;
+            }
+
+            .document-detail-value.ltr {
+                font-size: 13px;
+            }
+
+        .document-actions {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+
+        .btn-action {
+            font-size: 12px;
+            padding: 10px 8px;
+            min-width: 0;
+            min-height: 44px;
+            width: 100%;
+        }
+
+        .doc-badge, .doc-type-badge {
+            font-size: 10px;
+            padding: 3px 10px;
+        }
+
+        .description-box {
+            font-size: 12px;
+            padding: 6px 10px;
+        }
+    }
+</style>
+
+<div class="container-fluid">
+    <!-- نمایش پیام‌های TempData -->
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            @TempData["Success"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            @TempData["Error"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    <!-- Page Header -->
+    <div class="page-header">
+        <a asp-controller="Home" asp-action="Index" class="btn-back-header">
+            <i class="bi bi-arrow-right"></i> بازگشت
+        </a>
+        <div class="header-left">
+            <div class="header-icon">
+                <i class="bi bi-file-text"></i>
+            </div>
+            <div>
+                <h2>لیست مدارک</h2>
+                <p>مدیریت اسناد و مدارک</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Search Box -->
+    <div class="search-box" data-list-root>
+        <form method="get" asp-action="Index" class="search-form js-search-form" data-recent-key="documents">
+            <p class="search-hint"><i class="bi bi-info-circle"></i> از ابتدای کد ملی یا شماره شاسی جستجو کنید</p>
+            <div class="search-input-wrapper">
+                <input type="text" name="searchNationalCode" class="form-control js-search-input"
+                       placeholder="کد ملی (از ابتدا)…" value="@ViewData["CurrentNationalCodeFilter"]"
+                       autocomplete="off" />
+            </div>
+            <div class="search-input-wrapper">
+                <input type="text" name="searchChassisNumber" class="form-control js-search-input"
+                       placeholder="شماره شاسی (از ابتدا)…" value="@ViewData["CurrentChassisFilter"]"
+                       autocomplete="off" />
+                @if (!string.IsNullOrWhiteSpace(ViewData["CurrentChassisFilter"] as string) || !string.IsNullOrWhiteSpace(ViewData["CurrentNationalCodeFilter"] as string))
+                {
+                    <a asp-action="Index" class="search-clear" title="پاک کردن" aria-label="پاک کردن"><i class="bi bi-x-lg"></i></a>
+                }
+            </div>
+            <div class="search-recent" hidden></div>
+            <div class="search-actions">
+                <button type="submit" class="btn-search">
+                    <i class="bi bi-search"></i> جستجو
+                </button>
+                <a asp-action="Index" class="btn-show-all">
+                    <i class="bi bi-x-circle"></i> نمایش همه
+                </a>
+                @if (User.IsInRole("Admin") || User.IsInRole("Manager"))
+                {
+                    <a asp-action="Create" class="btn-create">
+                        <i class="bi bi-plus-circle"></i> سند جدید
+                    </a>
+                }
+            </div>
+        </form>
+    </div>
+
+    <link rel="stylesheet" href="~/css/person-stack.css" asp-append-version="true" />
+
+    <!-- Documents Cards Grid (grouped by national code when a person has multiple docs) -->
+    <div data-soft-nav-region>
+    <div class="row js-list-grid" data-list-grid>
+        @foreach (var group in documentGroups)
+        {
+            var item = group.Primary;
+            var carName = !string.IsNullOrWhiteSpace(item.Car?.Name)
+                ? item.Car!.Name
+                : (!string.IsNullOrWhiteSpace(item.CarChassisNumber) ? item.CarChassisNumber : "بدون خودرو");
+            <div class="col-12 col-sm-6 col-md-4 col-lg-3">
+                <div class="person-stack @(group.IsMulti ? "is-multi" : null)">
+                    @if (group.IsMulti)
+                    {
+                        <span class="person-count-pill">
+                            <i class="bi bi-layers-fill"></i> @group.TotalCount مدرک
+                        </span>
+                    }
+                    <div class="person-stack-main">
+                        <div class="document-card tap-card"
+                             data-details-url="@Url.Action("Details", new { id = item.Id })">
+                            <div class="document-header">
+                                <i class="bi @GetDocumentIcon("file") header-icon-large"></i>
+                                <span class="doc-badge">
+                                    <i class="bi bi-car-front"></i> @carName
+                                </span>
+                                <span class="doc-type-badge">
+                                    <i class="bi bi-bookmark"></i> @(item.PowerOfAttorneyType?.Name ?? "بدون نوع")
+                                </span>
+                            </div>
+
+                            <div class="document-info">
+                                <div class="document-title">
+                                    <span>@(string.IsNullOrWhiteSpace(group.CustomerName) || group.CustomerName == "—" ? "مدارک" : group.CustomerName)</span>
+                                    <span class="doc-id-text" title="@carName">@carName</span>
+                                </div>
+
+                                <div class="document-detail">
+                                    <span class="document-detail-label">کد ملی:</span>
+                                    <span class="document-detail-value ltr copyable" data-copy="@group.NationalCode" title="برای کپی ضربه بزنید">@group.NationalCode</span>
+                                </div>
+
+                                <div class="document-detail">
+                                    <span class="document-detail-label">شماره شاسی:</span>
+                                    <span class="document-detail-value chassis-box copyable" data-copy="@(item.CarChassisNumber ?? "")" title="برای کپی ضربه بزنید">
+                                        @(item.CarChassisNumber ?? "—")
+                                    </span>
+                                </div>
+
+                                <div class="document-detail">
+                                    <span class="document-detail-label">تاریخ تنظیم:</span>
+                                    <span class="document-detail-value">@ToPersianDate(item.DocumentSigningDate)</span>
+                                </div>
+
+                                <div class="document-detail list-secondary">
+                                    <span class="document-detail-label">تاریخ تحویل:</span>
+                                    <span class="document-detail-value">
+                                        @if (item.DocumentDeliveryDate.HasValue && item.DocumentDeliveryDate.Value != DateTime.MinValue)
+                                        {
+                                            @ToPersianDate(item.DocumentDeliveryDate)
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted">—</span>
+                                        }
+                                    </span>
+                                </div>
+
+                                <div class="document-detail list-secondary">
+                                    <span class="document-detail-label">تحویل گیرنده:</span>
+                                    <span class="document-detail-value">@(string.IsNullOrEmpty(item.RecipientName) ? "—" : item.RecipientName)</span>
+                                </div>
+
+                                @if (!string.IsNullOrEmpty(item.Description))
+                                {
+                                    <div class="description-box list-secondary">
+                                        <i class="bi bi-chat-text"></i>
+                                        <span>@(item.Description.Length > 70 ? item.Description.Substring(0, 70) + "..." : item.Description)</span>
+                                    </div>
+                                }
+                            </div>
+
+                            <div class="document-actions">
+                                <a asp-action="Details" asp-route-id="@item.Id" class="btn-action btn-details-doc">
+                                    <i class="bi bi-eye"></i>
+                                    <span class="label-full">جزئیات</span>
+                                    <span class="label-short">جزئیات</span>
+                                </a>
+                                @if (User.IsInRole("Admin") || User.IsInRole("Manager"))
+                                {
+                                    <a asp-action="Edit" asp-route-id="@item.Id" class="btn-action btn-edit-doc">
+                                        <i class="bi bi-pencil"></i>
+                                        <span class="label-full">ویرایش</span>
+                                        <span class="label-short">ویرایش</span>
+                                    </a>
+                                    <a asp-action="Delete" asp-route-id="@item.Id" class="btn-action btn-delete-doc">
+                                        <i class="bi bi-trash"></i>
+                                        <span class="label-full">حذف</span>
+                                        <span class="label-short">حذف</span>
+                                    </a>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+
+    @await Html.PartialAsync("_Pagination", Model)
+
+    <!-- حالت خالی -->
+    @if (!Model.Any())
+    {
+        <div class="empty-state">
+            <i class="bi bi-inbox"></i>
+            <h4>هیچ سندی یافت نشد</h4>
+            <p>برای ثبت سند جدید، روی دکمه "سند جدید" کلیک کنید.</p>
+            @if (User.IsInRole("Admin") || User.IsInRole("Manager"))
+            {
+                <a asp-action="Create" class="btn-filter">
+                    <i class="bi bi-plus-circle"></i> سند جدید
+                </a>
+            }
+        </div>
+    }
+    </div>
+</div>
+
+@if (User.IsInRole("Admin") || User.IsInRole("Manager"))
+{
+    <a asp-action="Create" class="mobile-fab" title="سند جدید" aria-label="سند جدید">
+        <i class="bi bi-plus-lg"></i>
+    </a>
+}
+
+<script src="~/js/person-stack.js" asp-append-version="true"></script>

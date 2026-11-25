@@ -1,0 +1,579 @@
+@model PaginatedList<CarShowroom.Models.Note>
+
+@{
+    ViewData["Title"] = ViewBag.Future == true ? "یادداشت‌های آینده" :
+                       ViewBag.Past == true ? "یادداشت‌های گذشته" :
+                       ViewBag.All == true ? "همه یادداشت‌ها" : "یادداشت‌های امروز";
+}
+
+@functions {
+    public string GetPersianDateTime(DateTime? date)
+    {
+        if (!date.HasValue || date.Value == DateTime.MinValue || date.Value == DateTime.MaxValue) return "—";
+        var dt = date.Value;
+        var pc = new System.Globalization.PersianCalendar();
+        var persianDate = $"{pc.GetYear(dt)}/{pc.GetMonth(dt):D2}/{pc.GetDayOfMonth(dt):D2}";
+        var time = dt.ToString("HH:mm");
+        return $"{persianDate} {time}";
+    }
+}
+
+<style>
+    /* ===== HEADER (same as Cars page) ===== */
+    .page-header {
+        background: linear-gradient(135deg, #1f6f8b 0%, #0f3d56 100%);
+        border-radius: 16px;
+        padding: 20px 30px;
+        margin-bottom: 30px;
+        color: white;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 12px;
+    }
+
+        .page-header .header-left {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .page-header .header-icon {
+            width: 48px;
+            height: 48px;
+            background: rgba(255,255,255,0.15);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            flex-shrink: 0;
+        }
+
+        .page-header h2 {
+            margin: 0;
+            font-size: 22px;
+            font-weight: 700;
+        }
+
+        .page-header p {
+            margin: 5px 0 0;
+            opacity: 0.9;
+            font-size: 14px;
+        }
+
+        .page-header .btn-back-header {
+            background: rgba(255,255,255,0.15);
+            color: white;
+            border: 1px solid rgba(255,255,255,0.2);
+            padding: 8px 20px;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 500;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.2s ease;
+        }
+
+            .page-header .btn-back-header:hover {
+                background: rgba(255,255,255,0.25);
+                transform: translateY(-2px);
+                color: white;
+            }
+
+    /* ===== TOOLBAR (filter buttons + delete all) ===== */
+    .toolbar {
+        background: white;
+        border-radius: 16px;
+        padding: 15px 25px;
+        margin-bottom: 30px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+    }
+
+        .toolbar .btn-group-custom {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+            .toolbar .btn-group-custom .btn {
+                border-radius: 10px;
+                padding: 8px 20px;
+                font-size: 14px;
+                font-weight: 500;
+                border: 1px solid #e2e8f0;
+                background: white;
+                color: #1a202c;
+                transition: all 0.2s ease;
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+            }
+
+                .toolbar .btn-group-custom .btn:hover {
+                    background: #f7fafc;
+                    transform: translateY(-2px);
+                    box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+                }
+
+                .toolbar .btn-group-custom .btn.active {
+                    background: linear-gradient(135deg, #1f6f8b, #0f3d56);
+                    color: white;
+                    border-color: transparent;
+                    box-shadow: 0 4px 12px rgba(102,126,234,0.3);
+                }
+
+                .toolbar .btn-group-custom .btn.btn-primary-custom {
+                    background: linear-gradient(135deg, #28a745, #20c997);
+                    color: white;
+                    border: none;
+                }
+
+                    .toolbar .btn-group-custom .btn.btn-primary-custom:hover {
+                        box-shadow: 0 4px 12px rgba(40,167,69,0.3);
+                    }
+
+                .toolbar .btn-group-custom .btn.btn-danger-custom {
+                    background: linear-gradient(135deg, #dc3545, #b02a37);
+                    color: white;
+                    border: none;
+                }
+
+                    .toolbar .btn-group-custom .btn.btn-danger-custom:hover {
+                        box-shadow: 0 4px 12px rgba(220,53,69,0.3);
+                    }
+
+    /* ===== NOTE CARD – LARGER ===== */
+    .note-card {
+        background: white;
+        border-radius: 20px;
+        overflow: hidden;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.06);
+        transition: all 0.3s ease;
+        margin-bottom: 25px;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        border-right: 6px solid #1f6f8b;
+    }
+
+        .note-card:hover {
+            transform: translateY(-6px);
+            box-shadow: 0 12px 35px rgba(0,0,0,0.12);
+        }
+
+        .note-card.overdue {
+            border-right-color: #dc3545;
+        }
+
+        .note-card.due-soon {
+            border-right-color: #ffc107;
+        }
+
+        .note-card.completed {
+            opacity: 0.7;
+            border-right-color: #28a745;
+        }
+
+    .note-body {
+        padding: 25px;
+        flex: 1;
+    }
+
+    .note-title {
+        font-size: 22px;
+        font-weight: 700;
+        margin-bottom: 10px;
+        color: #1a202c;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+    }
+
+    .note-content {
+        font-size: 16px;
+        color: #4a5568;
+        margin-bottom: 15px;
+        line-height: 1.7;
+        display: -webkit-box;
+        -webkit-line-clamp: 3;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+    }
+
+    .note-meta {
+        font-size: 15px;
+        color: #718096;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-top: 6px;
+    }
+
+        .note-meta i {
+            font-size: 18px;
+            color: #1f6f8b;
+        }
+
+    /* ===== BADGES – LARGER ===== */
+    .badge-status {
+        padding: 4px 16px;
+        border-radius: 24px;
+        font-size: 13px;
+        font-weight: 600;
+        white-space: nowrap;
+        display: inline-block;
+    }
+
+    .badge-overdue {
+        background: #dc3545;
+        color: white;
+    }
+
+    .badge-soon {
+        background: #ffc107;
+        color: #1a252f;
+    }
+
+    .badge-done {
+        background: #28a745;
+        color: white;
+    }
+
+    .badge-default {
+        background: #e2e8f0;
+        color: #2d3748;
+    }
+
+    /* ===== NOTE ACTIONS – LARGER ===== */
+    .note-actions {
+        padding: 15px 25px;
+        background: #f8f9fa;
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        border-top: 1px solid #e9ecef;
+    }
+
+    .btn-action {
+        flex: 1;
+        padding: 8px 12px;
+        border-radius: 10px;
+        font-size: 14px;
+        text-align: center;
+        transition: all 0.2s ease;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        min-width: 80px;
+        border: none;
+        font-weight: 500;
+    }
+
+        .btn-action:hover {
+            transform: translateY(-2px);
+            text-decoration: none;
+        }
+
+        .btn-action.btn-edit {
+            background: linear-gradient(135deg, #ffc107, #fd7e14);
+            color: white;
+        }
+
+        .btn-action.btn-delete {
+            background: linear-gradient(135deg, #dc3545, #b02a37);
+            color: white;
+        }
+
+        .btn-action.btn-complete {
+            background: linear-gradient(135deg, #28a745, #20c997);
+            color: white;
+        }
+
+    /* ===== EMPTY STATE ===== */
+    .empty-state {
+        text-align: center;
+        padding: 80px 20px;
+        background: white;
+        border-radius: 20px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+    }
+
+        .empty-state i {
+            font-size: 64px;
+            color: #d1d5db;
+        }
+
+        .empty-state h4 {
+            margin-top: 20px;
+            font-size: 22px;
+            color: #4b5563;
+        }
+
+        .empty-state p {
+            font-size: 16px;
+            color: #6b7280;
+        }
+
+    /* ===== RESPONSIVE ===== */
+    @@media (max-width: 768px) {
+        .page-header {
+            padding: 15px 16px;
+        }
+
+            .page-header h2 {
+                font-size: 18px;
+            }
+
+            .page-header p {
+                font-size: 13px;
+            }
+
+            .page-header .btn-back-header {
+                font-size: 14px;
+                padding: 10px 14px;
+                min-height: 44px;
+            }
+
+        .toolbar {
+            flex-direction: column;
+            align-items: stretch;
+            gap: 10px;
+        }
+
+            .toolbar .btn-group-custom {
+                justify-content: stretch;
+                flex-wrap: wrap;
+                gap: 8px;
+            }
+
+            .toolbar .btn-group-custom .btn,
+            .toolbar .btn-group-custom a {
+                min-height: 44px;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                flex: 1 1 auto;
+            }
+
+        .note-actions {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+
+        .btn-action {
+            font-size: 13px;
+            padding: 10px 8px;
+            min-width: 0;
+            min-height: 44px;
+            width: 100%;
+        }
+
+        .note-title {
+            font-size: 20px;
+        }
+
+        .note-content {
+            font-size: 15px;
+        }
+    }
+
+    @@media (max-width: 576px) {
+        .note-title {
+            font-size: 18px;
+        }
+
+        .note-content {
+            font-size: 14px;
+        }
+
+        .note-body {
+            padding: 18px;
+        }
+
+        .note-actions {
+            padding: 12px 18px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+
+        .btn-action {
+            font-size: 12px;
+            padding: 10px 8px;
+            min-height: 44px;
+        }
+    }
+</style>
+
+<div class="container-fluid">
+    <!-- ===== HEADER ===== -->
+    <div class="page-header">
+        <div class="header-left">
+            <div class="header-icon">
+                <i class="bi bi-journal"></i>
+            </div>
+            <div>
+                <h2>
+                    @(ViewBag.Future == true ? "یادداشت‌های آینده" :
+                      ViewBag.Past == true ? "یادداشت‌های گذشته" :
+                      ViewBag.All == true ? "همه یادداشت‌ها" : "یادداشت‌های امروز")
+                </h2>
+                <p>مدیریت یادداشت‌های روزانه</p>
+            </div>
+        </div>
+        <a asp-controller="Home" asp-action="Index" class="btn-back-header">
+            <i class="bi bi-arrow-right"></i> بازگشت
+        </a>
+    </div>
+
+    <!-- ===== TOOLBAR (Filters & Create & Delete All) ===== -->
+    <div class="toolbar">
+        <div class="btn-group-custom">
+            <a asp-action="Index" class="btn @(ViewBag.Today == true ? "active" : "")">
+                <i class="bi bi-calendar-day"></i> امروز
+            </a>
+            <a asp-action="Index" asp-route-future="true" class="btn @(ViewBag.Future == true ? "active" : "")">
+                <i class="bi bi-clock-history"></i> آینده
+            </a>
+            <a asp-action="Index" asp-route-past="true" class="btn @(ViewBag.Past == true ? "active" : "")">
+                <i class="bi bi-clock-fill"></i> گذشته
+            </a>
+            <a asp-action="Index" asp-route-all="true" class="btn @(ViewBag.All == true ? "active" : "")">
+                <i class="bi bi-list-ul"></i> همه
+            </a>
+        </div>
+
+        <div class="btn-group-custom">
+            @if (ViewBag.Past != true)
+            {
+                <a asp-action="Create" class="btn btn-primary-custom">
+                    <i class="bi bi-plus-circle"></i> یادداشت جدید
+                </a>
+            }
+            @if (ViewBag.Past == true && (User.IsInRole("Admin") || User.IsInRole("Manager")))
+            {
+                <form asp-action="DeleteAllPast" method="post" style="display:inline;" class="js-busy-form"
+                      onsubmit="return confirm('آیا از حذف همه یادداشت‌های گذشته اطمینان دارید؟ این عملیات غیرقابل بازگشت است.');">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="btn btn-danger-custom">
+                        <i class="bi bi-trash"></i> حذف همه
+                    </button>
+                </form>
+            }
+        </div>
+    </div>
+
+    <!-- ===== SUCCESS MESSAGE ===== -->
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            @TempData["Success"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    <!-- ===== NOTES GRID – LARGER COLUMNS ===== -->
+    <div class="row js-list-grid" data-list-grid>
+        @if (Model.Any())
+        {
+            foreach (var item in Model)
+            {
+                var isOverdue = item.DueDateTime < DateTime.Now && !item.IsCompleted;
+                var isSoon = item.DueDateTime <= DateTime.Now.AddHours(2) && !isOverdue && !item.IsCompleted;
+                var persianDue = GetPersianDateTime(item.DueDateTime);
+                var cardClass = item.IsCompleted ? "completed" : (isOverdue ? "overdue" : (isSoon ? "due-soon" : ""));
+
+                <div class="col-12 col-sm-6 col-md-6 col-lg-4">
+                    <div class="note-card @cardClass">
+                        <div class="note-body">
+                            <div class="note-title">
+                                @item.Title
+                                @if (item.IsCompleted)
+                                {
+                                    <span class="badge-status badge-done">انجام شده</span>
+                                }
+                                else if (isOverdue)
+                                {
+                                    <span class="badge-status badge-overdue">سررسید گذشته</span>
+                                }
+                                else if (isSoon)
+                                {
+                                    <span class="badge-status badge-soon">نزدیک</span>
+                                }
+                            </div>
+                            <div class="note-content">
+                                @(string.IsNullOrEmpty(item.Content) ? "..." : item.Content)
+                            </div>
+                            <div class="note-meta">
+                                <i class="bi bi-calendar-event"></i>
+                                <span>@persianDue</span>
+                            </div>
+                        </div>
+                        <div class="note-actions">
+                            @if (!item.IsCompleted)
+                            {
+                                <a asp-action="Edit" asp-route-id="@item.Id" class="btn-action btn-edit">
+                                    <i class="bi bi-pencil"></i> ویرایش
+                                </a>
+                                <a asp-action="Delete" asp-route-id="@item.Id" class="btn-action btn-delete">
+                                    <i class="bi bi-trash"></i> حذف
+                                </a>
+                            }
+                            else
+                            {
+                                <span class="btn-action" style="background: #e9ecef; color: #6c757d; cursor: default;">
+                                    <i class="bi bi-check-circle"></i> انجام شده
+                                </span>
+                            }
+                        </div>
+                    </div>
+                </div>
+            }
+        }
+        else
+        {
+            <div class="col-12">
+                <div class="empty-state">
+                    <i class="bi bi-journal-text"></i>
+                    <h4>
+                        @(ViewBag.Future == true ? "هیچ یادداشت آینده‌ای وجود ندارد" :
+                          ViewBag.Past == true ? "هیچ یادداشت گذشته‌ای وجود ندارد" :
+                          ViewBag.All == true ? "یادداشتی وجود ندارد" : "برای امروز یادداشتی نیست")
+                    </h4>
+                    <p>
+                        @(ViewBag.Future == true || ViewBag.Past == true ? "" :
+                          ViewBag.All == true ? "اولین یادداشت خود را اضافه کنید." : "می‌توانید یادداشت جدید بسازید یا تب‌های دیگر را ببینید.")
+                    </p>
+                @if (ViewBag.Future != true && ViewBag.Past != true)
+                    {
+                        <a asp-action="Create" class="btn btn-primary" style="margin-top: 20px; padding: 12px 30px; border-radius: 12px; background: linear-gradient(135deg, #28a745, #20c997); color: white; border: none; text-decoration: none; display: inline-block; font-size: 16px;">
+                            <i class="bi bi-plus-circle"></i> افزودن یادداشت
+                        </a>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+
+    @if (Model.Any())
+    {
+        @await Html.PartialAsync("_Pagination", Model)
+    }
+</div>
+
+<a asp-action="Create" class="mobile-fab" title="یادداشت جدید" aria-label="یادداشت جدید">
+    <i class="bi bi-plus-lg"></i>
+</a>

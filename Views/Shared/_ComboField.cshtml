@@ -1,0 +1,52 @@
+@* Combo field: free text + pick from suggestions *@
+@model IEnumerable<string>?
+@{
+    var inputName = ViewData["InputName"] as string ?? "";
+    var inputId = ViewData["InputId"] as string ?? inputName;
+    var value = ViewData["Value"] as string ?? "";
+    var placeholder = ViewData["Placeholder"] as string ?? "";
+    var required = ViewData["Required"] as bool? == true;
+    var items = Model ?? Enumerable.Empty<string>();
+}
+<div class="combo-field" data-combo>
+    @if (required)
+    {
+        <input type="text"
+               id="@inputId"
+               name="@inputName"
+               value="@value"
+               class="form-control-modern"
+               placeholder="@placeholder"
+               autocomplete="off"
+               data-combo-input
+               required />
+    }
+    else
+    {
+        <input type="text"
+               id="@inputId"
+               name="@inputName"
+               value="@value"
+               class="form-control-modern"
+               placeholder="@placeholder"
+               autocomplete="off"
+               data-combo-input />
+    }
+    <button type="button" class="combo-toggle" tabindex="-1" title="انتخاب از لیست" aria-label="انتخاب از لیست">
+        <i class="bi bi-chevron-down"></i>
+    </button>
+    <ul class="combo-menu" role="listbox" hidden>
+        @if (!items.Any())
+        {
+            <li class="combo-empty" data-empty="1">هنوز موردی ثبت نشده — آزاد بنویسید</li>
+        }
+        else
+        {
+            foreach (var item in items)
+            {
+                <li role="option" data-value="@item">@item</li>
+            }
+        }
+    </ul>
+</div>
+<p class="combo-hint"><i class="bi bi-lightbulb"></i> بنویسید یا از لیست انتخاب کنید</p>

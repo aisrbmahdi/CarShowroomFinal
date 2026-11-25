@@ -1,0 +1,18 @@
+@{
+    var ctrl = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
+}
+
+<nav class="fun-tab-nav" aria-label="منوی سرگرمی">
+    <a asp-action="Index" class="fun-tab @(ctrl == "Index" ? "active" : "")">
+        <i class="bi bi-house-door"></i><span>خانه</span>
+    </a>
+    <a asp-action="Culture" class="fun-tab @(ctrl == "Culture" ? "active" : "")">
+        <i class="bi bi-book"></i><span>فرهنگ</span>
+    </a>
+    <a asp-action="Play" class="fun-tab @(ctrl == "Play" || ctrl == "Games" || ctrl == "Challenge" || ctrl == "Guess" || ctrl == "Quiz" || ctrl == "Calculator" || ctrl == "Leaderboard" || ctrl == "Memory" || ctrl == "Typing" || ctrl == "Scramble" || ctrl == "Language" || ctrl == "LanguageLesson" || ctrl == "Stories" ? "active" : "")">
+        <i class="bi bi-controller"></i><span>بازی</span>
+    </a>
+    <a asp-action="Media" class="fun-tab @(ctrl == "Media" || ctrl == "News" || ctrl == "Radio" || ctrl == "Tv" ? "active" : "")">
+        <i class="bi bi-broadcast"></i><span>رسانه</span>
+    </a>
+</nav>

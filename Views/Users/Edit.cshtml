@@ -1,0 +1,71 @@
+@model CarShowroom.Models.EditUserViewModel
+@{
+    ViewData["Title"] = "ویرایش کاربر";
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card shadow-sm border-0" style="border-radius:16px;">
+            <div class="card-header text-white" style="background:linear-gradient(135deg,#0f766e,#115e59);border-radius:16px 16px 0 0;">
+                <h5 class="mb-0"><i class="bi bi-pencil-square"></i> ویرایش کاربر</h5>
+            </div>
+            <div class="card-body p-4">
+                <form asp-action="Edit" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" asp-for="Id" />
+                    <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+                    <div class="mb-3">
+                        <label asp-for="UserName" class="form-label"></label>
+                        <input asp-for="UserName" class="form-control" readonly />
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Email" class="form-label"></label>
+                        <input asp-for="Email" class="form-control" autocomplete="off" />
+                        <span asp-validation-for="Email" class="text-danger"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Role" class="form-label"></label>
+                        @if (Model.IsProtectedAdmin)
+                        {
+                            <input type="hidden" asp-for="Role" />
+                            <input class="form-control" value="مدیر سیستم" readonly />
+                            <small class="text-muted">نقش کاربر اصلی سیستم قابل تغییر نیست.</small>
+                        }
+                        else
+                        {
+                            <select asp-for="Role" asp-items="ViewBag.RoleOptions" class="form-select"></select>
+                            <span asp-validation-for="Role" class="text-danger"></span>
+                        }
+                    </div>
+
+                    <hr />
+                    <p class="text-muted small">برای تغییر رمز عبور، فیلدهای زیر را پر کنید؛ در غیر این صورت خالی بگذارید.</p>
+
+                    <div class="mb-3">
+                        <label asp-for="NewPassword" class="form-label"></label>
+                        <input asp-for="NewPassword" class="form-control" autocomplete="new-password" />
+                        <span asp-validation-for="NewPassword" class="text-danger"></span>
+                    </div>
+
+                    <div class="mb-4">
+                        <label asp-for="ConfirmNewPassword" class="form-label"></label>
+                        <input asp-for="ConfirmNewPassword" class="form-control" autocomplete="new-password" />
+                        <span asp-validation-for="ConfirmNewPassword" class="text-danger"></span>
+                    </div>
+
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-success"><i class="bi bi-check-lg"></i> ذخیره</button>
+                        <a asp-action="Index" class="btn btn-outline-secondary">بازگشت</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

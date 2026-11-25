@@ -1,0 +1,470 @@
+﻿@model PaginatedList<CarShowroom.Models.Document>
+
+@{
+    ViewData["Title"] = "گزارش مدارک";
+    string fromDate = ViewBag.FromDate;
+    string toDate = ViewBag.ToDate;
+    string searchCustomer = ViewBag.SearchCustomer;
+    string searchCar = ViewBag.SearchCar;
+    int recordCount = ViewBag.RecordCount;
+}
+
+@functions {
+    public string ToPersianDateTime(DateTime? date)
+    {
+        if (!date.HasValue || date.Value == DateTime.MinValue || date.Value == DateTime.MaxValue)
+            return "—";
+        var dt = date.Value;
+        var pc = new System.Globalization.PersianCalendar();
+        return $"{pc.GetYear(dt)}/{pc.GetMonth(dt):D2}/{pc.GetDayOfMonth(dt):D2} {dt.Hour:D2}:{dt.Minute:D2}:{dt.Second:D2}";
+    }
+}
+
+<style>
+    /* Page Header */
+    .page-header {
+        background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+        border-radius: 20px;
+        padding: 28px 32px;
+        margin-bottom: 28px;
+        color: white;
+        box-shadow: 0 4px 15px rgba(59,130,246,0.25);
+    }
+
+        .page-header h1 {
+            margin: 0;
+            font-size: 26px;
+            font-weight: 600;
+        }
+
+        .page-header p {
+            margin: 8px 0 0;
+            opacity: 0.9;
+            font-size: 14px;
+        }
+
+    /* Filter Card */
+    .filter-card {
+        background: white;
+        border-radius: 20px;
+        padding: 24px;
+        margin-bottom: 24px;
+        box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+        border: 1px solid #e2e8f0;
+    }
+
+    .filter-title {
+        font-size: 16px;
+        font-weight: 600;
+        color: #1e293b;
+        margin-bottom: 20px;
+        padding-bottom: 10px;
+        border-bottom: 2px solid #3b82f6;
+        display: inline-block;
+    }
+
+    .form-label-custom {
+        font-weight: 600;
+        margin-bottom: 8px;
+        color: #334155;
+        display: block;
+        font-size: 13px;
+    }
+
+        .form-label-custom i {
+            margin-left: 6px;
+            color: #3b82f6;
+        }
+
+    .form-control-custom {
+        width: 100%;
+        padding: 10px 15px;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        font-size: 14px;
+        transition: all 0.3s ease;
+        direction: ltr;
+    }
+
+        .form-control-custom:focus {
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 3px rgba(59,130,246,0.1);
+            outline: none;
+        }
+
+    .btn-filter {
+        background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+        color: white;
+        border: none;
+        padding: 10px 24px;
+        border-radius: 12px;
+        font-weight: 500;
+        transition: all 0.2s ease;
+    }
+
+        .btn-filter:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(59,130,246,0.3);
+        }
+
+    .btn-reset {
+        background: #64748b;
+        color: white;
+        border: none;
+        padding: 8px 20px;
+        border-radius: 10px;
+        transition: all 0.2s ease;
+        font-size: 13px;
+    }
+
+        .btn-reset:hover {
+            background: #475569;
+            transform: translateY(-2px);
+        }
+
+    /* Stats Alert */
+    .stats-alert {
+        background: linear-gradient(135deg, #dbeafe, #bfdbfe);
+        border: none;
+        border-radius: 16px;
+        padding: 15px 20px;
+        margin-bottom: 24px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+
+        .stats-alert .count {
+            font-size: 24px;
+            font-weight: 700;
+            color: #1e40af;
+        }
+
+        .stats-alert i {
+            color: #3b82f6;
+            font-size: 20px;
+        }
+
+    /* Table */
+    .table-custom {
+        background: white;
+        border-radius: 16px;
+        overflow: hidden;
+        box-shadow: 0 2px 12px rgba(0,0,0,0.05);
+    }
+
+        .table-custom thead th {
+            background: linear-gradient(135deg, #f8fafc, #f1f5f9);
+            border-bottom: 2px solid #3b82f6;
+            padding: 15px 12px;
+            font-weight: 600;
+            font-size: 13px;
+            color: #1e293b;
+        }
+
+        .table-custom tbody td {
+            padding: 12px;
+            vertical-align: middle;
+            font-size: 13px;
+        }
+
+        .table-custom tbody tr:hover {
+            background-color: rgba(59,130,246,0.05);
+            transition: all 0.2s ease;
+        }
+
+    .dir-ltr {
+        direction: ltr;
+        display: inline-block;
+        font-family: 'Courier New', monospace;
+        background: #f8fafc;
+        padding: 4px 8px;
+        border-radius: 8px;
+    }
+
+    /* Empty State */
+    .empty-state {
+        text-align: center;
+        padding: 60px 20px;
+        background: white;
+        border-radius: 20px;
+    }
+
+        .empty-state i {
+            font-size: 64px;
+            color: #cbd5e0;
+            margin-bottom: 20px;
+        }
+
+        .empty-state h4 {
+            color: #475569;
+            margin-bottom: 10px;
+        }
+
+        .empty-state p {
+            color: #94a3b8;
+        }
+
+    /* Header Buttons */
+    .header-buttons {
+        display: flex;
+        gap: 12px;
+    }
+
+    .btn-excel {
+        background: white;
+        color: #3b82f6;
+        border: none;
+        padding: 8px 20px;
+        border-radius: 12px;
+        font-weight: 500;
+        transition: all 0.2s ease;
+    }
+
+        .btn-excel:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+
+    .btn-back-header {
+        background: white;
+        color: #64748b;
+        border: none;
+        padding: 8px 20px;
+        border-radius: 12px;
+        transition: all 0.2s ease;
+    }
+
+        .btn-back-header:hover {
+            transform: translateY(-2px);
+            background: #f8fafc;
+        }
+
+    /* Badge */
+    .badge-doc {
+        display: inline-block;
+        padding: 4px 12px;
+        border-radius: 20px;
+        font-size: 11px;
+        font-weight: 500;
+        background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+        color: white;
+    }
+
+    /* Date format hint */
+    .date-format-hint {
+        font-size: 11px;
+        color: #6c757d;
+        margin-top: 5px;
+    }
+
+    .example-text {
+        font-family: monospace;
+        background-color: #f0f3f8;
+        padding: 2px 6px;
+        border-radius: 4px;
+        font-size: 11px;
+    }
+
+    /* Animations */
+    @@keyframes fadeInUp {
+        from {
+            opacity: 0;
+            transform: translateY(20px);
+        }
+
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    .page-header, .filter-card, .stats-alert, .table-custom {
+        animation: fadeInUp 0.4s ease-out;
+    }
+
+    /* Responsive */
+    @@media (max-width: 768px) {
+        .filter-card .row {
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .stats-alert {
+            flex-direction: column;
+            text-align: center;
+        }
+
+        .header-buttons {
+            margin-top: 10px;
+        }
+
+        .page-header h1 {
+            font-size: 22px;
+        }
+
+        .page-header {
+            padding: 20px;
+        }
+    }
+</style>
+
+<div class="container-fluid mt-4">
+    <!-- Page Header -->
+    <div class="page-header">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+            <div>
+                <h1>
+                    <i class="bi bi-file-text"></i> گزارش مدارک
+                </h1>
+                <p>مشاهده و جستجوی مدارک ثبت شده</p>
+            </div>
+            <div class="header-buttons">
+                <a asp-action="ExportSalesReportExcel" asp-route-fromDate="@fromDate" asp-route-toDate="@toDate"
+                   asp-route-searchCustomer="@searchCustomer" asp-route-searchCar="@searchCar"
+                   class="btn-excel">
+                    <i class="bi bi-file-earmark-excel"></i> خروجی اکسل
+                </a>
+                <a asp-action="Index" class="btn-back-header">
+                    <i class="bi bi-arrow-right"></i> بازگشت
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filter Card -->
+    <div class="filter-card">
+        <div class="filter-title">
+            <i class="bi bi-funnel"></i> فیلترهای جستجو
+        </div>
+        <form method="get">
+            <div class="row g-3">
+                <div class="col-md-3">
+                    <label class="form-label-custom">
+                        <i class="bi bi-calendar"></i> از تاریخ تنظیم سند (شمسی)
+                    </label>
+                    <input type="text" name="fromDate" class="form-control-custom"
+                           placeholder="1404/01/15" value="@fromDate" />
+                    <div class="date-format-hint">فرمت: <span class="example-text">yyyy/MM/dd</span></div>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label-custom">
+                        <i class="bi bi-calendar"></i> تا تاریخ تنظیم سند (شمسی)
+                    </label>
+                    <input type="text" name="toDate" class="form-control-custom"
+                           placeholder="1404/12/29" value="@toDate" />
+                    <div class="date-format-hint">فرمت: <span class="example-text">yyyy/MM/dd</span></div>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label-custom">
+                        <i class="bi bi-person"></i> کد ملی مشتری
+                    </label>
+                    <input type="text" name="searchCustomer" class="form-control-custom"
+                           placeholder="جستجو بر اساس کد ملی مشتری..." value="@searchCustomer" />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label-custom">
+                        <i class="bi bi-car-front"></i> شماره شاسی خودرو
+                    </label>
+                    <input type="text" name="searchCar" class="form-control-custom"
+                           placeholder="جستجو بر اساس شماره شاسی..." value="@searchCar" />
+                </div>
+                <div class="col-12">
+                    <button type="submit" class="btn-filter">
+                        <i class="bi bi-search"></i> اعمال فیلتر
+                    </button>
+                    <a asp-action="SalesReport" class="btn-reset">
+                        <i class="bi bi-x-circle"></i> حذف فیلترها
+                    </a>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <!-- Stats Alert -->
+    <div class="stats-alert">
+        <div>
+            <i class="bi bi-info-circle"></i> تعداد کل مدارک:
+            <span class="count">@recordCount</span> مورد
+        </div>
+        <div>
+            <i class="bi bi-calendar-range"></i>
+            <span>بازه جستجو: @(string.IsNullOrEmpty(fromDate) ? "همه" : fromDate) تا @(string.IsNullOrEmpty(toDate) ? "همه" : toDate)</span>
+        </div>
+    </div>
+
+    <!-- Results Table -->
+    @if (Model.Any())
+    {
+        <div data-soft-nav-region>
+        <div class="js-list-grid" data-list-grid>
+        <div class="table-responsive">
+            <table class="table table-custom">
+                <thead>
+                    <tr>
+                        <th><i class="bi bi-sort-numeric-down"></i> ردیف</th>
+                        <th><i class="bi bi-grid-3x3-gap-fill"></i> شماره شاسی</th>
+                        <th><i class="bi bi-car-front"></i> نام خودرو</th>
+                        <th><i class="bi bi-person-badge"></i> کد ملی مشتری</th>
+                        <th><i class="bi bi-person"></i> نام مشتری</th>
+                        <th><i class="bi bi-calendar-check"></i> تاریخ تنظیم سند (شمسی)</th>
+                        <th><i class="bi bi-calendar-week"></i> تاریخ تحویل سند (شمسی)</th>
+                        <th><i class="bi bi-tag"></i> نوع وکالت</th>
+                        <th><i class="bi bi-person-badge"></i> تحویل گیرنده</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @{
+                        int rowNumber = 1;
+                    }
+                    @foreach (var item in Model)
+                    {
+                        <tr>
+                            <td class="text-center">@rowNumber</td>
+                            <td class="text-center"><span class="dir-ltr">@item.CarChassisNumber</span></td>
+                            <td class="text-center"><strong>@(item.Car?.Name ?? "—")</strong></td>
+                            <td class="text-center"><span class="dir-ltr">@(item.Customer?.NationalCode ?? "—")</span></td>
+                            <td class="text-center">@(item.Customer != null ? $"{item.Customer.FirstName} {item.Customer.LastName}" : "—")</td>
+                            <td class="text-center"><span class="dir-ltr">@ToPersianDateTime(item.DocumentSigningDate)</span></td>
+                            <td class="text-center">
+                                @if (item.DocumentDeliveryDate.HasValue)
+                                {
+                                    <span class="dir-ltr">@ToPersianDateTime(item.DocumentDeliveryDate)</span>
+                                }
+                                else
+                                {
+                                    <span class="text-muted">—</span>
+                                }
+                            </td>
+                            <td class="text-center">
+                                @if (item.PowerOfAttorneyType != null)
+                                {
+                                    <span class="badge-doc">@item.PowerOfAttorneyType.Name</span>
+                                }
+                                else
+                                {
+                                    <span class="text-muted">—</span>
+                                }
+                            </td>
+                            <td class="text-center">@(string.IsNullOrEmpty(item.RecipientName) ? "—" : item.RecipientName)</td>
+                        </tr>
+                        rowNumber++;
+                    }
+                </tbody>
+            </table>
+        </div>
+        </div>
+        @await Html.PartialAsync("_Pagination", Model)
+        </div>
+    }
+    else
+    {
+        <div class="empty-state">
+            <i class="bi bi-inbox"></i>
+            <h4>هیچ مدرکی یافت نشد</h4>
+            <p>با توجه به فیلترهای انتخاب شده، هیچ مدرکی پیدا نشد.</p>
+        </div>
+    }
+</div>

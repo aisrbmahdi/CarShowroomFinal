@@ -1,0 +1,38 @@
+@{
+    ViewData["Title"] = "محاسبه‌گر";
+}
+
+<link rel="stylesheet" href="~/css/entertainment.css" asp-append-version="true" />
+
+<div class="container-fluid mt-4 fun-page px-3 px-lg-4">
+    @await Html.PartialAsync("_EntertainmentNav")
+    <a class="btn btn-sm btn-outline-secondary fun-back" asp-action="Play"><i class="bi bi-arrow-right"></i> بازگشت</a>
+    <div class="fun-hero"><h1><i class="bi bi-calculator"></i> محاسبه‌گر فروش</h1><p>قسط، سود و هزینه نگهداری</p></div>
+
+    <div class="fun-grid-2">
+        <div class="fun-card fun-calc-box">
+            <h3 style="color:#fff;">قسط خودرو</h3>
+            <label>قیمت (میلیون)</label><input type="number" id="c1Price" value="600" />
+            <label>پیش (میلیون)</label><input type="number" id="c1Down" value="120" />
+            <label>ماه</label><input type="number" id="c1Months" value="36" />
+            <label>سود سالانه %</label><input type="number" id="c1Rate" value="23" />
+            <div class="fun-calc-result" id="c1Out">—</div>
+        </div>
+        <div class="fun-card fun-calc-box">
+            <h3 style="color:#fff;">سود فروش</h3>
+            <label>قیمت خرید (میلیون)</label><input type="number" id="c2Buy" value="400" />
+            <label>قیمت فروش (میلیون)</label><input type="number" id="c2Sell" value="480" />
+            <label>هزینه‌ها (میلیون)</label><input type="number" id="c2Cost" value="15" />
+            <div class="fun-calc-result" id="c2Out">—</div>
+        </div>
+        <div class="fun-card fun-calc-box">
+            <h3 style="color:#fff;">نگهداری ماهانه (تقریبی)</h3>
+            <label>بنزین ماهانه (میلیون)</label><input type="number" id="c3Fuel" value="3" />
+            <label>بیمه سالانه (میلیون)</label><input type="number" id="c3Ins" value="12" />
+            <label>سرویس سالانه (میلیون)</label><input type="number" id="c3Svc" value="8" />
+            <div class="fun-calc-result" id="c3Out">—</div>
+        </div>
+    </div>
+</div>
+
+<script src="~/js/entertainment-calculator.js" asp-append-version="true"></script>

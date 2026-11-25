@@ -1,0 +1,478 @@
+﻿@model CarShowroom.Models.Note
+
+@{
+    ViewData["Title"] = "حذف یادداشت";
+}
+
+@functions {
+    public string GetPersianDateTime(DateTime? date)
+    {
+        if (!date.HasValue || date.Value == DateTime.MinValue || date.Value == DateTime.MaxValue) return "—";
+        var dt = date.Value;
+        var pc = new System.Globalization.PersianCalendar();
+        var persianDate = $"{pc.GetYear(dt)}/{pc.GetMonth(dt):D2}/{pc.GetDayOfMonth(dt):D2}";
+        var time = dt.ToString("HH:mm");
+        return $"{persianDate} {time}";
+    }
+}
+
+<style>
+    /* ===== PAGE HEADER ===== */
+    .page-header {
+        background: linear-gradient(135deg, #dc3545, #b02a37);
+        border-radius: 16px;
+        padding: 20px 30px;
+        margin-bottom: 30px;
+        color: white;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 12px;
+    }
+
+        .page-header .header-left {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .page-header .header-icon {
+            width: 48px;
+            height: 48px;
+            background: rgba(255,255,255,0.15);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            flex-shrink: 0;
+        }
+
+        .page-header h1 {
+            margin: 0;
+            font-size: 22px;
+            font-weight: 700;
+        }
+
+        .page-header p {
+            margin: 5px 0 0;
+            opacity: 0.9;
+            font-size: 13px;
+        }
+
+        .page-header .btn-back-header {
+            background: rgba(255,255,255,0.15);
+            color: white;
+            border: 1px solid rgba(255,255,255,0.2);
+            padding: 8px 20px;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 500;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.2s ease;
+        }
+
+            .page-header .btn-back-header:hover {
+                background: rgba(255,255,255,0.25);
+                transform: translateY(-2px);
+                color: white;
+            }
+
+    /* ===== WARNING ALERT ===== */
+    .warning-alert {
+        background: linear-gradient(135deg, #fff3cd, #ffeaa7);
+        border-radius: 14px;
+        padding: 15px 20px;
+        margin-bottom: 25px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        border-right: 4px solid #ffc107;
+        flex-wrap: wrap;
+    }
+
+    .warning-icon {
+        width: 42px;
+        height: 42px;
+        background: #ffc107;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 20px;
+        color: #856404;
+        flex-shrink: 0;
+    }
+
+    .warning-text h3 {
+        margin: 0 0 3px;
+        font-size: 15px;
+        font-weight: 600;
+        color: #856404;
+    }
+
+    .warning-text p {
+        margin: 0;
+        color: #856404;
+        opacity: 0.9;
+        font-size: 12px;
+    }
+
+    /* ===== DETAILS CARD ===== */
+    .details-card {
+        background: white;
+        border-radius: 20px;
+        box-shadow: 0 10px 40px rgba(0,0,0,0.08);
+        overflow: hidden;
+        margin-bottom: 30px;
+    }
+
+    .details-card-header {
+        background: linear-gradient(135deg, #f8f9fa, #e9ecef);
+        padding: 18px 25px;
+        border-bottom: 2px solid #dc3545;
+    }
+
+        .details-card-header h3 {
+            margin: 0;
+            font-size: 18px;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+
+            .details-card-header h3 i {
+                margin-left: 8px;
+                color: #dc3545;
+            }
+
+    .details-card-body {
+        padding: 30px;
+    }
+
+    .info-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 24px;
+    }
+
+    .info-card {
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        overflow: hidden;
+        transition: all 0.2s ease;
+    }
+
+        .info-card:hover {
+            border-color: #dc3545;
+            box-shadow: 0 4px 12px rgba(220,53,69,0.08);
+        }
+
+    .card-header-pro {
+        background: white;
+        padding: 12px 18px;
+        border-bottom: 1px solid #e2e8f0;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+        .card-header-pro i {
+            color: #dc3545;
+            font-size: 18px;
+        }
+
+        .card-header-pro h4 {
+            margin: 0;
+            color: #1e293b;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+    .card-body-pro {
+        padding: 16px 18px;
+    }
+
+    .info-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 10px 0;
+        border-bottom: 1px solid #f1f5f9;
+    }
+
+        .info-row:last-child {
+            border-bottom: none;
+        }
+
+    .info-label {
+        font-size: 14px;
+        color: #475569;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        min-width: 100px;
+        flex-shrink: 0;
+    }
+
+        .info-label i {
+            color: #dc3545;
+            font-size: 15px;
+            width: 20px;
+            margin-left: 4px;
+        }
+
+    .info-value {
+        font-size: 16px;
+        font-weight: 700;
+        color: #2c3e50;
+        text-align: right;
+        flex: 1;
+        padding-right: 10px;
+    }
+
+        .info-value .empty-value {
+            color: #94a3b8;
+            font-weight: 400;
+            font-style: italic;
+        }
+
+    .badge-status {
+        padding: 3px 14px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: 600;
+        display: inline-block;
+    }
+
+    .badge-done {
+        background: #28a745;
+        color: white;
+    }
+
+    .badge-pending {
+        background: #ffc107;
+        color: #1a252f;
+    }
+
+    /* ===== ACTION BUTTONS ===== */
+    .action-buttons {
+        display: flex;
+        gap: 12px;
+        justify-content: flex-start;
+        margin-top: 30px;
+        padding-top: 20px;
+        border-top: 1px solid #e2e8f0;
+        flex-wrap: wrap;
+    }
+
+    .btn-delete {
+        background: linear-gradient(135deg, #dc3545, #b02a37);
+        color: white;
+        border: none;
+        padding: 10px 24px;
+        border-radius: 10px;
+        font-weight: 600;
+        font-size: 14px;
+        transition: all 0.2s ease;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        cursor: pointer;
+    }
+
+        .btn-delete:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(220,53,69,0.3);
+            color: white;
+        }
+
+    .btn-back {
+        background: #64748b;
+        color: white;
+        border: none;
+        padding: 10px 24px;
+        border-radius: 10px;
+        font-weight: 600;
+        font-size: 14px;
+        transition: all 0.2s ease;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+        .btn-back:hover {
+            background: #475569;
+            transform: translateY(-2px);
+            color: white;
+        }
+
+    /* Responsive */
+    @@media (max-width: 768px) {
+        .info-grid {
+            grid-template-columns: 1fr;
+            gap: 16px;
+        }
+
+        .details-card-body {
+            padding: 20px;
+        }
+
+        .action-buttons {
+            flex-direction: column;
+            align-items: stretch;
+        }
+
+        .btn-delete, .btn-back {
+            justify-content: center;
+        }
+
+        .page-header {
+            padding: 15px 20px;
+            flex-direction: column;
+            align-items: flex-start;
+        }
+
+            .page-header h1 {
+                font-size: 18px;
+            }
+
+            .page-header p {
+                font-size: 12px;
+            }
+
+            .page-header .btn-back-header {
+                font-size: 12px;
+                padding: 6px 14px;
+            }
+
+        .info-row {
+            flex-direction: row;
+            align-items: center;
+        }
+
+        .info-label {
+            min-width: 80px;
+            font-size: 13px;
+        }
+
+        .info-value {
+            font-size: 14px;
+        }
+    }
+</style>
+
+<div class="container-fluid mt-4">
+    <!-- Page Header -->
+    <div class="page-header">
+        <div class="header-left">
+            <div class="header-icon">
+                <i class="bi bi-trash"></i>
+            </div>
+            <div>
+                <h1>حذف یادداشت</h1>
+                <p>این عملیات غیرقابل بازگشت است</p>
+            </div>
+        </div>
+        <a asp-action="Index" class="btn-back-header">
+            <i class="bi bi-arrow-right"></i> بازگشت
+        </a>
+    </div>
+
+    <!-- Warning Alert -->
+    <div class="warning-alert">
+        <div class="warning-icon">
+            <i class="bi bi-exclamation-triangle"></i>
+        </div>
+        <div class="warning-text">
+            <h3>⚠️ آیا از حذف این یادداشت اطمینان دارید؟</h3>
+            <p>این عملیات غیرقابل بازگشت است و یادداشت برای همیشه حذف خواهد شد.</p>
+        </div>
+    </div>
+
+    <!-- Details Card -->
+    <div class="details-card">
+        <div class="details-card-header">
+            <h3>
+                <i class="bi bi-journal"></i> مشخصات یادداشت
+            </h3>
+        </div>
+        <div class="details-card-body">
+            <div class="info-grid">
+                <!-- Main Info -->
+                <div class="info-card">
+                    <div class="card-header-pro">
+                        <i class="bi bi-info-circle"></i>
+                        <h4>اطلاعات اصلی</h4>
+                    </div>
+                    <div class="card-body-pro">
+                        <div class="info-row">
+                            <span class="info-label">
+                                <i class="bi bi-tag"></i> عنوان
+                            </span>
+                            <span class="info-value">@Model.Title</span>
+                        </div>
+                        <div class="info-row">
+                            <span class="info-label">
+                                <i class="bi bi-textarea"></i> متن
+                            </span>
+                            <span class="info-value">@(string.IsNullOrEmpty(Model.Content) ? "—" : Model.Content)</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Timing -->
+                <div class="info-card">
+                    <div class="card-header-pro">
+                        <i class="bi bi-clock"></i>
+                        <h4>زمان سررسید</h4>
+                    </div>
+                    <div class="card-body-pro">
+                        <div class="info-row">
+                            <span class="info-label">
+                                <i class="bi bi-calendar-event"></i> تاریخ و زمان
+                            </span>
+                            <span class="info-value">@GetPersianDateTime(Model.DueDateTime)</span>
+                        </div>
+                        <div class="info-row">
+                            <span class="info-label">
+                                <i class="bi bi-check-circle"></i> وضعیت
+                            </span>
+                            <span class="info-value">
+                                @if (Model.IsCompleted)
+                                {
+                                    <span class="badge-status badge-done">انجام شده</span>
+                                }
+                                else
+                                {
+                                    <span class="badge-status badge-pending">در انتظار</span>
+                                }
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="action-buttons">
+                <form asp-action="Delete" method="post" style="display: inline;">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" value="@Model.Id" />
+                    <button type="submit" class="btn-delete" onclick="return confirm('آیا از حذف این یادداشت اطمینان دارید؟');">
+                        <i class="bi bi-trash"></i> بله، حذف شود
+                    </button>
+                </form>
+                <a asp-action="Index" class="btn-back">
+                    <i class="bi bi-x-circle"></i> خیر، بازگشت
+                </a>
+            </div>
+        </div>
+    </div>
+</div>

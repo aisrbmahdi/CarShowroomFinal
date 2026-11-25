@@ -1,0 +1,1358 @@
+﻿<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+@inject Microsoft.AspNetCore.Antiforgery.IAntiforgery Antiforgery
+@{
+    var afTokens = Antiforgery.GetAndStoreTokens(Context);
+}
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="request-verification-token" content="@afTokens.RequestToken" />
+    <title>@ViewData["Title"] - CarShowroom</title>
+
+    <!-- Bootstrap RTL + icons (local, minified) -->
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.rtl.min.css" />
+    <link rel="stylesheet" href="~/lib/bootstrap-icons/font/bootstrap-icons.css" />
+
+    <!-- Local Persian font (offline-friendly) -->
+    <link rel="stylesheet" href="~/css/vazirmatn.css" asp-append-version="true" />
+
+    <!-- App CSS -->
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/CarShowroom.styles.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/mobile.css" asp-append-version="true" />
+
+    <style>
+        /* ALL YOUR EXISTING STYLES - KEEP THEM AS THEY ARE */
+        * {
+            font-family: 'Vazirmatn', 'Tahoma', 'Segoe UI', sans-serif;
+        }
+
+        html, body {
+            height: 100%;
+            margin: 0;
+            padding: 0;
+            max-width: 100%;
+            overflow-x: hidden;
+        }
+
+        body {
+            font-family: 'Vazirmatn', 'Tahoma', 'Segoe UI', sans-serif;
+            background:
+                radial-gradient(ellipse 80% 50% at 100% -10%, rgba(31, 111, 139, 0.08), transparent 50%),
+                radial-gradient(ellipse 60% 40% at 0% 0%, rgba(15, 61, 86, 0.06), transparent 45%),
+                #eef2f6;
+            font-size: 14px;
+            line-height: 1.6;
+            color: #1e2a36;
+            display: flex;
+            flex-direction: column;
+            width: 100%;
+        }
+
+        .main-content {
+            flex: 1;
+            width: 100%;
+            max-width: 100%;
+            min-width: 0;
+        }
+
+        .main-content > .container,
+        .main-content > .container-fluid {
+            width: 100%;
+            max-width: 1400px;
+            min-width: 0;
+        }
+
+        img, svg, video, canvas, table {
+            max-width: 100%;
+        }
+
+        h1, h2, h3, h4, h5, h6 {
+            font-family: 'Vazirmatn', 'Tahoma', 'Segoe UI', sans-serif;
+            font-weight: 600;
+            letter-spacing: -0.3px;
+        }
+
+        h1 {
+            font-size: 28px;
+            margin-bottom: 25px;
+            color: #0f3d56;
+            border-right: 4px solid #1f6f8b;
+            padding-right: 15px;
+            position: relative;
+        }
+
+        .navbar {
+            box-shadow: 0 4px 20px rgba(15, 61, 86, 0.07);
+            padding: 12px 0;
+            background: rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            width: 100%;
+            max-width: 100%;
+        }
+
+        .navbar > .container-fluid {
+            flex-wrap: wrap;
+            gap: 4px;
+            min-width: 0;
+            max-width: 100%;
+        }
+
+        .navbar-brand {
+            font-weight: 700;
+            font-size: 22px;
+            color: #0f3d56 !important;
+            transition: color 0.25s ease, transform 0.25s ease;
+            max-width: calc(100% - 56px);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+            .navbar-brand:hover {
+                transform: scale(1.02);
+                color: #1f6f8b !important;
+            }
+
+            .navbar-brand i {
+                margin-left: 8px;
+            }
+
+        .nav-link {
+            font-weight: 500;
+            transition: all 0.2s ease;
+            padding: 8px 12px !important;
+            border-radius: 8px;
+            margin: 0 1px;
+            white-space: nowrap;
+        }
+
+            .nav-link:hover {
+                background-color: rgba(31, 111, 139, 0.1);
+                transform: translateY(-1px);
+            }
+
+        .navbar-user-area {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 4px;
+            min-width: 0;
+            max-width: 100%;
+        }
+
+        .navbar-user-area .nav-item {
+            max-width: 100%;
+        }
+
+        .navbar-user-greet {
+            display: inline-flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 6px;
+            max-width: 100%;
+            overflow: hidden;
+        }
+
+        .navbar-user-greet .user-name-text {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            max-width: 140px;
+        }
+
+        .navbar-logout-form {
+            display: inline-flex;
+            margin: 0;
+        }
+
+        .navbar-logout-btn {
+            display: inline-flex !important;
+            align-items: center;
+            gap: 6px;
+            cursor: pointer;
+            width: auto;
+            max-width: 100%;
+        }
+
+        .role-badge-nav {
+            display: inline-block;
+            font-size: 10px;
+            font-weight: 700;
+            padding: 2px 8px;
+            border-radius: 999px;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+
+        .card {
+            border: none;
+            border-radius: 16px;
+            box-shadow: 0 4px 18px rgba(15, 40, 60, 0.06);
+            transition: box-shadow 0.25s ease, transform 0.25s ease;
+            margin-bottom: 20px;
+            overflow: hidden;
+            background: #fff;
+        }
+
+            .card:hover {
+                box-shadow: 0 10px 28px rgba(15, 40, 60, 0.1);
+                transform: translateY(-2px);
+            }
+
+        .card-header {
+            border-radius: 16px 16px 0 0 !important;
+            font-weight: 600;
+            padding: 15px 20px;
+            border: none;
+        }
+
+            .card-header.bg-primary {
+                background: linear-gradient(135deg, #1f6f8b, #0f3d56) !important;
+            }
+
+            .card-header.bg-success {
+                background: linear-gradient(135deg, #28a745, #1e7e34) !important;
+            }
+
+            .card-header.bg-warning {
+                background: linear-gradient(135deg, #ffc107, #e0a800) !important;
+            }
+
+            .card-header.bg-info {
+                background: linear-gradient(135deg, #17a2b8, #0f6674) !important;
+            }
+
+            .card-header.bg-danger {
+                background: linear-gradient(135deg, #dc3545, #b02a37) !important;
+            }
+
+        .card-body {
+            padding: 20px;
+        }
+
+        .btn {
+            font-family: 'Vazirmatn', 'Tahoma', 'Segoe UI', sans-serif;
+            font-weight: 500;
+            padding: 8px 20px;
+            border-radius: 10px;
+            transition: all 0.3s ease;
+            border: none;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #1f6f8b, #0f3d56);
+        }
+
+            .btn-primary:hover {
+                transform: translateY(-2px);
+                box-shadow: 0 4px 12px rgba(15, 61, 86, 0.3);
+            }
+
+        .btn-success {
+            background: linear-gradient(135deg, #28a745, #1e7e34);
+        }
+
+            .btn-success:hover {
+                transform: translateY(-2px);
+                box-shadow: 0 4px 12px rgba(40,167,69,0.3);
+            }
+
+        .btn-warning {
+            background: linear-gradient(135deg, #ffc107, #e0a800);
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #dc3545, #b02a37);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, #6c757d, #5a6268);
+        }
+
+        .form-control, .form-select {
+            font-family: 'Vazirmatn', 'Tahoma', 'Segoe UI', sans-serif;
+            font-size: 14px;
+            border-radius: 10px;
+            border: 1px solid #e0e0e0;
+            padding: 10px 15px;
+            transition: all 0.3s ease;
+        }
+
+            .form-control:focus, .form-select:focus {
+                border-color: #1f6f8b;
+                box-shadow: 0 0 0 3px rgba(31, 111, 139, 0.12);
+            }
+
+        .form-label {
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #2c3e50;
+        }
+
+        .input-group-text {
+            border-radius: 10px;
+            background-color: #f8f9fa;
+            border: 1px solid #e0e0e0;
+        }
+
+        .table {
+            font-family: 'Vazirmatn', 'Tahoma', 'Segoe UI', sans-serif;
+            font-size: 13px;
+            border-radius: 12px;
+            overflow: hidden;
+        }
+
+            .table th {
+                font-weight: 600;
+                background: linear-gradient(135deg, #f8f9fa, #e9ecef);
+                border-bottom: 2px solid #dee2e6;
+                padding: 12px;
+            }
+
+            .table td {
+                padding: 10px 12px;
+                vertical-align: middle;
+            }
+
+        .table-hover tbody tr:hover {
+            background-color: rgba(31, 111, 139, 0.06);
+            transition: background-color 0.2s ease;
+        }
+
+        .badge {
+            font-family: 'Vazirmatn', 'Tahoma', 'Segoe UI', sans-serif;
+            font-weight: 500;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 11px;
+        }
+
+        .alert {
+            border-radius: 12px;
+            border: none;
+            padding: 12px 20px;
+        }
+
+        .alert-info {
+            background: linear-gradient(135deg, #d1ecf1, #bee5eb);
+            color: #0c5460;
+        }
+
+        .alert-success {
+            background: linear-gradient(135deg, #d4edda, #c3e6cb);
+            color: #155724;
+        }
+
+        .alert-warning {
+            background: linear-gradient(135deg, #fff3cd, #ffeaa7);
+            color: #856404;
+        }
+
+        .alert-danger {
+            background: linear-gradient(135deg, #f8d7da, #f5c6cb);
+            color: #721c24;
+        }
+
+        footer {
+            margin-top: auto;
+            padding: 25px 0;
+            background: linear-gradient(135deg, #0f3d56, #1c5a7a);
+            color: rgba(255, 255, 255, 0.88);
+            border-top: none;
+            text-align: center;
+            width: 100%;
+        }
+
+        footer a {
+            color: #d4b06a;
+        }
+
+        .modal-content {
+            border-radius: 20px;
+            border: none;
+        }
+
+        .modal-header {
+            border-radius: 20px 20px 0 0;
+            background: linear-gradient(135deg, #f8f9fa, #e9ecef);
+        }
+
+        .ltr-text {
+            direction: ltr;
+            display: inline-block;
+            font-family: 'Courier New', monospace;
+            font-weight: 500;
+        }
+
+        .card, .alert {
+            animation: fadeInUp 0.4s ease-out;
+        }
+
+        @@keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 10px;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #888;
+            border-radius: 10px;
+        }
+
+            ::-webkit-scrollbar-thumb:hover {
+                background: #555;
+            }
+
+        .date-cell {
+            font-family: 'Courier New', monospace;
+            direction: ltr;
+            display: inline-block;
+            font-size: 12px;
+        }
+
+        .search-box {
+            background: linear-gradient(135deg, #f8f9fa, #e9ecef);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .action-buttons .btn {
+            padding: 5px 12px;
+            margin: 0 3px;
+        }
+
+        .toast-notification {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 9999;
+            animation: fadeInUp 0.3s ease-out;
+        }
+
+        .container {
+            max-width: 1400px;
+            padding: 0 20px;
+        }
+
+        main {
+            padding-bottom: 30px;
+        }
+
+        /* ============================================ */
+        /* ===== BEAUTIFUL ALARM OVERLAY ===== */
+        /* ============================================ */
+        #alarmOverlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.55);
+            backdrop-filter: blur(6px);
+            z-index: 99999;
+            justify-content: center;
+            align-items: center;
+            animation: overlayFadeIn 0.4s ease;
+        }
+
+            #alarmOverlay.show {
+                display: flex;
+            }
+
+        @@keyframes overlayFadeIn {
+            from {
+                opacity: 0;
+            }
+
+            to {
+                opacity: 1;
+            }
+        }
+
+        .alarm-box {
+            background: white;
+            border-radius: 28px;
+            padding: 40px 45px 35px;
+            max-width: 480px;
+            width: 92%;
+            text-align: center;
+            box-shadow: 0 40px 80px rgba(0,0,0,0.35);
+            animation: boxSlideUp 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+            border-top: 6px solid #f59e0b;
+            position: relative;
+            overflow: hidden;
+        }
+
+            .alarm-box::before {
+                content: '';
+                position: absolute;
+                top: -50%;
+                right: -50%;
+                width: 100%;
+                height: 100%;
+                background: radial-gradient(circle at 30% 20%, rgba(245,158,11,0.04), transparent 70%);
+                pointer-events: none;
+            }
+
+        @@keyframes boxSlideUp {
+            0% {
+                opacity: 0;
+                transform: translateY(60px) scale(0.95);
+            }
+
+            100% {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        .alarm-icon-wrap {
+            display: inline-block;
+            background: linear-gradient(135deg, #fef3c7, #fde68a);
+            border-radius: 50%;
+            padding: 20px;
+            margin-bottom: 12px;
+            animation: bellPulse 1.2s infinite alternate ease-in-out;
+        }
+
+        .alarm-icon {
+            font-size: 56px;
+            color: #d97706;
+            display: block;
+            transform-origin: top center;
+            animation: bellRing 0.5s ease 0.2s infinite alternate;
+        }
+
+        @@keyframes bellPulse {
+            0% {
+                box-shadow: 0 0 0 0 rgba(245,158,11,0.3);
+                transform: scale(1);
+            }
+
+            100% {
+                box-shadow: 0 0 0 20px rgba(245,158,11,0);
+                transform: scale(1.05);
+            }
+        }
+
+        @@keyframes bellRing {
+            0% {
+                transform: rotate(-8deg);
+            }
+
+            100% {
+                transform: rotate(8deg);
+            }
+        }
+
+        .alarm-box h3 {
+            font-size: 26px;
+            font-weight: 700;
+            color: #1e293b;
+            margin: 10px 0 6px;
+        }
+
+        .alarm-message {
+            font-size: 18px;
+            color: #475569;
+            margin-bottom: 6px;
+            line-height: 1.5;
+        }
+
+        .alarm-time {
+            font-size: 15px;
+            color: #94a3b8;
+            margin-bottom: 28px;
+            direction: ltr;
+            font-family: 'Courier New', monospace;
+            background: #f1f5f9;
+            display: inline-block;
+            padding: 4px 16px;
+            border-radius: 20px;
+        }
+
+        .btn-dismiss {
+            background: linear-gradient(135deg, #f59e0b, #d97706);
+            color: white;
+            border: none;
+            padding: 14px 48px;
+            border-radius: 50px;
+            font-weight: 600;
+            font-size: 18px;
+            transition: all 0.25s ease;
+            box-shadow: 0 6px 20px rgba(245,158,11,0.35);
+            cursor: pointer;
+            width: 100%;
+        }
+
+            .btn-dismiss:hover {
+                transform: translateY(-3px) scale(1.02);
+                box-shadow: 0 10px 30px rgba(245,158,11,0.5);
+                background: linear-gradient(135deg, #fbbf24, #f59e0b);
+            }
+
+            .btn-dismiss:active {
+                transform: scale(0.97);
+            }
+
+        /* Responsive */
+        @@media (max-width: 480px) {
+            .alarm-box {
+                padding: 28px 20px 25px;
+            }
+
+            .alarm-icon {
+                font-size: 44px;
+            }
+
+            .alarm-box h3 {
+                font-size: 22px;
+            }
+
+            .alarm-message {
+                font-size: 16px;
+            }
+
+            .btn-dismiss {
+                font-size: 16px;
+                padding: 12px 30px;
+            }
+        }
+
+        /* ===== PAGINATION ===== */
+        .pagination-nav {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+            margin: 28px 0 10px;
+            padding: 16px;
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        }
+
+        .pagination-info {
+            font-size: 13px;
+            color: #64748b;
+            font-weight: 500;
+        }
+
+        .pagination .page-link {
+            border-radius: 10px !important;
+            margin: 2px;
+            border: 1px solid #e2e8f0;
+            color: #334155;
+            font-size: 13px;
+            min-width: 40px;
+            text-align: center;
+            padding: 8px 12px;
+        }
+
+        .pagination .page-item.active .page-link {
+            background: linear-gradient(135deg, #1f6f8b 0%, #0f3d56 100%);
+            border-color: transparent;
+            color: white;
+        }
+
+        .pagination .page-item.disabled .page-link {
+            color: #94a3b8;
+            background: #f8fafc;
+        }
+
+        .pagination .page-link:hover {
+            background: #f1f5f9;
+            color: #1f6f8b;
+        }
+
+        .pagination .page-item.active .page-link:hover {
+            background: linear-gradient(135deg, #1f6f8b 0%, #0f3d56 100%);
+            color: white;
+        }
+
+        /* Desktop nav — keep logout/user inside the bar */
+        @@media (min-width: 1200px) {
+            .navbar-collapse {
+                display: flex !important;
+                flex-wrap: wrap;
+                align-items: center;
+                justify-content: space-between;
+                flex-basis: auto;
+                width: auto;
+                max-width: 100%;
+                gap: 6px;
+                background: transparent;
+                box-shadow: none;
+                margin-top: 0;
+                padding: 0;
+            }
+
+            .navbar-collapse .navbar-nav {
+                width: auto;
+                max-width: 100%;
+            }
+
+            .navbar-nav .nav-link {
+                width: auto;
+            }
+
+            .navbar-user-area {
+                width: auto;
+                flex-direction: row;
+                flex-wrap: wrap;
+                justify-content: flex-end;
+            }
+
+            .navbar-user-area .nav-item,
+            .navbar-user-area .nav-link,
+            .navbar-logout-form,
+            .navbar-logout-btn {
+                width: auto;
+            }
+        }
+
+        @@media (min-width: 1200px) and (max-width: 1399.98px) {
+            .navbar .nav-link {
+                padding: 6px 8px !important;
+                font-size: 0.85rem !important;
+            }
+
+            .navbar-user-greet .user-name-text {
+                max-width: 100px;
+            }
+        }
+
+        /* ===== GLOBAL MOBILE / TABLET RESPONSIVE ===== */
+        @@media (max-width: 1199.98px) {
+            .container {
+                padding: 0 12px;
+                max-width: 100%;
+            }
+
+            .navbar {
+                padding: 8px 0;
+            }
+
+            .navbar-brand {
+                font-size: 18px !important;
+            }
+
+            .navbar-collapse {
+                background: #fff;
+                border-radius: 12px;
+                margin-top: 10px;
+                padding: 8px;
+                box-shadow: 0 8px 24px rgba(0,0,0,0.08);
+                width: 100%;
+                max-width: 100%;
+                flex-basis: 100%;
+                flex-wrap: wrap;
+                align-items: stretch !important;
+            }
+
+            .navbar-collapse .navbar-nav {
+                width: 100%;
+                flex-wrap: wrap;
+            }
+
+            .navbar-nav .nav-link {
+                padding: 10px 14px !important;
+                margin: 2px 0;
+                width: 100%;
+                box-sizing: border-box;
+            }
+
+            .navbar-user-area {
+                width: 100%;
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .navbar-user-area .nav-item,
+            .navbar-user-area .nav-link,
+            .navbar-logout-form,
+            .navbar-logout-btn {
+                width: 100%;
+            }
+
+            .navbar-user-greet {
+                width: 100%;
+            }
+
+            .navbar-user-greet .user-name-text {
+                max-width: none;
+            }
+
+            .navbar-logout-btn {
+                justify-content: flex-start !important;
+            }
+
+            h1 {
+                font-size: 22px;
+                padding-right: 10px;
+            }
+
+            .card-body {
+                padding: 14px;
+            }
+
+            .page-header {
+                flex-direction: column !important;
+                align-items: flex-start !important;
+                gap: 12px !important;
+            }
+
+            .search-box,
+            .toolbar,
+            .filter-card {
+                padding: 14px !important;
+            }
+
+            .search-form {
+                flex-direction: column !important;
+                align-items: stretch !important;
+            }
+
+            .search-input-wrapper {
+                width: 100% !important;
+                max-width: 100% !important;
+            }
+
+            .search-actions {
+                width: 100%;
+                justify-content: stretch !important;
+            }
+
+            .search-actions .btn-search,
+            .search-actions .btn-show-all,
+            .search-actions .btn-create,
+            .search-actions a,
+            .search-actions button {
+                flex: 1;
+                justify-content: center;
+                text-align: center;
+            }
+
+            .table th,
+            .table td {
+                padding: 8px;
+                font-size: 12px;
+                white-space: nowrap;
+            }
+
+            .action-buttons {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 4px;
+            }
+
+            .btn {
+                min-height: 44px;
+            }
+
+            footer {
+                font-size: 12px;
+                padding: 16px 0;
+            }
+
+            .pagination-nav {
+                padding: 12px 8px;
+            }
+
+            .pagination .page-link {
+                min-width: 36px;
+                padding: 6px 8px;
+                font-size: 12px;
+            }
+        }
+
+        @@media (max-width: 575.98px) {
+            body {
+                font-size: 13px;
+            }
+
+            .container {
+                padding: 0 8px;
+            }
+
+            main {
+                padding-bottom: 20px;
+            }
+
+            .page-header h2 {
+                font-size: 16px !important;
+            }
+
+            .form-control,
+            .form-select {
+                font-size: 16px; /* prevent iOS zoom */
+                padding: 10px 12px;
+            }
+
+            .row > [class*="col-"] {
+                margin-bottom: 12px;
+            }
+
+            .customer-actions,
+            .document-actions,
+            .car-actions,
+            .note-actions {
+                flex-wrap: wrap;
+                gap: 6px;
+            }
+
+            .customer-actions .btn-action,
+            .document-actions .btn-action,
+            .car-actions .btn-action,
+            .note-actions .btn-action {
+                flex: 1 1 auto;
+                min-width: calc(50% - 6px);
+                min-height: 44px;
+                justify-content: center;
+                text-align: center;
+            }
+
+            .toast-notification {
+                left: 12px;
+                right: 12px;
+                bottom: calc(80px + env(safe-area-inset-bottom, 0px));
+            }
+        }
+    </style>
+</head>
+<body class="@(User.Identity?.IsAuthenticated == true ? "has-mobile-nav" : null)">
+    <header>
+        <nav class="navbar navbar-expand-xl navbar-light bg-white border-bottom box-shadow mb-3">
+            <div class="container-fluid px-3">
+                <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">
+                    <i class="bi bi-car-front"></i> جهان خودرو
+                </a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNavbar" aria-controls="mainNavbar"
+                        aria-expanded="false" aria-label="Toggle navigation">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+                <div class="navbar-collapse collapse" id="mainNavbar">
+                    <ul class="navbar-nav flex-grow-1 d-none d-xl-flex flex-wrap me-xl-2">
+                        <li class="nav-item">
+                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">
+                                <i class="bi bi-house-door"></i> خانه
+                            </a>
+                        </li>
+                        @if (User.Identity?.IsAuthenticated == true)
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" asp-area="" asp-controller="Cars" asp-action="Index">
+                                    <i class="bi bi-car-front"></i> خودروها
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" asp-area="" asp-controller="Customers" asp-action="Index">
+                                    <i class="bi bi-people"></i> مشتریان
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" asp-area="" asp-controller="Documents" asp-action="Index">
+                                    <i class="bi bi-file-text"></i> مدارک
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" asp-area="" asp-controller="Reports" asp-action="Index">
+                                    <i class="bi bi-graph-up"></i> گزارشات
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="QuickSearch">
+                                    <i class="bi bi-search"></i> جستجوی سریع
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" asp-area="" asp-controller="Notes" asp-action="Index">
+                                    <i class="bi bi-journal"></i> یادداشت‌ها
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" asp-area="" asp-controller="Entertainment" asp-action="Index">
+                                    <i class="bi bi-emoji-smile"></i> سرگرمی
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" asp-area="" asp-controller="SocialNetworks" asp-action="Index">
+                                    <i class="bi bi-share"></i> شبکه‌های اجتماعی
+                                </a>
+                            </li>
+                            @if (User.IsInRole("Admin"))
+                            {
+                                <li class="nav-item">
+                                    <a class="nav-link text-dark" asp-area="" asp-controller="Users" asp-action="Index">
+                                        <i class="bi bi-person-gear"></i> کاربران
+                                    </a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link text-dark" asp-area="" asp-controller="Backup" asp-action="Index">
+                                        <i class="bi bi-hdd-stack"></i> پشتیبان
+                                    </a>
+                                </li>
+                            }
+                        }
+                    </ul>
+                    <ul class="navbar-nav navbar-user-area ms-xl-auto">
+                        @if (User.Identity?.IsAuthenticated == true)
+                        {
+                            <li class="nav-item d-xl-none">
+                                <a class="nav-link text-dark" asp-controller="Home" asp-action="Index">
+                                    <i class="bi bi-house-door"></i> خانه
+                                </a>
+                            </li>
+                            <li class="nav-item d-xl-none">
+                                <a class="nav-link text-dark" asp-controller="Cars" asp-action="Index">
+                                    <i class="bi bi-car-front"></i> خودروها
+                                </a>
+                            </li>
+                            <li class="nav-item d-xl-none">
+                                <a class="nav-link text-dark" asp-controller="Customers" asp-action="Index">
+                                    <i class="bi bi-people"></i> مشتریان
+                                </a>
+                            </li>
+                            <li class="nav-item d-xl-none">
+                                <a class="nav-link text-dark" asp-controller="Documents" asp-action="Index">
+                                    <i class="bi bi-file-text"></i> مدارک
+                                </a>
+                            </li>
+                            <li class="nav-item d-xl-none">
+                                <a class="nav-link text-dark" asp-controller="Reports" asp-action="Index">
+                                    <i class="bi bi-graph-up"></i> گزارشات
+                                </a>
+                            </li>
+                            <li class="nav-item d-xl-none">
+                                <a class="nav-link text-dark" asp-controller="Home" asp-action="QuickSearch">
+                                    <i class="bi bi-search"></i> جستجوی سریع
+                                </a>
+                            </li>
+                            <li class="nav-item d-xl-none">
+                                <a class="nav-link text-dark" asp-controller="Notes" asp-action="Index">
+                                    <i class="bi bi-journal"></i> یادداشت‌ها
+                                </a>
+                            </li>
+                            <li class="nav-item d-xl-none">
+                                <a class="nav-link text-dark" asp-controller="Entertainment" asp-action="Index">
+                                    <i class="bi bi-emoji-smile"></i> سرگرمی
+                                </a>
+                            </li>
+                            <li class="nav-item d-xl-none">
+                                <a class="nav-link text-dark" asp-controller="SocialNetworks" asp-action="Index">
+                                    <i class="bi bi-share"></i> شبکه‌های اجتماعی
+                                </a>
+                            </li>
+                            @if (User.IsInRole("Admin"))
+                            {
+                                <li class="nav-item d-xl-none">
+                                    <a class="nav-link text-dark" asp-controller="Users" asp-action="Index">
+                                        <i class="bi bi-person-gear"></i> کاربران
+                                    </a>
+                                </li>
+                                <li class="nav-item d-xl-none">
+                                    <a class="nav-link text-dark" asp-controller="Backup" asp-action="Index">
+                                        <i class="bi bi-hdd-stack"></i> پشتیبان
+                                    </a>
+                                </li>
+                            }
+                            <li class="nav-item">
+                                <span class="nav-link text-dark navbar-user-greet">
+                                    <i class="bi bi-person-circle"></i>
+                                    <span class="user-name-text">سلام @User.Identity.Name</span>
+                                    @if (User.IsInRole("Admin"))
+                                    {
+                                        <span class="role-badge-nav role-Admin">مدیر سیستم</span>
+                                    }
+                                    else if (User.IsInRole("Manager"))
+                                    {
+                                        <span class="role-badge-nav role-Manager">مدیر نمایشگاه</span>
+                                    }
+                                    else if (User.IsInRole("User"))
+                                    {
+                                        <span class="role-badge-nav role-User">فقط مشاهده</span>
+                                    }
+                                </span>
+                            </li>
+                            <li class="nav-item">
+                                <form asp-controller="Home" asp-action="Logout" method="post" class="navbar-logout-form">
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="nav-link text-dark border-0 bg-transparent navbar-logout-btn">
+                                        <i class="bi bi-box-arrow-right"></i> خروج
+                                    </button>
+                                </form>
+                            </li>
+                        }
+                        else
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" asp-controller="Home" asp-action="Login">
+                                    <i class="bi bi-box-arrow-in-right"></i> ورود
+                                </a>
+                            </li>
+                        }
+                    </ul>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <div class="main-content">
+        <div class="container">
+            <main role="main" class="pb-3">
+                @RenderBody()
+            </main>
+        </div>
+    </div>
+
+    <footer>
+        <div class="container">
+            <div class="text-center">
+                <i class="bi bi-c-circle"></i> 2026 - CarShowroom |
+                <i class="bi bi-car-front"></i> مدیریت و فروش خودرو با مدیریت یعقوبیان
+            </div>
+        </div>
+    </footer>
+
+    @if (User.Identity?.IsAuthenticated == true)
+    {
+        var ctrl = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+        var act = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
+        <nav class="mobile-bottom-nav" aria-label="منوی موبایل">
+            <a asp-controller="Home" asp-action="Index" class="@(ctrl == "Home" && act != "QuickSearch" ? "active" : null)">
+                <i class="bi bi-house-door"></i>
+                <span>خانه</span>
+            </a>
+            <a asp-controller="Cars" asp-action="Index" class="@(ctrl == "Cars" ? "active" : null)">
+                <i class="bi bi-car-front"></i>
+                <span>خودرو</span>
+            </a>
+            <a asp-controller="Home" asp-action="QuickSearch" class="nav-search @(ctrl == "Home" && act == "QuickSearch" ? "active" : null)">
+                <i class="bi bi-search"></i>
+                <span>جستجو</span>
+            </a>
+            <a asp-controller="Customers" asp-action="Index" class="@(ctrl == "Customers" ? "active" : null)">
+                <i class="bi bi-people"></i>
+                <span>مشتری</span>
+            </a>
+            <a asp-controller="Documents" asp-action="Index" class="@(ctrl == "Documents" ? "active" : null)">
+                <i class="bi bi-file-text"></i>
+                <span>مدارک</span>
+            </a>
+            <a asp-controller="Notes" asp-action="Index" class="@(ctrl == "Notes" ? "active" : null)">
+                <i class="bi bi-journal"></i>
+                <span>یادداشت</span>
+            </a>
+        </nav>
+    }
+
+    <!-- ===== BEAUTIFUL ALARM OVERLAY ===== -->
+    <div id="alarmOverlay">
+        <div class="alarm-box">
+            <div class="alarm-icon-wrap">
+                <span class="alarm-icon">🔔</span>
+            </div>
+            <h3 id="alarmTitle">یادآوری</h3>
+            <div class="alarm-message" id="alarmMessage">متن یادداشت</div>
+            <div class="alarm-time" id="alarmTime">زمان سررسید</div>
+            <button class="btn-dismiss" onclick="dismissAlarm()">متوجه شدم</button>
+        </div>
+    </div>
+
+    <!-- Local scripts only (unused CDN moment/jalaali removed — nothing referenced them) -->
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+
+    <!-- ===== ALARM SCRIPT – with VOICE GREETING ===== -->
+    @if (User.Identity?.IsAuthenticated == true)
+    {
+        <script>
+            // ===== ALARM SYSTEM =====
+            let alarmQueue = [];
+            let isAlarmShowing = false;
+            let alarmIntervalId = null;
+
+            // ---------- SPEAK GREETING ----------
+            function speakGreeting(title) {
+                if ('speechSynthesis' in window) {
+                    // Cancel any ongoing speech
+                    window.speechSynthesis.cancel();
+
+                    // Build a friendly Persian greeting
+                    const phrases = [
+                        'سلام، یادآوری',
+                        'یادآوری',
+                        'سلام، وقت یادداشت است',
+                        'سلام، یک یادداشت دارید'
+                    ];
+                    // Pick a random greeting
+                    const greeting = phrases[Math.floor(Math.random() * phrases.length)];
+                    const fullText = greeting + ' ' + title;
+
+                    const utterance = new SpeechSynthesisUtterance(fullText);
+                    utterance.lang = 'fa-IR';
+                    utterance.rate = 0.85;  // Slightly slower for clarity
+                    utterance.pitch = 1.05; // Slightly higher pitch (more pleasant)
+
+                    // Try to find a Persian female voice if available
+                    const voices = window.speechSynthesis.getVoices();
+                    const persianVoice = voices.find(v => v.lang.startsWith('fa'));
+                    if (persianVoice) {
+                        utterance.voice = persianVoice;
+                    }
+
+                    window.speechSynthesis.speak(utterance);
+                }
+            }
+
+            // ---------- SOFT CHIME (optional background) ----------
+            function playSoftChime() {
+                try {
+                    if (alarmIntervalId) return;
+                    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+                    function playNote(freq, duration, volume, delay) {
+                        const osc = audioCtx.createOscillator();
+                        const gain = audioCtx.createGain();
+                        osc.connect(gain);
+                        gain.connect(audioCtx.destination);
+                        osc.type = 'sine';
+                        osc.frequency.setValueAtTime(freq, audioCtx.currentTime + delay);
+                        gain.gain.setValueAtTime(0, audioCtx.currentTime + delay);
+                        gain.gain.linearRampToValueAtTime(volume, audioCtx.currentTime + delay + 0.05);
+                        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + delay + duration);
+                        osc.start(audioCtx.currentTime + delay);
+                        osc.stop(audioCtx.currentTime + delay + duration);
+                    }
+
+                    function playSequence() {
+                        playNote(523, 0.2, 0.08, 0);
+                        playNote(659, 0.25, 0.1, 0.15);
+                        playNote(784, 0.3, 0.08, 0.3);
+                    }
+
+                    alarmIntervalId = setInterval(function() {
+                        if (document.getElementById('alarmOverlay').classList.contains('show')) {
+                            playSequence();
+                        } else {
+                            clearInterval(alarmIntervalId);
+                            alarmIntervalId = null;
+                            audioCtx.close();
+                        }
+                    }, 3000);
+
+                    playSequence();
+                } catch (e) {
+                    console.log('Chime not supported');
+                }
+            }
+
+            function stopAlarmSound() {
+                if (alarmIntervalId) {
+                    clearInterval(alarmIntervalId);
+                    alarmIntervalId = null;
+                }
+                if ('speechSynthesis' in window) {
+                    window.speechSynthesis.cancel();
+                }
+            }
+
+            // ---------- ALARM LOGIC ----------
+            function showAlarm(note) {
+                alarmQueue.push(note);
+                processAlarmQueue();
+            }
+
+            function processAlarmQueue() {
+                if (isAlarmShowing || alarmQueue.length === 0) return;
+                isAlarmShowing = true;
+                const note = alarmQueue.shift();
+
+                // Speak the greeting
+                speakGreeting(note.title);
+
+                // Play optional soft chime in background
+                playSoftChime();
+
+                document.getElementById('alarmTitle').textContent = '⏰ یادآوری: ' + note.title;
+                document.getElementById('alarmMessage').textContent = note.content || '';
+                document.getElementById('alarmTime').textContent = 'زمان سررسید: ' + (note.persianDueTime || new Date(note.dueDateTime).toLocaleString('fa-IR'));
+                document.getElementById('alarmOverlay').classList.add('show');
+            }
+
+            function dismissAlarm() {
+                document.getElementById('alarmOverlay').classList.remove('show');
+                stopAlarmSound();
+                isAlarmShowing = false;
+                setTimeout(processAlarmQueue, 500);
+            }
+
+            // ---------- CHECK DUE NOTES ----------
+            function checkDueNotes() {
+                const token = document.querySelector('input[name="__RequestVerificationToken"]')?.value
+                    || document.querySelector('meta[name="request-verification-token"]')?.content;
+                const formData = new FormData();
+                if (token) formData.append('__RequestVerificationToken', token);
+
+                fetch('/Notes/GetDueNotes', {
+                    method: 'POST',
+                    body: formData,
+                    credentials: 'same-origin'
+                })
+                    .then(response => {
+                        if (!response.ok) throw new Error('unauthorized');
+                        return response.json();
+                    })
+                    .then(data => {
+                        if (data && data.length > 0) {
+                            data.forEach(note => {
+                                showAlarm(note);
+                            });
+                        }
+                    })
+                    .catch(err => console.log('Error checking due notes:', err));
+            }
+
+            // ---------- START PERIODIC CHECK ----------
+            setTimeout(function() {
+                if ('speechSynthesis' in window) {
+                    window.speechSynthesis.getVoices();
+                }
+            }, 3000);
+
+            // Defer first poll so pages paint first; then every 2 minutes.
+            setTimeout(checkDueNotes, 20000);
+            setInterval(checkDueNotes, 90000);
+
+            // Request notification permission
+            if ('Notification' in window && Notification.permission === 'default') {
+                Notification.requestPermission();
+            }
+        </script>
+    }
+
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

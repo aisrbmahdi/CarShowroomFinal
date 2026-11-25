@@ -1,0 +1,1015 @@
+@model CarShowroom.Models.Customer
+
+@{
+    ViewData["Title"] = "جزئیات مشتری";
+    var linkedCars = ViewBag.LinkedCars as List<CustomerLinkedCarItem> ?? new List<CustomerLinkedCarItem>();
+}
+
+@functions {
+    public string ToPersianDate(DateTime? date)
+    {
+        if (!date.HasValue || date.Value == DateTime.MinValue || date.Value == DateTime.MaxValue)
+            return "—";
+        var dt = date.Value;
+        var pc = new System.Globalization.PersianCalendar();
+        return $"{pc.GetYear(dt)}/{pc.GetMonth(dt):D2}/{pc.GetDayOfMonth(dt):D2}";
+    }
+
+    public string ToPersianDateTime(DateTime? date)
+    {
+        if (!date.HasValue || date.Value == DateTime.MinValue || date.Value == DateTime.MaxValue)
+            return "—";
+        try
+        {
+            var dt = date.Value;
+            var pc = new System.Globalization.PersianCalendar();
+            var persianDate = $"{pc.GetYear(dt)}/{pc.GetMonth(dt):D2}/{pc.GetDayOfMonth(dt):D2}";
+            var time = dt.ToString("HH:mm");
+            return $"{persianDate} - {time}";
+        }
+        catch
+        {
+            return "—";
+        }
+    }
+
+    public dynamic? ParseLicensePlate(string? plate)
+    {
+        if (string.IsNullOrEmpty(plate)) return null;
+
+        var parts = plate.Split(' ');
+        if (parts.Length >= 5)
+        {
+            return new
+            {
+                Part1 = parts[0],      // 52
+                Letter = parts[1],      // د
+                Part2 = parts[2],      // 689
+                Iran = "ایران",         // ایران
+                Part3 = parts[4]       // 68
+            };
+        }
+        return null;
+    }
+
+    // ===== متد دریافت خودروهای مشتری از CustomerCars =====
+    public List<Car> GetCustomerCars(Customer customer)
+    {
+        var cars = new List<Car>();
+
+        // خودرو از رابطه قدیمی (One-to-One) - برای داده‌های قبلی
+        if (customer.Car != null)
+            cars.Add(customer.Car);
+
+        // خودروها از رابطه جدید (Many-to-Many) - از جدول CustomerCars
+        if (customer.CustomerCars != null)
+        {
+            foreach (var cc in customer.CustomerCars)
+            {
+                if (cc.Car != null && !cars.Any(c => c.ChassisNumber == cc.Car.ChassisNumber))
+                    cars.Add(cc.Car);
+            }
+        }
+
+        return cars;
+    }
+
+    // ===== متد نمایش وضعیت خودرو =====
+    public string GetCarStatus(Car car, Customer customer)
+    {
+        // بررسی در رابطه جدید (CustomerCars)
+        if (customer.CustomerCars != null)
+        {
+            var relation = customer.CustomerCars.FirstOrDefault(cc => cc.CarChassisNumber == car.ChassisNumber);
+            if (relation != null)
+            {
+                return relation.RelationType == "Seller" ? "فروشنده" : "خریدار";
+            }
+        }
+
+        // بررسی در رابطه قدیمی (برای داده‌های قبلی)
+        if (customer.Car != null && customer.Car.ChassisNumber == car.ChassisNumber)
+        {
+            return customer.Type == CustomerType.Seller ? "فروشنده" : "خریدار";
+        }
+
+        return "نامشخص";
+    }
+}
+
+<style>
+    /* ===== استایل‌های مشابه خودرو ===== */
+
+    /* Page Header */
+    .page-header {
+        background: linear-gradient(135deg, #1f6f8b 0%, #0f3d56 100%);
+        border-radius: 16px;
+        padding: 20px 30px;
+        margin-bottom: 30px;
+        color: white;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 12px;
+    }
+
+        .page-header .header-left {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .page-header .header-icon {
+            width: 48px;
+            height: 48px;
+            background: rgba(255,255,255,0.15);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            flex-shrink: 0;
+        }
+
+        .page-header h1 {
+            margin: 0;
+            font-size: 22px;
+            font-weight: 700;
+        }
+
+        .page-header p {
+            margin: 5px 0 0;
+            opacity: 0.9;
+            font-size: 13px;
+        }
+
+        .page-header .btn-back-header {
+            background: rgba(255,255,255,0.15);
+            color: white;
+            border: 1px solid rgba(255,255,255,0.2);
+            padding: 8px 20px;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 500;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.2s ease;
+        }
+
+            .page-header .btn-back-header:hover {
+                background: rgba(255,255,255,0.25);
+                transform: translateY(-2px);
+                color: white;
+            }
+
+    /* Details Card */
+    .details-card {
+        background: white;
+        border-radius: 20px;
+        box-shadow: 0 10px 40px rgba(0,0,0,0.08);
+        overflow: hidden;
+        margin-bottom: 30px;
+    }
+
+    .details-card-header {
+        background: linear-gradient(135deg, #f8f9fa, #e9ecef);
+        padding: 18px 25px;
+        border-bottom: 2px solid #1f6f8b;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+
+        .details-card-header h3 {
+            margin: 0;
+            font-size: 18px;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+
+            .details-card-header h3 i {
+                margin-left: 8px;
+                color: #1f6f8b;
+            }
+
+        .details-card-header .customer-badge {
+            background: linear-gradient(135deg, #1f6f8b, #0f3d56);
+            color: white;
+            padding: 5px 16px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 500;
+        }
+
+            .details-card-header .customer-badge.no-car {
+                background: #6c757d;
+            }
+
+        .details-card-header .type-badge {
+            padding: 5px 16px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 500;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+            .details-card-header .type-badge.buyer-badge {
+                background: #1f6f8b;
+                color: white;
+            }
+
+            .details-card-header .type-badge.seller-badge {
+                background: #dc3545;
+                color: white;
+            }
+
+    .details-card-body {
+        padding: 30px;
+    }
+
+    /* Info Grid */
+    .info-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 24px;
+    }
+
+    .info-card {
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        overflow: hidden;
+        transition: all 0.2s ease;
+    }
+
+        .info-card:hover {
+            border-color: #1f6f8b;
+            box-shadow: 0 4px 12px rgba(102,126,234,0.08);
+        }
+
+    .card-header-pro {
+        background: white;
+        padding: 12px 18px;
+        border-bottom: 1px solid #e2e8f0;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+        .card-header-pro i {
+            color: #1f6f8b;
+            font-size: 18px;
+        }
+
+        .card-header-pro h4 {
+            margin: 0;
+            color: #1e293b;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+    .card-body-pro {
+        padding: 16px 18px;
+    }
+
+    .info-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 10px 0;
+        border-bottom: 1px solid #f1f5f9;
+        direction: rtl;
+    }
+
+        .info-row:last-child {
+            border-bottom: none;
+        }
+
+    .info-label {
+        font-size: 14px;
+        color: #475569;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        min-width: 100px;
+        flex-shrink: 0;
+    }
+
+        .info-label i {
+            color: #1f6f8b;
+            font-size: 15px;
+            width: 20px;
+            margin-left: 4px;
+        }
+
+    .info-value {
+        font-size: 16px;
+        font-weight: 700;
+        color: #0f3d56;
+        text-align: right;
+        direction: ltr;
+        flex: 1;
+        padding-right: 10px;
+    }
+
+        .info-value.rtl {
+            direction: rtl;
+            text-align: right;
+        }
+
+        .info-value .empty-value {
+            color: #94a3b8;
+            font-weight: 400;
+            font-style: italic;
+        }
+
+        /* ===== نوع مشتری ===== */
+        .info-value.type-buyer {
+            color: #1f6f8b;
+            font-weight: 700;
+        }
+
+        .info-value.type-seller {
+            color: #dc3545;
+            font-weight: 700;
+        }
+
+        /* ===== شماره شاسی ===== */
+        .info-value.chassis-box {
+            font-weight: 900;
+            font-size: 16px;
+            color: #1a1a2e;
+            background: #f0f3f8;
+            padding: 4px 14px;
+            border-radius: 6px;
+            border: 2px solid #d0d5dd;
+            font-family: 'Courier New', monospace;
+            letter-spacing: 1px;
+            display: inline-block;
+            direction: ltr;
+        }
+
+    /* Badge Styles */
+    .badge-custom {
+        padding: 4px 12px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: 500;
+        display: inline-block;
+    }
+
+    .badge-success {
+        background: #d4edda;
+        color: #155724;
+    }
+
+    .badge-secondary {
+        background: #e2e8f0;
+        color: #64748b;
+    }
+
+    .badge-info {
+        background: #d1ecf1;
+        color: #0c5460;
+    }
+
+    /* Plate Display (مثل خودرو) */
+    .plate-display {
+        display: inline-block;
+        background: white;
+        border: 2px solid #1a1a2e;
+        border-radius: 6px;
+        padding: 4px 20px 4px 14px;
+        min-width: 180px;
+        max-width: 240px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        direction: ltr;
+    }
+
+        .plate-display .plate-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #1a1a2e;
+            padding-bottom: 2px;
+            margin-bottom: 2px;
+        }
+
+            .plate-display .plate-top .iran-text {
+                font-size: 6px;
+                font-weight: 500;
+                color: #1a1a2e;
+                letter-spacing: 1px;
+                font-family: 'Arial', sans-serif;
+            }
+
+            .plate-display .plate-top .flag-icon {
+                font-size: 7px;
+            }
+
+        .plate-display .plate-main {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            padding: 2px 0;
+        }
+
+            .plate-display .plate-main .num {
+                font-size: 18px;
+                font-weight: 700;
+                color: #1a1a2e;
+                font-family: 'Courier New', monospace;
+                letter-spacing: 2px;
+            }
+
+            .plate-display .plate-main .letter {
+                font-size: 20px;
+                font-weight: 700;
+                color: #1a1a2e;
+                font-family: 'Vazirmatn', 'IRANSans', 'Arial', sans-serif;
+                padding: 0 4px;
+            }
+
+            .plate-display .plate-main .iran-label {
+                font-size: 11px;
+                font-weight: 700;
+                color: #1a1a2e;
+                font-family: 'Vazirmatn', 'IRANSans', sans-serif;
+                padding: 0 4px;
+                letter-spacing: 0.5px;
+            }
+
+        .plate-display .plate-bottom {
+            display: flex;
+            justify-content: flex-end;
+            border-top: 1px solid #1a1a2e;
+            padding-top: 2px;
+            margin-top: 2px;
+        }
+
+            .plate-display .plate-bottom .bottom-num {
+                font-size: 14px;
+                font-weight: 700;
+                color: #1a1a2e;
+                font-family: 'Courier New', monospace;
+                letter-spacing: 2px;
+            }
+
+    .empty-value {
+        color: #94a3b8;
+        font-style: italic;
+    }
+
+    /* Action Buttons */
+    .action-buttons {
+        display: flex;
+        gap: 12px;
+        justify-content: flex-start;
+        margin-top: 30px;
+        padding-top: 20px;
+        border-top: 1px solid #e2e8f0;
+        flex-wrap: wrap;
+    }
+
+    .btn-edit {
+        background: linear-gradient(135deg, #ffc107, #fd7e14);
+        color: white;
+        border: none;
+        padding: 10px 24px;
+        border-radius: 10px;
+        font-weight: 600;
+        font-size: 14px;
+        transition: all 0.2s ease;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+        .btn-edit:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(255,193,7,0.3);
+            color: white;
+        }
+
+    .btn-delete {
+        background: linear-gradient(135deg, #dc2626, #b91c1c);
+        color: white;
+        border: none;
+        padding: 10px 24px;
+        border-radius: 10px;
+        font-weight: 600;
+        font-size: 14px;
+        transition: all 0.2s ease;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+        .btn-delete:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(220,38,38,0.3);
+            color: white;
+        }
+
+    .btn-back {
+        background: #64748b;
+        color: white;
+        border: none;
+        padding: 10px 24px;
+        border-radius: 10px;
+        font-weight: 600;
+        font-size: 14px;
+        transition: all 0.2s ease;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+        .btn-back:hover {
+            background: #475569;
+            transform: translateY(-2px);
+            color: white;
+        }
+
+    /* Animations */
+    @@keyframes fadeInUp {
+        from {
+            opacity: 0;
+            transform: translateY(20px);
+        }
+
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    .details-card, .page-header {
+        animation: fadeInUp 0.4s ease-out;
+    }
+
+    /* Responsive */
+    @@media (max-width: 992px) {
+        .info-grid {
+            grid-template-columns: repeat(2, 1fr);
+        }
+    }
+
+    @@media (max-width: 768px) {
+        .info-grid {
+            grid-template-columns: 1fr;
+            gap: 16px;
+        }
+
+        .details-card-body {
+            padding: 20px;
+        }
+
+        .action-buttons {
+            flex-direction: column;
+            align-items: stretch;
+        }
+
+        .btn-edit, .btn-delete, .btn-back {
+            justify-content: center;
+        }
+
+        .page-header {
+            padding: 15px 20px;
+            flex-direction: column;
+            align-items: flex-start;
+        }
+
+            .page-header h1 {
+                font-size: 18px;
+            }
+
+            .page-header p {
+                font-size: 12px;
+            }
+
+            .page-header .btn-back-header {
+                font-size: 12px;
+                padding: 6px 14px;
+            }
+
+        .details-card-header {
+            flex-direction: column;
+            gap: 10px;
+            text-align: center;
+        }
+
+        .plate-display {
+            min-width: 140px;
+            max-width: 180px;
+            padding: 3px 12px 3px 8px;
+        }
+
+            .plate-display .plate-main .num {
+                font-size: 14px;
+            }
+
+            .plate-display .plate-main .letter {
+                font-size: 16px;
+            }
+
+            .plate-display .plate-main .iran-label {
+                font-size: 9px;
+            }
+
+            .plate-display .plate-bottom .bottom-num {
+                font-size: 11px;
+            }
+
+        .info-row {
+            flex-direction: row;
+            align-items: center;
+        }
+
+        .info-label {
+            min-width: 80px;
+            font-size: 13px;
+        }
+
+        .info-value {
+            font-size: 14px;
+        }
+    }
+
+    @@media (max-width: 480px) {
+        .plate-display {
+            min-width: 110px;
+            max-width: 150px;
+            padding: 2px 8px 2px 6px;
+            border-width: 1.5px;
+        }
+
+            .plate-display .plate-main .num {
+                font-size: 12px;
+            }
+
+            .plate-display .plate-main .letter {
+                font-size: 13px;
+            }
+
+            .plate-display .plate-main .iran-label {
+                font-size: 8px;
+            }
+
+            .plate-display .plate-bottom .bottom-num {
+                font-size: 9px;
+            }
+
+            .plate-display .plate-top .iran-text {
+                font-size: 5px;
+            }
+
+            .plate-display .plate-top .flag-icon {
+                font-size: 6px;
+            }
+
+        .info-row {
+            flex-direction: row;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .info-label {
+            min-width: 72px;
+            flex-shrink: 0;
+        }
+
+        .info-value {
+            flex: 1;
+            text-align: left;
+            width: auto;
+        }
+    }
+</style>
+
+<div class="container-fluid mt-4">
+    <!-- Page Header -->
+    <div class="page-header no-print">
+        <a asp-action="Index" class="btn-back-header">
+            <i class="bi bi-arrow-right"></i> بازگشت
+        </a>
+        <div class="header-left">
+            <div class="header-icon">
+                <i class="bi bi-person-badge"></i>
+            </div>
+            <div>
+                <h1>جزئیات مشتری</h1>
+                <p>مشاهده اطلاعات کامل مشتری</p>
+            </div>
+        </div>
+    </div>
+    <div class="print-only" style="margin-bottom:12px;padding-bottom:8px;border-bottom:2px solid #0f172a;">
+        <strong>جهان خودرو</strong> — جزئیات مشتری
+        <span style="float:left;direction:ltr;font-size:.85rem;">@DateTime.Now.ToString("yyyy/MM/dd HH:mm")</span>
+    </div>
+
+    <!-- Details Card -->
+    <div class="details-card">
+        <div class="details-card-header">
+            <h3>
+                <i class="bi bi-info-circle"></i> اطلاعات مشتری
+            </h3>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+                <!-- ===== Badge نوع مشتری ===== -->
+                @if (Model.Type == CustomerType.Buyer)
+                {
+                    <span class="type-badge buyer-badge">
+                        <i class="bi bi-check-circle"></i> خریدار
+                    </span>
+                }
+                else
+                {
+                    <span class="type-badge seller-badge">
+                        <i class="bi bi-x-circle"></i> فروشنده
+                    </span>
+                }
+
+                @{
+                    var carCount = linkedCars.Count;
+                }
+
+                @if (carCount > 0)
+                {
+                    <span class="customer-badge">
+                        <i class="bi bi-car-front"></i> دارای @carCount خودرو
+                    </span>
+                }
+                else
+                {
+                    <span class="customer-badge no-car">
+                        <i class="bi bi-car-front"></i> بدون خودرو
+                    </span>
+                }
+            </div>
+        </div>
+        <div class="details-card-body">
+
+            <div class="info-grid">
+
+                <!-- Personal Information Card -->
+                <div class="info-card">
+                    <div class="card-header-pro">
+                        <i class="bi bi-person"></i>
+                        <h4>اطلاعات شخصی</h4>
+                    </div>
+                    <div class="card-body-pro">
+                        <div class="info-row">
+                            <span class="info-label">
+                                <i class="bi bi-qr-code"></i> کد ملی :
+                            </span>
+                            <span class="info-value">@Model.NationalCode</span>
+                        </div>
+                        <div class="info-row">
+                            <span class="info-label">
+                                <i class="bi bi-person"></i> نام :
+                            </span>
+                            <span class="info-value rtl">@Model.FirstName</span>
+                        </div>
+                        <div class="info-row">
+                            <span class="info-label">
+                                <i class="bi bi-person"></i> نام خانوادگی :
+                            </span>
+                            <span class="info-value rtl">@Model.LastName</span>
+                        </div>
+                        <div class="info-row">
+                            <span class="info-label">
+                                <i class="bi bi-person-circle"></i> نام کامل :
+                            </span>
+                            <span class="info-value rtl">@Model.FullName</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Contact Information Card -->
+                <div class="info-card">
+                    <div class="card-header-pro">
+                        <i class="bi bi-telephone"></i>
+                        <h4>اطلاعات تماس</h4>
+                    </div>
+                    <div class="card-body-pro">
+                        <div class="info-row">
+                            <span class="info-label">
+                                <i class="bi bi-phone"></i> شماره همراه :
+                            </span>
+                            <span class="info-value">@Model.PhoneNumber</span>
+                        </div>
+                        <div class="info-row">
+                            <span class="info-label">
+                                <i class="bi bi-telephone"></i> تلفن ثابت :
+                            </span>
+                            <span class="info-value ltr">@(string.IsNullOrEmpty(Model.LandlinePhone) ? "—" : Model.LandlinePhone)</span>
+                        </div>
+                        <div class="info-row">
+                            <span class="info-label">
+                                <i class="bi bi-geo-alt"></i> آدرس :
+                            </span>
+                            <span class="info-value rtl">@(string.IsNullOrEmpty(Model.Address) ? "—" : Model.Address)</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Customer Type & Purchase Information Card -->
+                <div class="info-card">
+                    <div class="card-header-pro">
+                        <i class="bi bi-person-badge"></i>
+                        <h4>نوع مشتری و تاریخ خرید</h4>
+                    </div>
+                    <div class="card-body-pro">
+                        <!-- ===== نمایش نوع مشتری ===== -->
+                        <div class="info-row">
+                            <span class="info-label">
+                                <i class="bi bi-person-badge"></i> نوع مشتری :
+                            </span>
+                            <span class="info-value">
+                                @if (Model.Type == CustomerType.Buyer)
+                                {
+                                    <span class="type-buyer">
+                                        <i class="bi bi-check-circle-fill"></i> خریدار
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="type-seller">
+                                        <i class="bi bi-x-circle-fill"></i> فروشنده
+                                    </span>
+                                }
+                            </span>
+                        </div>
+                        <div class="info-row">
+                            <span class="info-label">
+                                <i class="bi bi-calendar-event"></i> تاریخ خرید :
+                            </span>
+                            <span class="info-value rtl">@ToPersianDateTime(Model.BuyAt)</span>
+                        </div>
+                        <div class="info-row">
+                            <span class="info-label">
+                                <i class="bi bi-clock"></i> تاریخ ثبت :
+                            </span>
+                            <span class="info-value rtl">@ToPersianDateTime(Model.CreateAt)</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ===== Cars Information (all cars for this national code) ===== -->
+                <div class="info-card" style="grid-column: 1 / -1;">
+                    <div class="card-header-pro">
+                        <i class="bi bi-car-front"></i>
+                        <h4>خودروهای مشتری (@carCount)</h4>
+                    </div>
+                    <div class="card-body-pro">
+                        @if (carCount > 0)
+                        {
+                            foreach (var item in linkedCars)
+                            {
+                                var car = item.Car;
+                                var status = item.RelationLabel;
+                                var plateParts = ParseLicensePlate(car.LicensePlate);
+
+                                <div style="border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px; margin-bottom: 14px; background: white;">
+                                    <div class="info-row" style="border-bottom: none; padding-bottom: 4px;">
+                                        <span class="info-label" style="min-width: 100px; font-size: 13px;">
+                                            <i class="bi bi-car-front"></i> نام خودرو :
+                                        </span>
+                                        <span class="info-value rtl" style="font-size: 15px; font-weight: 700;">@car.Name</span>
+                                    </div>
+
+                                    <div class="info-row" style="border-bottom: none; padding-bottom: 4px;">
+                                        <span class="info-label" style="min-width: 100px; font-size: 13px;">
+                                            <i class="bi bi-grid-3x3-gap-fill"></i> شماره شاسی :
+                                        </span>
+                                        <span class="info-value chassis-box">@car.ChassisNumber</span>
+                                    </div>
+
+                                    <div class="info-row" style="border-bottom: none; padding-bottom: 4px;">
+                                        <span class="info-label" style="min-width: 100px; font-size: 13px;">
+                                            <i class="bi bi-card-text"></i> پلاک :
+                                        </span>
+                                        <span class="info-value">
+                                            @if (plateParts != null)
+                                            {
+                                                <div class="plate-display" style="min-width: 160px; max-width: 240px;">
+                                                    <div class="plate-top">
+                                                        <span class="iran-text">I.R. IRAN</span>
+                                                        <span class="flag-icon">🇮🇷</span>
+                                                    </div>
+                                                    <div class="plate-main">
+                                                        <span class="num">@plateParts.Part1</span>
+                                                        <span class="letter">@plateParts.Letter</span>
+                                                        <span class="num">@plateParts.Part2</span>
+                                                        <span class="iran-label">@plateParts.Iran</span>
+                                                        <span class="num">@plateParts.Part3</span>
+                                                    </div>
+                                                    <div class="plate-bottom">
+                                                        <span style="font-size: 4px; color: transparent;">.</span>
+                                                    </div>
+                                                </div>
+                                            }
+                                            else if (!string.IsNullOrWhiteSpace(car.LicensePlate))
+                                            {
+                                                <span class="info-value" style="direction:ltr;">@car.LicensePlate</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="empty-value">—</span>
+                                            }
+                                        </span>
+                                    </div>
+
+                                    <div class="info-row" style="border-bottom: none; padding-bottom: 4px;">
+                                        <span class="info-label" style="min-width: 100px; font-size: 13px;">
+                                            <i class="bi bi-calendar"></i> مدل :
+                                        </span>
+                                        <span class="info-value rtl">@(string.IsNullOrWhiteSpace(car.Model) ? "—" : car.Model)</span>
+                                    </div>
+
+                                    <div class="info-row" style="border-bottom: none; padding-bottom: 4px;">
+                                        <span class="info-label" style="min-width: 100px; font-size: 13px;">
+                                            <i class="bi bi-palette"></i> رنگ :
+                                        </span>
+                                        <span class="info-value rtl">@(string.IsNullOrWhiteSpace(car.Color) ? "—" : car.Color)</span>
+                                    </div>
+
+                                    <div class="info-row" style="border-bottom: none; padding-bottom: 4px;">
+                                        <span class="info-label" style="min-width: 100px; font-size: 13px;">
+                                            <i class="bi bi-calendar-event"></i> تاریخ خرید :
+                                        </span>
+                                        <span class="info-value rtl">@ToPersianDateTime(item.BuyAt)</span>
+                                    </div>
+
+                                    <div class="info-row" style="border-bottom: none; padding-bottom: 4px;">
+                                        <span class="info-label" style="min-width: 100px; font-size: 13px;">
+                                            <i class="bi bi-clock"></i> تاریخ ثبت :
+                                        </span>
+                                        <span class="info-value rtl">@ToPersianDateTime(item.RegisteredAt)</span>
+                                    </div>
+
+                                    <div class="info-row" style="border-bottom: none; padding-bottom: 0;">
+                                        <span class="info-label" style="min-width: 100px; font-size: 13px;">
+                                            <i class="bi bi-info-circle"></i> وضعیت :
+                                        </span>
+                                        <span class="info-value" style="font-size: 14px;">
+                                            <span style="
+                                                        padding: 2px 12px;
+                                                        border-radius: 12px;
+                                                        font-size: 12px;
+                                                        font-weight: 600;
+                                                        display: inline-block;
+                                                        @(status == "فروشنده" ? "background: #dc3545; color: white;" : "background: #1f6f8b; color: white;")
+                                                    ">
+                                                @status
+                                            </span>
+                                        </span>
+                                    </div>
+                                </div>
+                            }
+                        }
+                        else
+                        {
+                            <div class="info-row" style="justify-content:center; padding:20px 0;">
+                                <span class="empty-value" style="font-size:16px;">هیچ خودرویی برای این مشتری ثبت نشده است</span>
+                            </div>
+                        }
+                    </div>
+                </div>
+
+            </div> <!-- end info-grid -->
+
+        </div>
+    </div>
+
+    <!-- Action Buttons — same as Cars / Documents -->
+    <div class="action-buttons no-print">
+        <button type="button" class="btn-print" onclick="window.print()">
+            <i class="bi bi-printer"></i> پرینت
+        </button>
+        @if (User.IsInRole("Admin") || User.IsInRole("Manager"))
+        {
+            <a asp-action="Edit" asp-route-id="@Model.Id" class="btn-edit">
+                <i class="bi bi-pencil"></i> ویرایش
+            </a>
+            <a asp-action="Delete" asp-route-id="@Model.Id" class="btn-delete">
+                <i class="bi bi-trash"></i> حذف
+            </a>
+        }
+        <a asp-action="Index" class="btn-back">
+            <i class="bi bi-list-ul"></i> بازگشت به لیست
+        </a>
+    </div>
+</div>
