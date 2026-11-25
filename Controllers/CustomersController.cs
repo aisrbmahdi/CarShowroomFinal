@@ -5,13 +5,15 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 using System;
+using System.Collections.Generic;
+using System.Data;
 using System.Linq;
 using System.Threading.Tasks;
 
 namespace CarShowroom.Controllers
 {
-    /// <summary>Customers (seller/buyer) and their cars. Writes require Admin or Manager.</summary>
     /// <summary>Customers (seller/buyer) and their cars. Writes require Admin or Manager.</summary>
     [Authorize]
     public class CustomersController : Controller
@@ -20,23 +22,82 @@ namespace CarShowroom.Controllers
         private readonly IListCountCache _countCache;
         private readonly IParkedCarsCounter _parkedCarsCounter;
         private readonly IDashboardStatsService _dashboardStats;
+        private readonly IMemoryCache _cache;
 
         public CustomersController(
             ApplicationDbContext context,
             IListCountCache countCache,
             IParkedCarsCounter parkedCarsCounter,
-            IDashboardStatsService dashboardStats)
+            IDashboardStatsService dashboardStats,
+            IMemoryCache cache)
         {
             _context = context;
             _countCache = countCache;
             _parkedCarsCounter = parkedCarsCounter;
             _dashboardStats = dashboardStats;
+            _cache = cache;
         }
 
         private void InvalidateCustomerCaches()
         {
             _countCache.InvalidatePrefix(ListCountKeys.CustomersAll);
             _dashboardStats.Invalidate();
+        }
+
+        /// <summary>
+        /// Same distinct-chassis-per-national-code semantics as the old UNION + in-memory Distinct,
+        /// but aggregated in SQL so page national codes never pull millions of pair rows.
+        /// </summary>
+        private async Task<Dictionary<string, int>> LoadDistinctCarCountsByNationalAsync(List<string> nationalCodes)
+        {
+            var byNational = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            if (nationalCodes.Count == 0)
+                return byNational;
+
+            var conn = _context.Database.GetDbConnection();
+            if (conn.State != ConnectionState.Open)
+                await _context.Database.OpenConnectionAsync();
+
+            await using var cmd = conn.CreateCommand();
+            cmd.CommandTimeout = 30;
+
+            var paramNames = new List<string>(nationalCodes.Count);
+            for (var i = 0; i < nationalCodes.Count; i++)
+            {
+                var name = "@nc" + i;
+                paramNames.Add(name);
+                var p = cmd.CreateParameter();
+                p.ParameterName = name;
+                p.Value = nationalCodes[i];
+                cmd.Parameters.Add(p);
+            }
+
+            var inList = string.Join(",", paramNames);
+            cmd.CommandText = $@"
+SELECT nc, COUNT(DISTINCT chassis) AS cnt
+FROM (
+    SELECT c.NationalCode AS nc, c.CarChassisNumber AS chassis
+    FROM Customers c
+    WHERE c.NationalCode IN ({inList})
+      AND c.CarChassisNumber IS NOT NULL AND c.CarChassisNumber <> N''
+    UNION ALL
+    SELECT c.NationalCode, cc.CarChassisNumber
+    FROM CustomerCars cc
+    INNER JOIN Customers c ON c.Id = cc.CustomerId
+    WHERE c.NationalCode IN ({inList})
+      AND cc.CarChassisNumber IS NOT NULL AND cc.CarChassisNumber <> N''
+) x
+GROUP BY nc;";
+
+            await using var reader = await cmd.ExecuteReaderAsync();
+            while (await reader.ReadAsync())
+            {
+                var nc = reader.IsDBNull(0) ? "" : (reader.GetString(0) ?? "").Trim();
+                if (nc.Length == 0) continue;
+                byNational[nc] = reader.GetInt32(1);
+            }
+
+            return byNational;
         }
 
         // GET: Customers
@@ -74,14 +135,44 @@ namespace CarShowroom.Controllers
                     + (name ?? string.Empty).ToLowerInvariant();
             }
 
-            var (precomputedCount, countTask) = _countCache.ResolveForSeek(
-                countKey,
-                () => string.IsNullOrEmpty(national) && string.IsNullOrEmpty(name)
-                    ? _context.Customers.AsNoTracking().CountAsync()
-                    : filtered.CountAsync(),
-                after,
-                before,
-                seconds: string.IsNullOrEmpty(national) && string.IsNullOrEmpty(name) ? 45 : 90);
+            int? precomputedCount;
+            Task<int>? countTask;
+            var unfiltered = string.IsNullOrEmpty(national) && string.IsNullOrEmpty(name);
+            if (unfiltered
+                && string.IsNullOrEmpty(after)
+                && string.IsNullOrEmpty(before)
+                && !_countCache.TryGet(countKey, out _))
+            {
+                // Mega-DB: never block first paint on COUNT(*) of 10M customers —
+                // same partition-metadata approach the dashboard already uses.
+                var approx = await DbScaleHints.GetApproxTableCountAsync(_context, "Customers", _cache);
+                if (approx >= PerformanceDefaults.HugeDbCarThreshold)
+                {
+                    var n = (int)Math.Min(int.MaxValue, approx);
+                    precomputedCount = await _countCache.GetOrCreateAsync(countKey, () => Task.FromResult(n), 180);
+                    countTask = null;
+                }
+                else
+                {
+                    (precomputedCount, countTask) = _countCache.ResolveForSeek(
+                        countKey,
+                        () => _context.Customers.AsNoTracking().CountAsync(),
+                        after,
+                        before,
+                        seconds: 180);
+                }
+            }
+            else
+            {
+                (precomputedCount, countTask) = _countCache.ResolveForSeek(
+                    countKey,
+                    () => unfiltered
+                        ? _context.Customers.AsNoTracking().CountAsync()
+                        : filtered.CountAsync(),
+                    after,
+                    before,
+                    seconds: unfiltered ? 180 : 90);
+            }
 
             var carCap = PerformanceDefaults.CustomerListCarsCap;
             var result = await PaginatedList<Customer>.CreateByDateKeySeekAsync(
@@ -123,31 +214,9 @@ namespace CarShowroom.Controllers
                     .Distinct(StringComparer.OrdinalIgnoreCase)
                     .ToList();
 
-                var byNational = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
-                if (nationalCodes.Count > 0)
-                {
-                    var fromPrimary = _context.Customers.AsNoTracking()
-                        .Where(c => nationalCodes.Contains(c.NationalCode)
-                            && c.CarChassisNumber != null && c.CarChassisNumber != "")
-                        .Select(c => new { c.NationalCode, Chassis = c.CarChassisNumber! });
-
-                    var fromLinks = _context.CustomerCars.AsNoTracking()
-                        .Where(cc => cc.Customer != null
-                            && nationalCodes.Contains(cc.Customer.NationalCode)
-                            && cc.CarChassisNumber != null && cc.CarChassisNumber != "")
-                        .Select(cc => new { NationalCode = cc.Customer!.NationalCode, Chassis = cc.CarChassisNumber! });
-
-                    var pairs = await fromPrimary.Union(fromLinks).ToListAsync();
-                    foreach (var g in pairs.GroupBy(
-                                 p => (p.NationalCode ?? string.Empty).Trim(),
-                                 StringComparer.OrdinalIgnoreCase))
-                    {
-                        if (g.Key.Length == 0) continue;
-                        byNational[g.Key] = g.Select(x => x.Chassis)
-                            .Distinct(StringComparer.OrdinalIgnoreCase)
-                            .Count();
-                    }
-                }
+                var byNational = nationalCodes.Count > 0
+                    ? await LoadDistinctCarCountsByNationalAsync(nationalCodes)
+                    : new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
 
                 carCounts = new Dictionary<int, int>(pageIds.Count);
                 foreach (var c in result)

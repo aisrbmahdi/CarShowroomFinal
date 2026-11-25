@@ -114,7 +114,8 @@ namespace CarShowroom.Controllers
             type = (type ?? string.Empty).Trim().ToLowerInvariant();
             const int longParkedDays = 45;
             const int soldWithoutDocDays = 90;
-            const int pageSize = 50;
+            // Keep page lean — 50 rows + Agent joins made first paint feel stuck on mega DBs.
+            const int pageSize = 20;
 
             ViewBag.BackUrl = Url.Action(nameof(Index));
             ViewBag.DrilldownType = type;
@@ -126,6 +127,8 @@ namespace CarShowroom.Controllers
             Func<Car, DateTime?> getDate;
             bool ascending = false;
             string countKey = ListCountKeys.DrilldownPrefix + type;
+            int? dashCount = null;
+            var skipExactCount = false;
 
             switch (type)
             {
@@ -134,17 +137,20 @@ namespace CarShowroom.Controllers
                     var cutoff = DateTime.Today.AddDays(-longParkedDays);
                     filtered = _context.Cars.AsNoTracking()
                         .Where(c => c.CarPositionId == 1 && c.EntryDate != null && c.EntryDate < cutoff);
+                    // EntryDate + CarPositionId uses IX_Cars_CarPositionId_EntryDate.
                     dateSelector = c => c.EntryDate;
                     getDate = c => c.EntryDate;
                     ascending = true;
                     title = $"خودروهای بیش از {longParkedDays} روز در پارکینگ";
                     ViewBag.ShowDaysParked = true;
+                    dashCount = TryDashboardKpi(d => d.LongParkedCarsCount);
                     break;
                 }
                 case "soldwithoutdoc":
                 {
                     var since = DateTime.Today.AddDays(-soldWithoutDocDays);
-                    // Anti-join via LEFT JOIN is usually cheaper than correlated NOT EXISTS on large sets.
+                    // Same cars as before: sold recently with no Documents row.
+                    // Prefer NOT EXISTS over materializing a huge anti-join for COUNT.
                     filtered = _context.Cars.AsNoTracking()
                         .Where(c => c.CarPositionId == 2 && c.SoldAt != null && c.SoldAt >= since)
                         .Where(c => !_context.Documents.Any(d => d.CarChassisNumber == c.ChassisNumber));
@@ -152,25 +158,38 @@ namespace CarShowroom.Controllers
                     getDate = c => c.SoldAt;
                     title = "خروج‌های اخیر بدون مدرک";
                     countKey += ":" + since.ToString("yyyyMMdd");
+                    // Lean mega dashboard skips this KPI (stores 0) — never trust a zero here.
+                    var kpi = TryDashboardKpi(d => d.SoldWithoutDocumentCount);
+                    if (kpi.HasValue && kpi.Value > 0)
+                        dashCount = kpi;
+                    else
+                        skipExactCount = true;
                     break;
                 }
                 case "parked":
                 {
                     filtered = _context.Cars.AsNoTracking()
                         .Where(c => c.CarPositionId == 1);
-                    dateSelector = c => c.EntryDate ?? c.CreateAt;
+                    // Same seek key as Cars/Index — hits IX_Cars_Parked_List / CarPositionId+CreateAt.
+                    // (COALESCE EntryDate/CreateAt prevented index use and took ~45s on 10M rows.)
+                    dateSelector = c => c.CreateAt;
                     getDate = c => c.EntryDate ?? c.CreateAt;
                     title = "خودروهای داخل پارکینگ";
                     ViewBag.ShowDaysParked = true;
+                    dashCount = TryDashboardKpi(d => d.ParkedCars)
+                        ?? (_countCache.TryGet(ListCountKeys.CarsParked, out var p) ? p : null);
                     break;
                 }
                 case "sold":
                 {
                     filtered = _context.Cars.AsNoTracking()
                         .Where(c => c.CarPositionId == 2);
-                    dateSelector = c => c.SoldAt ?? c.UpdateAt;
-                    getDate = c => c.SoldAt ?? c.UpdateAt;
+                    // Indexed seek (CarPositionId + CreateAt). Display still prefers SoldAt when present.
+                    dateSelector = c => c.CreateAt;
+                    getDate = c => c.SoldAt ?? c.UpdateAt ?? c.CreateAt;
                     title = "خودروهای خروجی / فروش";
+                    dashCount = TryDashboardKpi(d => d.SoldCars)
+                        ?? (_countCache.TryGet(ListCountKeys.CarsSoldReport, out var s) ? s : null);
                     break;
                 }
                 case "monthentries":
@@ -182,6 +201,7 @@ namespace CarShowroom.Controllers
                     getDate = c => c.EntryDate;
                     title = "ورود خودرو — این ماه";
                     countKey += ":" + start.ToString("yyyyMM");
+                    dashCount = TryDashboardKpi(d => d.CarsEnteredThisMonth);
                     break;
                 }
                 case "monthsold":
@@ -193,18 +213,36 @@ namespace CarShowroom.Controllers
                     getDate = c => c.SoldAt;
                     title = "فروش / خروج — این ماه";
                     countKey += ":" + start.ToString("yyyyMM");
+                    dashCount = TryDashboardKpi(d => d.CarsSoldThisMonth);
                     break;
                 }
                 default:
                     return RedirectToAction(nameof(Index));
             }
 
-            var (cachedCount, countTask) = _countCache.ResolveForSeek(
-                countKey,
-                () => filtered.CountAsync(),
-                after,
-                before,
-                seconds: 90);
+            int? cachedCount;
+            Task<int>? countTask;
+            if (dashCount.HasValue)
+            {
+                cachedCount = await _countCache.GetOrCreateAsync(
+                    countKey, () => Task.FromResult(dashCount.Value), 180);
+                countTask = null;
+            }
+            else if (skipExactCount)
+            {
+                // Anti-join COUNT is too expensive on mega DBs — seek only.
+                cachedCount = null;
+                countTask = null;
+            }
+            else
+            {
+                (cachedCount, countTask) = _countCache.ResolveForSeek(
+                    countKey,
+                    () => filtered.CountAsync(),
+                    after,
+                    before,
+                    seconds: 180);
+            }
 
             var result = await PaginatedList<Car>.CreateByDateKeySeekAsync(
                 filtered,
@@ -212,26 +250,29 @@ namespace CarShowroom.Controllers
                 c => c.ChassisNumber,
                 k => k,
                 s => s,
-                async ids => await _context.Cars.AsNoTracking()
-                    .Where(c => ids.Contains(c.ChassisNumber))
-                    .Select(c => new Car
-                    {
-                        ChassisNumber = c.ChassisNumber,
-                        Name = c.Name,
-                        Model = c.Model,
-                        LicensePlate = c.LicensePlate,
-                        EntryDate = c.EntryDate,
-                        CreateAt = c.CreateAt,
-                        SoldAt = c.SoldAt,
-                        UpdateAt = c.UpdateAt,
-                        CarPositionId = c.CarPositionId,
-                        AgentId = c.AgentId,
-                        Agent = c.Agent == null ? null : new Agent { Id = c.Agent.Id, Name = c.Agent.Name },
-                        CarPosition = c.CarPosition == null
-                            ? null
-                            : new CarPosition { Id = c.CarPosition.Id, Name = c.CarPosition.Name }
-                    })
-                    .ToListAsync(),
+                async ids =>
+                {
+                    // Lean rows first (no Agent/Position join), then map names from tiny lookups.
+                    var rows = await _context.Cars.AsNoTracking()
+                        .Where(c => ids.Contains(c.ChassisNumber))
+                        .Select(c => new Car
+                        {
+                            ChassisNumber = c.ChassisNumber,
+                            Name = c.Name,
+                            Model = c.Model,
+                            LicensePlate = c.LicensePlate,
+                            EntryDate = c.EntryDate,
+                            CreateAt = c.CreateAt,
+                            SoldAt = c.SoldAt,
+                            UpdateAt = c.UpdateAt,
+                            CarPositionId = c.CarPositionId,
+                            AgentId = c.AgentId
+                        })
+                        .ToListAsync();
+
+                    await AttachDrilldownLookupsAsync(rows);
+                    return rows;
+                },
                 page,
                 pageSize,
                 cachedCount,
@@ -240,11 +281,55 @@ namespace CarShowroom.Controllers
                 getDate,
                 c => c.ChassisNumber,
                 ascending,
-                countTask);
+                countTask,
+                approximateWithoutCount: skipExactCount && !cachedCount.HasValue);
 
             ViewBag.TitleText = title;
-            ViewBag.Subtitle = $"مجموع {result.TotalCount:N0} مورد · صفحه {result.PageIndex} از {result.TotalPages}";
+            ViewBag.Subtitle = result.IsApproximateCount
+                ? $"نمایش صفحه {result.PageIndex} · برای موارد بیشتر از بعدی استفاده کنید"
+                : $"مجموع {result.TotalCount:N0} مورد · صفحه {result.PageIndex} از {result.TotalPages}";
+
             return View(result);
+        }
+
+        private int? TryDashboardKpi(Func<DashboardViewModel, int> pick)
+        {
+            if (_dashboardStats.TryGetCached(out var dash) && dash != null)
+                return pick(dash);
+            return null;
+        }
+
+        private async Task AttachDrilldownLookupsAsync(List<Car> rows)
+        {
+            if (rows.Count == 0) return;
+
+            var agentIds = rows.Where(c => c.AgentId.HasValue).Select(c => c.AgentId!.Value).Distinct().ToList();
+            var positionIds = rows.Where(c => c.CarPositionId.HasValue).Select(c => c.CarPositionId!.Value).Distinct().ToList();
+
+            Dictionary<int, string> agents = new();
+            if (agentIds.Count > 0)
+            {
+                agents = await _context.Agents.AsNoTracking()
+                    .Where(a => agentIds.Contains(a.Id))
+                    .Select(a => new { a.Id, a.Name })
+                    .ToDictionaryAsync(a => a.Id, a => a.Name);
+            }
+
+            var positions = await _cache.GetOrCreateAsync("perf:car-positions-map", async entry =>
+            {
+                entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromHours(6);
+                return await _context.CarPositions.AsNoTracking()
+                    .Select(p => new { p.Id, p.Name })
+                    .ToDictionaryAsync(p => p.Id, p => p.Name);
+            }) ?? new Dictionary<int, string>();
+
+            foreach (var c in rows)
+            {
+                if (c.AgentId.HasValue && agents.TryGetValue(c.AgentId.Value, out var an))
+                    c.Agent = new Agent { Id = c.AgentId.Value, Name = an };
+                if (c.CarPositionId.HasValue && positions.TryGetValue(c.CarPositionId.Value, out var pn))
+                    c.CarPosition = new CarPosition { Id = c.CarPositionId.Value, Name = pn };
+            }
         }
 
         private static (DateTime Start, DateTime End) GetCurrentPersianMonthBounds()

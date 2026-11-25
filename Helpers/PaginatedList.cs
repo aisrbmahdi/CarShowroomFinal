@@ -128,7 +128,8 @@ namespace CarShowroom.Helpers
             Func<TEntity, DateTime?> getDate,
             Func<TEntity, TKey> getKey,
             bool ascending = false,
-            Task<int>? countTask = null)
+            Task<int>? countTask = null,
+            bool approximateWithoutCount = false)
             where TEntity : class
             where TKey : notnull
         {
@@ -141,6 +142,7 @@ namespace CarShowroom.Helpers
 
             // Same DbContext: resolve COUNT before page keys (never parallel SQL).
             // Cursor next/prev may skip COUNT entirely when callers omit countTask.
+            // approximateWithoutCount: first paint for expensive filters (e.g. anti-join) without COUNT(*).
             if (precomputedCount.HasValue)
             {
                 count = precomputedCount.Value;
@@ -149,7 +151,7 @@ namespace CarShowroom.Helpers
             {
                 count = await countTask;
             }
-            else if (hasCursor)
+            else if (hasCursor || approximateWithoutCount)
             {
                 approximate = true;
                 count = Math.Max(pageSize + 1, pageIndex * pageSize + 1);

@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.DependencyInjection;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -20,24 +21,36 @@ namespace CarShowroom.Controllers
     [Authorize]
     public class CarsController : Controller
     {
+        private static readonly List<string> EmptySuggestions = new();
+        private const string AgentsCacheKey = "perf:agents-select";
+        private const string PositionsCacheKey = "perf:car-positions";
+        private const string SuggestionsWarmKey = "perf:suggestions-warming";
+        private const string NameSuggestionsKey = "perf:car-name-suggestions";
+        private const string ModelSuggestionsKey = "perf:car-model-suggestions";
+        private const string ColorSuggestionsKey = "perf:car-color-suggestions";
+        private const string OwnerSuggestionsKey = "perf:car-owner-suggestions";
+
         private readonly ApplicationDbContext _context;
         private readonly IParkedCarsCounter _parkedCarsCounter;
         private readonly IListCountCache _countCache;
         private readonly IMemoryCache _cache;
         private readonly IDashboardStatsService _dashboardStats;
+        private readonly IServiceScopeFactory _scopeFactory;
 
         public CarsController(
             ApplicationDbContext context,
             IParkedCarsCounter parkedCarsCounter,
             IListCountCache countCache,
             IMemoryCache cache,
-            IDashboardStatsService dashboardStats)
+            IDashboardStatsService dashboardStats,
+            IServiceScopeFactory scopeFactory)
         {
             _context = context;
             _parkedCarsCounter = parkedCarsCounter;
             _countCache = countCache;
             _cache = cache;
             _dashboardStats = dashboardStats;
+            _scopeFactory = scopeFactory;
         }
 
         /// <summary>Paged car list — one card per car (no owner stacking).</summary>
@@ -202,7 +215,8 @@ namespace CarShowroom.Controllers
                 _parkedCarsCounter.Invalidate();
                 _dashboardStats.Invalidate();
                 InvalidateListCounts();
-                InvalidateSuggestionCache();
+                // Keep suggestion cache warm — TTL refresh is enough; invalidating forced
+                // 4 heavy TOP-N scans on the next Create and made the form feel stuck.
                 TempData["Success"] = "خودرو با موفقیت ثبت شد";
                 return RedirectToAction(nameof(Index));
             }
@@ -269,7 +283,6 @@ namespace CarShowroom.Controllers
                     _parkedCarsCounter.Invalidate();
                     _dashboardStats.Invalidate();
                     InvalidateListCounts();
-                    InvalidateSuggestionCache();
                     TempData["Success"] = "خودرو با موفقیت ویرایش شد";
                     return RedirectToAction(nameof(Index));
                 }
@@ -369,7 +382,6 @@ namespace CarShowroom.Controllers
                 _parkedCarsCounter.Invalidate();
                 _dashboardStats.Invalidate();
                 InvalidateListCounts();
-                InvalidateSuggestionCache();
                 TempData["Success"] = "خودرو با موفقیت حذف شد";
                 return RedirectToAction(nameof(Index));
             }
@@ -446,6 +458,7 @@ namespace CarShowroom.Controllers
             var newAgent = new Agent { Name = agentName };
             _context.Agents.Add(newAgent);
             await _context.SaveChangesAsync();
+            _cache.Remove(AgentsCacheKey);
 
             return Json(new { success = true, agentId = newAgent.Id, agentName = newAgent.Name, existing = false });
         }
@@ -453,73 +466,148 @@ namespace CarShowroom.Controllers
         // Helper methods
         private void LoadDropdowns(int? selectedAgentId = null, int? selectedCarPositionId = null)
         {
-            ViewBag.AgentId = new SelectList(
-                _context.Agents.AsNoTracking().OrderByDescending(a => a.CreateAt),
-                "Id",
-                "Name",
-                selectedAgentId
-            );
+            ViewBag.AgentId = new SelectList(GetCachedAgents(), nameof(AgentOption.Id), nameof(AgentOption.Name), selectedAgentId);
+            ViewBag.CarPositionId = new SelectList(GetCachedPositions(), "Id", "Name", selectedCarPositionId);
 
-            ViewBag.CarPositionId = new SelectList(
-                _context.CarPositions.AsNoTracking().OrderByDescending(cp => cp.CreateAt),
-                "Id",
-                "Name",
-                selectedCarPositionId
-            );
-
-            ViewBag.CarNameSuggestions = GetCachedSuggestions("perf:car-name-suggestions", () =>
-                _context.Cars.AsNoTracking()
-                    .Where(c => c.Name != null && c.Name != "")
-                    .Select(c => c.Name)
-                    .Distinct()
-                    .OrderBy(n => n)
-                    .Take(300)
-                    .ToList());
-
-            ViewBag.CarModelSuggestions = GetCachedSuggestions("perf:car-model-suggestions", () =>
-                _context.Cars.AsNoTracking()
-                    .Where(c => c.Model != null && c.Model != "")
-                    .Select(c => c.Model!)
-                    .Distinct()
-                    .OrderBy(n => n)
-                    .Take(300)
-                    .ToList());
-
-            ViewBag.CarColorSuggestions = GetCachedSuggestions("perf:car-color-suggestions", () =>
-                _context.Cars.AsNoTracking()
-                    .Where(c => c.Color != null && c.Color != "")
-                    .Select(c => c.Color!)
-                    .Distinct()
-                    .OrderBy(n => n)
-                    .Take(300)
-                    .ToList());
-
-            ViewBag.CarOwnerSuggestions = GetCachedSuggestions("perf:car-owner-suggestions", () =>
-                _context.Cars.AsNoTracking()
-                    .Where(c => c.Owner != null && c.Owner != "")
-                    .Select(c => c.Owner!)
-                    .Distinct()
-                    .OrderBy(n => n)
-                    .Take(300)
-                    .ToList());
+            // Never block Create/Edit on suggestion SQL. Serve cache if warm; otherwise
+            // open the form empty and fill suggestions in the background (one cheap query).
+            ViewBag.CarNameSuggestions = _cache.Get<List<string>>(NameSuggestionsKey) ?? EmptySuggestions;
+            ViewBag.CarModelSuggestions = _cache.Get<List<string>>(ModelSuggestionsKey) ?? EmptySuggestions;
+            ViewBag.CarColorSuggestions = _cache.Get<List<string>>(ColorSuggestionsKey) ?? EmptySuggestions;
+            ViewBag.CarOwnerSuggestions = _cache.Get<List<string>>(OwnerSuggestionsKey) ?? EmptySuggestions;
+            QueueSuggestionWarm();
         }
 
-        private List<string> GetCachedSuggestions(string key, Func<List<string>> factory)
+        private sealed class AgentOption
         {
-            return _cache.GetOrCreate(key, entry =>
+            public int Id { get; set; }
+            public string Name { get; set; } = "";
+        }
+
+        private List<AgentOption> GetCachedAgents()
+        {
+            try
             {
-                entry.AbsoluteExpirationRelativeToNow =
-                    TimeSpan.FromMinutes(PerformanceDefaults.SuggestionCacheMinutes);
-                return factory();
-            }) ?? new List<string>();
+                return _cache.GetOrCreate(AgentsCacheKey, entry =>
+                {
+                    entry.AbsoluteExpirationRelativeToNow =
+                        TimeSpan.FromMinutes(PerformanceDefaults.SuggestionCacheMinutes);
+                    return _context.Agents.AsNoTracking()
+                        .OrderByDescending(a => a.CreateAt)
+                        .Take(200)
+                        .Select(a => new AgentOption { Id = a.Id, Name = a.Name })
+                        .ToList();
+                }) ?? new List<AgentOption>();
+            }
+            catch
+            {
+                return new List<AgentOption>();
+            }
         }
 
-        private void InvalidateSuggestionCache()
+        private List<CarPosition> GetCachedPositions()
         {
-            _cache.Remove("perf:car-name-suggestions");
-            _cache.Remove("perf:car-model-suggestions");
-            _cache.Remove("perf:car-color-suggestions");
-            _cache.Remove("perf:car-owner-suggestions");
+            try
+            {
+                return _cache.GetOrCreate(PositionsCacheKey, entry =>
+                {
+                    entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromHours(6);
+                    return _context.CarPositions.AsNoTracking().OrderBy(cp => cp.Id).ToList();
+                }) ?? new List<CarPosition>();
+            }
+            catch
+            {
+                return new List<CarPosition>();
+            }
+        }
+
+        private void QueueSuggestionWarm()
+        {
+            if (_cache.TryGetValue(NameSuggestionsKey, out _))
+                return;
+            if (_cache.TryGetValue(SuggestionsWarmKey, out _))
+                return;
+
+            _cache.Set(SuggestionsWarmKey, 1, TimeSpan.FromMinutes(2));
+            var scopeFactory = _scopeFactory;
+            _ = Task.Run(() =>
+            {
+                try
+                {
+                    using var scope = scopeFactory.CreateScope();
+                    var cache = scope.ServiceProvider.GetRequiredService<IMemoryCache>();
+                    var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+                    WarmSuggestionCache(cache, db);
+                }
+                catch
+                {
+                    // Form already opened; suggestions stay empty until next successful warm.
+                }
+                finally
+                {
+                    try
+                    {
+                        using var scope = scopeFactory.CreateScope();
+                        scope.ServiceProvider.GetRequiredService<IMemoryCache>().Remove(SuggestionsWarmKey);
+                    }
+                    catch
+                    {
+                        // ignore
+                    }
+                }
+            });
+        }
+
+        /// <summary>
+        /// One TOP-N seek on CreateAt (indexed) for all four autocomplete fields.
+        /// Never run DISTINCT across the full Cars table.
+        /// </summary>
+        private static void WarmSuggestionCache(IMemoryCache cache, ApplicationDbContext db)
+        {
+            const int sampleSize = 600;
+            const int take = 150;
+            var ttl = TimeSpan.FromMinutes(PerformanceDefaults.SuggestionCacheMinutes);
+
+            List<string?> names;
+            List<string?> models;
+            List<string?> colors;
+            List<string?> owners;
+            try
+            {
+                var rows = db.Cars.AsNoTracking()
+                    .OrderByDescending(c => c.CreateAt)
+                    .Select(c => new { c.Name, c.Model, c.Color, c.Owner })
+                    .Take(sampleSize)
+                    .ToList();
+                names = rows.Select(r => (string?)r.Name).ToList();
+                models = rows.Select(r => (string?)r.Model).ToList();
+                colors = rows.Select(r => (string?)r.Color).ToList();
+                owners = rows.Select(r => (string?)r.Owner).ToList();
+            }
+            catch
+            {
+                cache.Set(NameSuggestionsKey, EmptySuggestions, ttl);
+                cache.Set(ModelSuggestionsKey, EmptySuggestions, ttl);
+                cache.Set(ColorSuggestionsKey, EmptySuggestions, ttl);
+                cache.Set(OwnerSuggestionsKey, EmptySuggestions, ttl);
+                return;
+            }
+
+            cache.Set(NameSuggestionsKey, DistinctField(names, take), ttl);
+            cache.Set(ModelSuggestionsKey, DistinctField(models, take), ttl);
+            cache.Set(ColorSuggestionsKey, DistinctField(colors, take), ttl);
+            cache.Set(OwnerSuggestionsKey, DistinctField(owners, take), ttl);
+        }
+
+        private static List<string> DistinctField(IEnumerable<string?> values, int take)
+        {
+            return values
+                .Where(v => !string.IsNullOrWhiteSpace(v))
+                .Select(v => v!.Trim())
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .OrderBy(v => v, StringComparer.OrdinalIgnoreCase)
+                .Take(take)
+                .ToList();
         }
 
         private void InvalidateListCounts()

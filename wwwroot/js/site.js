@@ -685,19 +685,30 @@
     function setupNavLoading() {
         document.addEventListener('click', function (e) {
             var soft = e.target.closest('.pagination-nav a.page-link, .pagination-nav a[data-soft-page], .search-form a.btn-show-all, .toolbar .btn-group-custom a.btn');
-            if (!soft) return;
-            var href = soft.getAttribute('href');
-            if (!href || href.charAt(0) === '#' || soft.classList.contains('disabled')) return;
-            if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || soft.target === '_blank') return;
+            if (soft) {
+                var href = soft.getAttribute('href');
+                if (!href || href.charAt(0) === '#' || soft.classList.contains('disabled')) return;
+                if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || soft.target === '_blank') return;
 
-            // Soft-swap list pages: keep chrome, swap list region — feels instant on next/prev.
-            if (soft.closest('.pagination-nav') && window.fetch) {
-                e.preventDefault();
-                softNavigate(soft.href, true);
+                // Soft-swap list pages: keep chrome, swap list region — feels instant on next/prev.
+                if (soft.closest('.pagination-nav') && window.fetch) {
+                    e.preventDefault();
+                    softNavigate(soft.href, true);
+                    return;
+                }
+                clearSoftNavPageCache();
+                showListLoading();
                 return;
             }
-            clearSoftNavPageCache();
-            showListLoading();
+
+            // Section nav (Cars → Customers…): never prefetch-storm SQL; show instant busy state.
+            var section = e.target.closest('.navbar .nav-link[href], .mobile-bottom-nav a[href]');
+            if (!section) return;
+            var sectionHref = section.getAttribute('href');
+            if (!sectionHref || sectionHref.charAt(0) === '#' || sectionHref.indexOf('Logout') >= 0) return;
+            if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || section.target === '_blank') return;
+            if (section.closest('form')) return;
+            document.body.classList.add('is-navigating');
         });
 
         window.addEventListener('popstate', function () {
@@ -706,37 +717,12 @@
         });
     }
 
-    /** Prefetch list tabs on hover/touch so switching feels instant without cutting data. */
+    /**
+     * Prefetch was removed: hover/touch fired full Index actions (COUNT + page SQL)
+     * without using the response, so Cars→Customers felt slower under pool contention.
+     */
     function setupNavPrefetch() {
-        var prefetched = Object.create(null);
-        function prefetch(href) {
-            if (!href || prefetched[href]) return;
-            prefetched[href] = 1;
-            if (window.fetch) {
-                fetch(href, {
-                    credentials: 'same-origin',
-                    headers: { 'Purpose': 'prefetch', 'X-Requested-With': 'prefetch' }
-                }).catch(function () { /* ignore */ });
-                return;
-            }
-            var link = document.createElement('link');
-            link.rel = 'prefetch';
-            link.href = href;
-            document.head.appendChild(link);
-        }
-
-        // Do NOT prefetch pagination — each list page hits SQL; hover storms made page switches feel stuck.
-        var selectors = [
-            '.navbar .nav-link[href]',
-            '.mobile-bottom-nav a[href]'
-        ].join(',');
-
-        document.querySelectorAll(selectors).forEach(function (a) {
-            var href = a.getAttribute('href');
-            if (!href || href.charAt(0) === '#' || href.indexOf('Logout') >= 0) return;
-            a.addEventListener('pointerenter', function () { prefetch(href); }, { passive: true });
-            a.addEventListener('touchstart', function () { prefetch(href); }, { passive: true });
-        });
+        /* intentionally empty — see comment above */
     }
 
     function markBusy(el) {

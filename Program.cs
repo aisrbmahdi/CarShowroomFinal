@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Authorization;
 using Microsoft.AspNetCore.ResponseCompression;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 using CarShowroom.Helpers;
 
 /// <summary>
@@ -181,12 +182,46 @@ if (ranBulk &&
     return;
 }
 
-// Warm dashboard first (so login/home is fast), then optional indexes/backfill.
+// Warm list totals instantly from partition metadata on mega DBs, then delay the
+// heavy dashboard COUNT storm so early Cars→Customers navigation keeps the SQL pool.
 _ = Task.Run(async () =>
 {
     try
     {
-        await Task.Delay(TimeSpan.FromSeconds(2));
+        await Task.Delay(TimeSpan.FromSeconds(1));
+        await using (var scope = app.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            var mem = scope.ServiceProvider.GetRequiredService<IMemoryCache>();
+            var counts = scope.ServiceProvider.GetRequiredService<IListCountCache>();
+            var approxCars = await DbScaleHints.GetApproxTableCountAsync(db, "Cars", mem);
+            if (approxCars >= PerformanceDefaults.HugeDbCarThreshold)
+            {
+                var approxCust = await DbScaleHints.GetApproxTableCountAsync(db, "Customers", mem);
+                var approxDocs = await DbScaleHints.GetApproxTableCountAsync(db, "Documents", mem);
+                var ttl = PerformanceDefaults.ListCountCacheSeconds(approxCars);
+                var carsN = (int)Math.Min(int.MaxValue, approxCars);
+                var custN = (int)Math.Min(int.MaxValue, approxCust);
+                var docsN = (int)Math.Min(int.MaxValue, approxDocs);
+                await counts.GetOrCreateAsync(ListCountKeys.CarsAll, () => Task.FromResult(carsN), ttl);
+                await counts.GetOrCreateAsync(ListCountKeys.CustomersAll, () => Task.FromResult(custN), ttl);
+                await counts.GetOrCreateAsync(ListCountKeys.DocumentsAll, () => Task.FromResult(docsN), ttl);
+
+                // Touch first-page seeks so Cars/Customers don't pay cold buffer-pool on first click.
+                _ = await db.Customers.AsNoTracking()
+                    .OrderByDescending(c => c.CreateAt).ThenByDescending(c => c.Id)
+                    .Select(c => c.Id).Take(12).ToListAsync();
+                _ = await db.Cars.AsNoTracking()
+                    .Where(c => c.CarPositionId == 1)
+                    .OrderByDescending(c => c.CreateAt).ThenByDescending(c => c.ChassisNumber)
+                    .Select(c => c.ChassisNumber).Take(12).ToListAsync();
+                _ = await db.Documents.AsNoTracking()
+                    .OrderByDescending(d => d.Id).Select(d => d.Id).Take(12).ToListAsync();
+            }
+        }
+
+        // Give interactive requests the buffer pool / connections first.
+        await Task.Delay(TimeSpan.FromSeconds(45));
         await using (var scope = app.Services.CreateAsyncScope())
         {
             var dash = scope.ServiceProvider.GetRequiredService<IDashboardStatsService>();

@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 using CarShowroom.Data;
 using CarShowroom.Models;
 using CarShowroom.Helpers;
@@ -19,15 +20,18 @@ namespace CarShowroom.Controllers
         private readonly ApplicationDbContext _context;
         private readonly IListCountCache _countCache;
         private readonly IDashboardStatsService _dashboardStats;
+        private readonly IMemoryCache _cache;
 
         public DocumentsController(
             ApplicationDbContext context,
             IListCountCache countCache,
-            IDashboardStatsService dashboardStats)
+            IDashboardStatsService dashboardStats,
+            IMemoryCache cache)
         {
             _context = context;
             _countCache = countCache;
             _dashboardStats = dashboardStats;
+            _cache = cache;
         }
 
         // GET: Documents
@@ -57,20 +61,48 @@ namespace CarShowroom.Controllers
                 ViewData["CurrentChassisFilter"] = searchChassisNumber;
             }
 
-            var countKey = string.IsNullOrEmpty(national) && string.IsNullOrEmpty(chassis)
+            var unfiltered = string.IsNullOrEmpty(national) && string.IsNullOrEmpty(chassis);
+            var countKey = unfiltered
                 ? ListCountKeys.DocumentsAll
                 : ListCountKeys.DocumentsSearchPrefix
                     + (national ?? string.Empty).ToLowerInvariant() + "|"
                     + (chassis ?? string.Empty).ToLowerInvariant();
 
-            var (precomputedCount, countTask) = _countCache.ResolveForSeek(
-                countKey,
-                () => string.IsNullOrEmpty(national) && string.IsNullOrEmpty(chassis)
-                    ? _context.Documents.AsNoTracking().CountAsync()
-                    : filtered.CountAsync(),
-                after,
-                before,
-                seconds: string.IsNullOrEmpty(national) && string.IsNullOrEmpty(chassis) ? 45 : 90);
+            int? precomputedCount;
+            Task<int>? countTask;
+            if (unfiltered
+                && string.IsNullOrEmpty(after)
+                && string.IsNullOrEmpty(before)
+                && !_countCache.TryGet(countKey, out _))
+            {
+                var approx = await DbScaleHints.GetApproxTableCountAsync(_context, "Documents", _cache);
+                if (approx >= PerformanceDefaults.HugeDbCarThreshold)
+                {
+                    var n = (int)Math.Min(int.MaxValue, approx);
+                    precomputedCount = await _countCache.GetOrCreateAsync(countKey, () => Task.FromResult(n), 180);
+                    countTask = null;
+                }
+                else
+                {
+                    (precomputedCount, countTask) = _countCache.ResolveForSeek(
+                        countKey,
+                        () => _context.Documents.AsNoTracking().CountAsync(),
+                        after,
+                        before,
+                        seconds: 180);
+                }
+            }
+            else
+            {
+                (precomputedCount, countTask) = _countCache.ResolveForSeek(
+                    countKey,
+                    () => unfiltered
+                        ? _context.Documents.AsNoTracking().CountAsync()
+                        : filtered.CountAsync(),
+                    after,
+                    before,
+                    seconds: unfiltered ? 180 : 90);
+            }
 
             // Newest first by Id — seek pagination keeps next/prev O(1) on large tables.
             var result = await PaginatedList<Document>.CreateByKeySeekAsync(
