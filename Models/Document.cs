@@ -40,3 +40,5 @@ namespace CarShowroom.Models
         public virtual PowerOfAttorneyType? PowerOfAttorneyType { get; set; }
     }
 }
+
+
